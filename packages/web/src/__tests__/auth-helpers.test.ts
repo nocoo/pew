@@ -326,5 +326,26 @@ describe("resolveUser", () => {
       });
       expect(mockClient.getUserByApiKey).toHaveBeenCalledWith("pk_defer_key");
     });
+
+    it("propagates cliUpgradeNoticeSeenAt when present on user record", async () => {
+      auth.mockResolvedValueOnce({
+        user: { id: "u-seen", email: "seen@example.com" },
+      } as Session);
+      const mockClient = createMockClient();
+      mockClient.getUserById.mockResolvedValueOnce({
+        id: "u-seen",
+        email: "seen@example.com",
+        cli_upgrade_notice_seen_at: "2026-09-18 00:00:00",
+      });
+      getDbRead.mockResolvedValueOnce(mockClient);
+
+      const result = await resolveUser(makeRequest());
+
+      expect(result).toEqual({
+        userId: "u-seen",
+        email: "seen@example.com",
+        cliUpgradeNoticeSeenAt: "2026-09-18 00:00:00",
+      });
+    });
   });
 });

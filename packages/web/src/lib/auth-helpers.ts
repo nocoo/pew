@@ -19,6 +19,7 @@ export interface AuthResult {
   userId: string;
   email?: string | undefined;
   deferredVerification?: boolean;
+  cliUpgradeNoticeSeenAt?: string | null;
 }
 
 /**
@@ -53,7 +54,15 @@ export async function resolveUser(
     }
     const db = await getDbRead();
     const user = await db.getUserById(session.user.id);
-    return user ? { userId: user.id, email: user.email } : null;
+    return user
+      ? {
+          userId: user.id,
+          email: user.email,
+          ...(user.cli_upgrade_notice_seen_at !== undefined && {
+            cliUpgradeNoticeSeenAt: user.cli_upgrade_notice_seen_at,
+          }),
+        }
+      : null;
   }
 
   // Bearer api_key auth

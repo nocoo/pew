@@ -88,7 +88,9 @@ async function handleGetUserById(req: GetUserByIdRequest, db: D1Database): Promi
   }
 
   const row = await db
-    .prepare("SELECT id, email, name, image, email_verified FROM users WHERE id = ?")
+    .prepare(
+      "SELECT id, email, name, image, email_verified, cli_upgrade_notice_seen_at FROM users WHERE id = ?",
+    )
     .bind(req.id)
     .first<UserAuth>();
 

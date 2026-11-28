@@ -40,7 +40,10 @@ type HexlyShare = {
 
 async function hexlyShare(): Promise<HexlyShare> {
   try {
-    const response = await fetch("https://hexly.ai/api/share/pew.json");
+    const response = await fetch("https://hexly.ai/api/share/pew.json", {
+      next: { revalidate: 86400 },
+      signal: AbortSignal.timeout(2000),
+    });
     if (!response.ok) throw new Error(`hexly share ${response.status}`);
     return response.json();
   } catch {

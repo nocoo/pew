@@ -25,6 +25,7 @@ export interface UserAuth {
   name: string | null;
   image: string | null;
   email_verified: string | null;
+  cli_upgrade_notice_seen_at?: string | null;
 }
 
 /** User record for API key authentication */

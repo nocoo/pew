@@ -69,7 +69,7 @@ describe("Users RPC handlers", () => {
       const body = await response.json();
       expect(body).toEqual({ result: mockUser });
       expect(db.prepare).toHaveBeenCalledWith(
-        "SELECT id, email, name, image, email_verified FROM users WHERE id = ?",
+        "SELECT id, email, name, image, email_verified, cli_upgrade_notice_seen_at FROM users WHERE id = ?",
       );
     });
 

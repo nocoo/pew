@@ -79,6 +79,18 @@ describe("CLI 3.0 upgrade notice", () => {
     expect(await (await POST(request())).json()).toEqual({ show: false });
   });
 
+  it("skips D1 write when authResult.cliUpgradeNoticeSeenAt is already set", async () => {
+    vi.mocked(resolveUser).mockResolvedValue({
+      userId: "alice",
+      cliUpgradeNoticeSeenAt: "2026-09-18 00:00:00",
+    });
+    const res = await POST(request());
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store");
+    expect(await res.json()).toEqual({ show: false });
+    expect(getDbWrite).not.toHaveBeenCalled();
+  });
+
   it("returns a fixed error when storage is unavailable and can recover on the next visit", async () => {
     dbWrite.execute.mockRejectedValueOnce(new Error("PRIVATE database error"));
     const failed = await POST(request());
