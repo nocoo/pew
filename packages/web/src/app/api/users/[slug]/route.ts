@@ -139,17 +139,20 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     return NextResponse.json({ error: "Invalid source parameter" }, { status: 400 });
   }
 
-  // 4. Execute query via RPC
+  // 4. Execute usage and first-seen RPCs in parallel
   try {
-    const records = await db.getUsageRecords(
-      user.id,
-      fromDate.toISOString(),
-      toDate.toISOString(),
-      {
+    const [records, firstSeen] = await Promise.all([
+      db.getUsageRecords(user.id, fromDate.toISOString(), toDate.toISOString(), {
         ...(sourceFilter && { source: sourceFilter }),
         granularity: "day",
-      },
-    );
+      }),
+      Promise.resolve()
+        .then(() => db.getUserFirstSeen(user.id))
+        .then(
+          (v) => v ?? null,
+          () => null,
+        ),
+    ]);
 
     // Compute summary
     const summary = records.reduce(
@@ -168,14 +171,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
         total_tokens: 0,
       },
     );
-
-    // Query earliest usage record (unfiltered by date range)
-    let firstSeen: string | null = null;
-    try {
-      firstSeen = await db.getUserFirstSeen(user.id);
-    } catch {
-      // Non-critical — graceful fallthrough
-    }
 
     return NextResponse.json({
       user: {

@@ -23,6 +23,7 @@ describe("accounting history beyond a D1 result row", () => {
       sqlite.exec("INSERT INTO users(id,email) VALUES ('history','history@test.invalid')");
       const queries: string[] = [];
       const prepare = (sql: string, params: SQLInputValue[] = []) => ({
+        sql,
         bind: (...values: SQLInputValue[]) => prepare(sql, values),
         run: async () => sqlite.prepare(sql).run(...params),
         all: async () => {
@@ -39,7 +40,11 @@ describe("accounting history beyond a D1 result row", () => {
       const db = {
         prepare,
         batch: async (statements: ReturnType<typeof prepare>[]) =>
-          Promise.all(statements.map((s) => s.run())),
+          Promise.all(
+            statements.map((s) =>
+              s.sql.trimStart().toUpperCase().startsWith("SELECT") ? s.all() : s.run(),
+            ),
+          ),
       } as unknown as D1Database;
       await seedAccountingHistory(db, "history");
       const size = sqlite
@@ -68,27 +73,45 @@ describe("accounting history beyond a D1 result row", () => {
           },
         ],
       });
-      for (const method of [
-        "usage.get",
-        "usage.getDeviceSummary",
-        "usage.getDeviceCostDetails",
-        "usage.getDeviceTimeline",
-      ] as const) {
-        const response = await handleUsageRpc(
-          {
-            method,
-            userId: "history",
-            fromDate: "2020-01-01",
-            toDate: "2026-10-01",
-            tzOffset: -480,
-            granularity: "day",
-          },
-          db,
-        );
-        expect(response.status).toBe(200);
-        const { result } = await response.json();
-        const history = result.filter((r: { device_id?: string; source?: string }) =>
-          method === "usage.get" ? r.source === "codex" : r.device_id === "history-device",
+      const usageResponse = await handleUsageRpc(
+        {
+          method: "usage.get",
+          userId: "history",
+          fromDate: "2020-01-01",
+          toDate: "2026-10-01",
+          tzOffset: -480,
+          granularity: "day",
+        },
+        db,
+      );
+      expect(usageResponse.status).toBe(200);
+      const { result: usageRows } = await usageResponse.json();
+      const historyUsage = usageRows.filter((r: { source?: string }) => r.source === "codex");
+      expect(
+        historyUsage.reduce(
+          (n: number, r: Parameters<typeof displayCounters>[0]) =>
+            n + displayCounters(r).total_tokens,
+          0,
+        ),
+      ).toBe(HISTORY_ROWS * 940);
+      expect(usageRows.some((r: { source?: string }) => r.source === "pi")).toBe(true);
+
+      const bundleResponse = await handleUsageRpc(
+        {
+          method: "usage.getDeviceUsageBundle",
+          userId: "history",
+          fromDate: "2020-01-01",
+          toDate: "2026-10-01",
+          tzOffset: -480,
+          granularity: "day",
+        },
+        db,
+      );
+      expect(bundleResponse.status).toBe(200);
+      const { result: bundle } = await bundleResponse.json();
+      for (const rows of [bundle.summary, bundle.costDetails, bundle.timeline]) {
+        const history = rows.filter(
+          (r: { device_id?: string }) => r.device_id === "history-device",
         );
         expect(
           history.reduce(
@@ -97,19 +120,16 @@ describe("accounting history beyond a D1 result row", () => {
             0,
           ),
         ).toBe(HISTORY_ROWS * 940);
-        if (method === "usage.getDeviceCostDetails") {
-          expect(estimateUsageCost(history[0], pricing).totalCost).toBeCloseTo(
-            HISTORY_ROWS * 0.004025,
-          );
-          expect(history[0].accounting).toHaveLength(1);
-          expect(history[0].accounting?.[0]?.groups).toHaveLength(1);
-        }
-        expect(
-          result.some((r: { device_id?: string; source?: string }) =>
-            method === "usage.get" ? r.source === "pi" : r.device_id === "empty-details",
-          ),
-        ).toBe(true);
+        expect(rows.some((r: { device_id?: string }) => r.device_id === "empty-details")).toBe(
+          true,
+        );
       }
+      const costRow = bundle.costDetails.find(
+        (r: { device_id?: string }) => r.device_id === "history-device",
+      );
+      expect(estimateUsageCost(costRow, pricing).totalCost).toBeCloseTo(HISTORY_ROWS * 0.004025);
+      expect(costRow.accounting).toHaveLength(1);
+      expect(costRow.accounting?.[0]?.groups).toHaveLength(1);
       expect(queries.every((sql) => !sql.includes("json_group_array"))).toBe(true);
     } finally {
       sqlite.close();

@@ -130,9 +130,7 @@ export function createMockDbRead() {
     getSessionRecords: vi.fn(),
     // Usage RPC methods
     getUsageRecords: vi.fn(),
-    getDeviceSummary: vi.fn(),
-    getDeviceCostDetails: vi.fn(),
-    getDeviceTimeline: vi.fn(),
+    getDeviceUsageBundle: vi.fn(),
     getHourlyProfile: vi.fn(),
     // Devices RPC methods
     listDevices: vi.fn(),
@@ -219,9 +217,7 @@ export function createMockDbRead() {
     getAdminStorageStats: ReturnType<typeof vi.fn>;
     getSessionRecords: ReturnType<typeof vi.fn>;
     getUsageRecords: ReturnType<typeof vi.fn>;
-    getDeviceSummary: ReturnType<typeof vi.fn>;
-    getDeviceCostDetails: ReturnType<typeof vi.fn>;
-    getDeviceTimeline: ReturnType<typeof vi.fn>;
+    getDeviceUsageBundle: ReturnType<typeof vi.fn>;
     getHourlyProfile: ReturnType<typeof vi.fn>;
     listDevices: ReturnType<typeof vi.fn>;
     checkDeviceExists: ReturnType<typeof vi.fn>;

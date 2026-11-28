@@ -432,6 +432,13 @@ export interface UsageDeviceTimelineRow {
   reasoning_output_tokens: number;
 }
 
+/** Bundled device usage response returned by usage.getDeviceUsageBundle */
+export interface DeviceUsageBundle {
+  summary: UsageDeviceSummaryRow[];
+  costDetails: UsageCostDetailRow[];
+  timeline: UsageDeviceTimelineRow[];
+}
+
 /** Aggregated hourly token bucket split by weekday/weekend */
 export interface HourlyProfileRow {
   hour: number;

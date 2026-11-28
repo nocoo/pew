@@ -138,40 +138,46 @@ describe("D1 read queries against real SQLite", () => {
   it.each([
     { method: "usage.get", granularity: "half-hour" },
     { method: "usage.get", granularity: "day", tzOffset: -480, source: "codex", deviceId: "d1" },
-    { method: "usage.getDeviceSummary" },
-    { method: "usage.getDeviceCostDetails" },
-    { method: "usage.getDeviceTimeline", granularity: "day", tzOffset: -480 },
+    { method: "usage.getDeviceUsageBundle", granularity: "day", tzOffset: -480 },
   ] as const)(
     "preserves accounting and uses user/time indexes for $method $granularity",
     async (options) => {
       const req: UsageRpcRequest = { ...options, userId: "u1", fromDate, toDate };
       const body = await (await handleUsageRpc(req, db)).json();
-      const totals = body.result.reduce(
-        (
-          n: number,
-          r: {
-            input_tokens: number;
-            cached_input_tokens: number;
-            output_tokens: number;
-            reasoning_output_tokens: number;
-          },
-        ) =>
-          n + r.input_tokens + r.cached_input_tokens + r.output_tokens + r.reasoning_output_tokens,
-        0,
-      );
-      expect(totals).toBe("deviceId" in options ? 83 : 183);
-      const annotations = body.result.flatMap(
-        (r: { accounting?: unknown[] }) => r.accounting ?? [],
-      );
-      const reference = withAccounting(
-        sqlite
-          .prepare(
-            "SELECT json_group_array(json(accounting_json)) AS accounting_json FROM usage_totals WHERE user_id='u1' AND device_id='d1' AND hour_start >= ? AND hour_start < ?",
-          )
-          .get(fromDate, toDate) as { accounting_json: string },
-      );
-      expect(annotations).toEqual(expect.arrayContaining(reference.accounting!));
-      expect(annotations).toHaveLength(2);
+      const datasets =
+        options.method === "usage.getDeviceUsageBundle"
+          ? [body.result.summary, body.result.costDetails, body.result.timeline]
+          : [body.result];
+      for (const rows of datasets) {
+        const totals = rows.reduce(
+          (
+            n: number,
+            r: {
+              input_tokens: number;
+              cached_input_tokens: number;
+              output_tokens: number;
+              reasoning_output_tokens: number;
+            },
+          ) =>
+            n +
+            r.input_tokens +
+            r.cached_input_tokens +
+            r.output_tokens +
+            r.reasoning_output_tokens,
+          0,
+        );
+        expect(totals).toBe("deviceId" in options ? 83 : 183);
+        const annotations = rows.flatMap((r: { accounting?: unknown[] }) => r.accounting ?? []);
+        const reference = withAccounting(
+          sqlite
+            .prepare(
+              "SELECT json_group_array(json(accounting_json)) AS accounting_json FROM usage_totals WHERE user_id='u1' AND device_id='d1' AND hour_start >= ? AND hour_start < ?",
+            )
+            .get(fromDate, toDate) as { accounting_json: string },
+        );
+        expect(annotations).toEqual(expect.arrayContaining(reference.accounting!));
+        expect(annotations).toHaveLength(2);
+      }
       const { sql, params } = queries[0];
       const plan = JSON.stringify(
         sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...(params as never[])),

@@ -38,9 +38,7 @@ import type {
   SyncOutcomeDto,
   AdminStorageUserRow,
   UsageRecordRow,
-  UsageDeviceSummaryRow,
-  UsageCostDetailRow,
-  UsageDeviceTimelineRow,
+  DeviceUsageBundle,
   HourlyProfileRow,
   TeamRow,
   TeamDetailRow,
@@ -584,40 +582,14 @@ export function createWorkerDbRead(): DbRead {
       });
     },
 
-    async getDeviceSummary(
-      userId: string,
-      fromDate: string,
-      toDate: string,
-    ): Promise<UsageDeviceSummaryRow[]> {
-      return rpc<UsageDeviceSummaryRow[]>({
-        method: "usage.getDeviceSummary",
-        userId,
-        fromDate,
-        toDate,
-      });
-    },
-
-    async getDeviceCostDetails(
-      userId: string,
-      fromDate: string,
-      toDate: string,
-    ): Promise<UsageCostDetailRow[]> {
-      return rpc<UsageCostDetailRow[]>({
-        method: "usage.getDeviceCostDetails",
-        userId,
-        fromDate,
-        toDate,
-      });
-    },
-
-    async getDeviceTimeline(
+    async getDeviceUsageBundle(
       userId: string,
       fromDate: string,
       toDate: string,
       options?: { granularity?: "half-hour" | "day"; tzOffset?: number },
-    ): Promise<UsageDeviceTimelineRow[]> {
-      return rpc<UsageDeviceTimelineRow[]>({
-        method: "usage.getDeviceTimeline",
+    ): Promise<DeviceUsageBundle> {
+      return rpc<DeviceUsageBundle>({
+        method: "usage.getDeviceUsageBundle",
         userId,
         fromDate,
         toDate,

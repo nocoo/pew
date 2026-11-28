@@ -54,18 +54,20 @@ describe("GET /api/usage/by-device", () => {
         device_id: r.device_id,
         accounting,
       };
-      mockDbRead.getDeviceSummary.mockResolvedValue([
-        {
-          ...row,
-          alias: null,
-          first_seen: r.hour_start,
-          last_seen: r.hour_start,
-          sources: r.source,
-          models: r.model,
-        },
-      ]);
-      mockDbRead.getDeviceCostDetails.mockResolvedValue([row]);
-      mockDbRead.getDeviceTimeline.mockResolvedValue([{ ...row, date: "2026-09-01" }]);
+      mockDbRead.getDeviceUsageBundle.mockResolvedValue({
+        summary: [
+          {
+            ...row,
+            alias: null,
+            first_seen: r.hour_start,
+            last_seen: r.hour_start,
+            sources: r.source,
+            models: r.model,
+          },
+        ],
+        costDetails: [row],
+        timeline: [{ ...row, date: "2026-09-01" }],
+      });
       mockDbRead.getDynamicPricing.mockResolvedValue({
         servedFrom: "kv",
         entries: [
@@ -163,9 +165,11 @@ describe("GET /api/usage/by-device", () => {
     });
 
     it("should use defaults when from/to not provided", async () => {
-      mockDbRead.getDeviceSummary.mockResolvedValueOnce([]);
-      mockDbRead.getDeviceCostDetails.mockResolvedValueOnce([]);
-      mockDbRead.getDeviceTimeline.mockResolvedValueOnce([]);
+      mockDbRead.getDeviceUsageBundle.mockResolvedValueOnce({
+        summary: [],
+        costDetails: [],
+        timeline: [],
+      });
 
       const res = await GET(makeGetRequest("/api/usage/by-device"));
       expect(res.status).toBe(200);
@@ -174,9 +178,11 @@ describe("GET /api/usage/by-device", () => {
     });
 
     it("should pass half-hour granularity to DB", async () => {
-      mockDbRead.getDeviceSummary.mockResolvedValueOnce([]);
-      mockDbRead.getDeviceCostDetails.mockResolvedValueOnce([]);
-      mockDbRead.getDeviceTimeline.mockResolvedValueOnce([]);
+      mockDbRead.getDeviceUsageBundle.mockResolvedValueOnce({
+        summary: [],
+        costDetails: [],
+        timeline: [],
+      });
 
       const res = await GET(
         makeGetRequest("/api/usage/by-device", {
@@ -186,7 +192,7 @@ describe("GET /api/usage/by-device", () => {
         }),
       );
       expect(res.status).toBe(200);
-      expect(mockDbRead.getDeviceTimeline).toHaveBeenCalledWith(
+      expect(mockDbRead.getDeviceUsageBundle).toHaveBeenCalledWith(
         "u1",
         expect.any(String),
         expect.any(String),
@@ -195,9 +201,11 @@ describe("GET /api/usage/by-device", () => {
     });
 
     it("should handle bare date (YYYY-MM-DD) in to param by bumping +1 day", async () => {
-      mockDbRead.getDeviceSummary.mockResolvedValueOnce([]);
-      mockDbRead.getDeviceCostDetails.mockResolvedValueOnce([]);
-      mockDbRead.getDeviceTimeline.mockResolvedValueOnce([]);
+      mockDbRead.getDeviceUsageBundle.mockResolvedValueOnce({
+        summary: [],
+        costDetails: [],
+        timeline: [],
+      });
 
       const res = await GET(
         makeGetRequest("/api/usage/by-device", { from: "2026-03-01", to: "2026-03-10" }),
@@ -206,9 +214,11 @@ describe("GET /api/usage/by-device", () => {
     });
 
     it("should handle full ISO to param without bumping", async () => {
-      mockDbRead.getDeviceSummary.mockResolvedValueOnce([]);
-      mockDbRead.getDeviceCostDetails.mockResolvedValueOnce([]);
-      mockDbRead.getDeviceTimeline.mockResolvedValueOnce([]);
+      mockDbRead.getDeviceUsageBundle.mockResolvedValueOnce({
+        summary: [],
+        costDetails: [],
+        timeline: [],
+      });
 
       const res = await GET(
         makeGetRequest("/api/usage/by-device", { from: "2026-03-01", to: "2026-03-10T23:59:59Z" }),
@@ -226,32 +236,34 @@ describe("GET /api/usage/by-device", () => {
     });
 
     it("should return deviceDetails in response", async () => {
-      mockDbRead.getDeviceSummary.mockResolvedValueOnce([
-        {
-          device_id: "aaaa-1111",
-          alias: null,
-          first_seen: "2026-03-01T00:00:00Z",
-          last_seen: "2026-03-10T12:00:00Z",
-          total_tokens: 50000,
-          input_tokens: 30000,
-          output_tokens: 15000,
-          cached_input_tokens: 5000,
-          reasoning_output_tokens: 0,
-          sources: "",
-          models: "",
-        },
-      ]);
-      mockDbRead.getDeviceCostDetails.mockResolvedValueOnce([
-        {
-          device_id: "aaaa-1111",
-          source: "claude-code",
-          model: "claude-sonnet-4-20250514",
-          input_tokens: 30000,
-          output_tokens: 15000,
-          cached_input_tokens: 5000,
-        },
-      ]);
-      mockDbRead.getDeviceTimeline.mockResolvedValueOnce([]);
+      mockDbRead.getDeviceUsageBundle.mockResolvedValueOnce({
+        summary: [
+          {
+            device_id: "aaaa-1111",
+            alias: null,
+            first_seen: "2026-03-01T00:00:00Z",
+            last_seen: "2026-03-10T12:00:00Z",
+            total_tokens: 50000,
+            input_tokens: 30000,
+            output_tokens: 15000,
+            cached_input_tokens: 5000,
+            reasoning_output_tokens: 0,
+            sources: "",
+            models: "",
+          },
+        ],
+        costDetails: [
+          {
+            device_id: "aaaa-1111",
+            source: "claude-code",
+            model: "claude-sonnet-4-20250514",
+            input_tokens: 30000,
+            output_tokens: 15000,
+            cached_input_tokens: 5000,
+          },
+        ],
+        timeline: [],
+      });
 
       const res = await GET(
         makeGetRequest("/api/usage/by-device", { from: "2026-03-01", to: "2026-03-11" }),
@@ -269,23 +281,25 @@ describe("GET /api/usage/by-device", () => {
     });
 
     it("should handle device with no cost rows (estimated_cost = 0)", async () => {
-      mockDbRead.getDeviceSummary.mockResolvedValueOnce([
-        {
-          device_id: "aaaa-1111",
-          alias: null,
-          first_seen: "2026-03-01T00:00:00Z",
-          last_seen: "2026-03-10T12:00:00Z",
-          total_tokens: 0,
-          input_tokens: 0,
-          output_tokens: 0,
-          cached_input_tokens: 0,
-          reasoning_output_tokens: 0,
-          sources: null,
-          models: null,
-        },
-      ]);
-      mockDbRead.getDeviceCostDetails.mockResolvedValueOnce([]);
-      mockDbRead.getDeviceTimeline.mockResolvedValueOnce([]);
+      mockDbRead.getDeviceUsageBundle.mockResolvedValueOnce({
+        summary: [
+          {
+            device_id: "aaaa-1111",
+            alias: null,
+            first_seen: "2026-03-01T00:00:00Z",
+            last_seen: "2026-03-10T12:00:00Z",
+            total_tokens: 0,
+            input_tokens: 0,
+            output_tokens: 0,
+            cached_input_tokens: 0,
+            reasoning_output_tokens: 0,
+            sources: null,
+            models: null,
+          },
+        ],
+        costDetails: [],
+        timeline: [],
+      });
 
       const res = await GET(
         makeGetRequest("/api/usage/by-device", { from: "2026-03-01", to: "2026-03-11" }),
@@ -308,73 +322,72 @@ describe("GET /api/usage/by-device", () => {
     });
 
     it("should return devices and timeline for valid date range", async () => {
-      // Summary RPC
-      mockDbRead.getDeviceSummary.mockResolvedValueOnce([
-        {
-          device_id: "aaaa-1111",
-          alias: "MacBook Pro",
-          first_seen: "2026-03-01T00:00:00Z",
-          last_seen: "2026-03-10T12:00:00Z",
-          total_tokens: 50000,
-          input_tokens: 30000,
-          output_tokens: 15000,
-          cached_input_tokens: 5000,
-          reasoning_output_tokens: 0,
-          sources: "claude-code",
-          models: "claude-sonnet-4-20250514",
-        },
-        {
-          device_id: "bbbb-2222",
-          alias: null,
-          first_seen: "2026-03-05T00:00:00Z",
-          last_seen: "2026-03-10T10:00:00Z",
-          total_tokens: 20000,
-          input_tokens: 12000,
-          output_tokens: 6000,
-          cached_input_tokens: 2000,
-          reasoning_output_tokens: 500,
-          sources: "opencode",
-          models: "o3",
-        },
-      ]);
-      // Cost detail RPC
-      mockDbRead.getDeviceCostDetails.mockResolvedValueOnce([
-        {
-          device_id: "aaaa-1111",
-          source: "claude-code",
-          model: "claude-sonnet-4-20250514",
-          input_tokens: 30000,
-          output_tokens: 15000,
-          cached_input_tokens: 5000,
-        },
-        {
-          device_id: "bbbb-2222",
-          source: "opencode",
-          model: "o3",
-          input_tokens: 12000,
-          output_tokens: 6000,
-          cached_input_tokens: 2000,
-        },
-      ]);
-      // Timeline RPC
-      mockDbRead.getDeviceTimeline.mockResolvedValueOnce([
-        {
-          date: "2026-03-01",
-          device_id: "aaaa-1111",
-          total_tokens: 10000,
-          input_tokens: 6000,
-          output_tokens: 3000,
-          cached_input_tokens: 1000,
-        },
-        {
-          date: "2026-03-01",
-          device_id: "bbbb-2222",
-          total_tokens: 5000,
-          input_tokens: 3000,
-          output_tokens: 1500,
-          cached_input_tokens: 500,
-        },
-      ]);
+      mockDbRead.getDeviceUsageBundle.mockResolvedValueOnce({
+        summary: [
+          {
+            device_id: "aaaa-1111",
+            alias: "MacBook Pro",
+            first_seen: "2026-03-01T00:00:00Z",
+            last_seen: "2026-03-10T12:00:00Z",
+            total_tokens: 50000,
+            input_tokens: 30000,
+            output_tokens: 15000,
+            cached_input_tokens: 5000,
+            reasoning_output_tokens: 0,
+            sources: "claude-code",
+            models: "claude-sonnet-4-20250514",
+          },
+          {
+            device_id: "bbbb-2222",
+            alias: null,
+            first_seen: "2026-03-05T00:00:00Z",
+            last_seen: "2026-03-10T10:00:00Z",
+            total_tokens: 20000,
+            input_tokens: 12000,
+            output_tokens: 6000,
+            cached_input_tokens: 2000,
+            reasoning_output_tokens: 500,
+            sources: "opencode",
+            models: "o3",
+          },
+        ],
+        costDetails: [
+          {
+            device_id: "aaaa-1111",
+            source: "claude-code",
+            model: "claude-sonnet-4-20250514",
+            input_tokens: 30000,
+            output_tokens: 15000,
+            cached_input_tokens: 5000,
+          },
+          {
+            device_id: "bbbb-2222",
+            source: "opencode",
+            model: "o3",
+            input_tokens: 12000,
+            output_tokens: 6000,
+            cached_input_tokens: 2000,
+          },
+        ],
+        timeline: [
+          {
+            date: "2026-03-01",
+            device_id: "aaaa-1111",
+            total_tokens: 10000,
+            input_tokens: 6000,
+            output_tokens: 3000,
+            cached_input_tokens: 1000,
+          },
+          {
+            date: "2026-03-01",
+            device_id: "bbbb-2222",
+            total_tokens: 5000,
+            input_tokens: 3000,
+            output_tokens: 1500,
+            cached_input_tokens: 500,
+          },
+        ],
+      });
       // Pricing RPC (no overrides)
 
       const res = await GET(
@@ -390,32 +403,34 @@ describe("GET /api/usage/by-device", () => {
     });
 
     it("should include estimated_cost per device", async () => {
-      mockDbRead.getDeviceSummary.mockResolvedValueOnce([
-        {
-          device_id: "aaaa-1111",
-          alias: null,
-          first_seen: "2026-03-01T00:00:00Z",
-          last_seen: "2026-03-10T12:00:00Z",
-          total_tokens: 50000,
-          input_tokens: 30000,
-          output_tokens: 15000,
-          cached_input_tokens: 5000,
-          reasoning_output_tokens: 0,
-          sources: "claude-code",
-          models: "claude-sonnet-4-20250514",
-        },
-      ]);
-      mockDbRead.getDeviceCostDetails.mockResolvedValueOnce([
-        {
-          device_id: "aaaa-1111",
-          source: "claude-code",
-          model: "claude-sonnet-4-20250514",
-          input_tokens: 30000,
-          output_tokens: 15000,
-          cached_input_tokens: 5000,
-        },
-      ]);
-      mockDbRead.getDeviceTimeline.mockResolvedValueOnce([]);
+      mockDbRead.getDeviceUsageBundle.mockResolvedValueOnce({
+        summary: [
+          {
+            device_id: "aaaa-1111",
+            alias: null,
+            first_seen: "2026-03-01T00:00:00Z",
+            last_seen: "2026-03-10T12:00:00Z",
+            total_tokens: 50000,
+            input_tokens: 30000,
+            output_tokens: 15000,
+            cached_input_tokens: 5000,
+            reasoning_output_tokens: 0,
+            sources: "claude-code",
+            models: "claude-sonnet-4-20250514",
+          },
+        ],
+        costDetails: [
+          {
+            device_id: "aaaa-1111",
+            source: "claude-code",
+            model: "claude-sonnet-4-20250514",
+            input_tokens: 30000,
+            output_tokens: 15000,
+            cached_input_tokens: 5000,
+          },
+        ],
+        timeline: [],
+      });
 
       const res = await GET(
         makeGetRequest("/api/usage/by-device", { from: "2026-03-01", to: "2026-03-11" }),
@@ -427,36 +442,38 @@ describe("GET /api/usage/by-device", () => {
     });
 
     it("should join alias from device_aliases", async () => {
-      mockDbRead.getDeviceSummary.mockResolvedValueOnce([
-        {
-          device_id: "aaaa-1111",
-          alias: "MacBook",
-          first_seen: "2026-03-01T00:00:00Z",
-          last_seen: "2026-03-10T12:00:00Z",
-          total_tokens: 50000,
-          input_tokens: 30000,
-          output_tokens: 15000,
-          cached_input_tokens: 5000,
-          reasoning_output_tokens: 0,
-          sources: "claude-code",
-          models: "claude-sonnet-4-20250514",
-        },
-        {
-          device_id: "bbbb-2222",
-          alias: null,
-          first_seen: "2026-03-05T00:00:00Z",
-          last_seen: "2026-03-10T10:00:00Z",
-          total_tokens: 20000,
-          input_tokens: 12000,
-          output_tokens: 6000,
-          cached_input_tokens: 2000,
-          reasoning_output_tokens: 0,
-          sources: "opencode",
-          models: "o3",
-        },
-      ]);
-      mockDbRead.getDeviceCostDetails.mockResolvedValueOnce([]);
-      mockDbRead.getDeviceTimeline.mockResolvedValueOnce([]);
+      mockDbRead.getDeviceUsageBundle.mockResolvedValueOnce({
+        summary: [
+          {
+            device_id: "aaaa-1111",
+            alias: "MacBook",
+            first_seen: "2026-03-01T00:00:00Z",
+            last_seen: "2026-03-10T12:00:00Z",
+            total_tokens: 50000,
+            input_tokens: 30000,
+            output_tokens: 15000,
+            cached_input_tokens: 5000,
+            reasoning_output_tokens: 0,
+            sources: "claude-code",
+            models: "claude-sonnet-4-20250514",
+          },
+          {
+            device_id: "bbbb-2222",
+            alias: null,
+            first_seen: "2026-03-05T00:00:00Z",
+            last_seen: "2026-03-10T10:00:00Z",
+            total_tokens: 20000,
+            input_tokens: 12000,
+            output_tokens: 6000,
+            cached_input_tokens: 2000,
+            reasoning_output_tokens: 0,
+            sources: "opencode",
+            models: "o3",
+          },
+        ],
+        costDetails: [],
+        timeline: [],
+      });
 
       const res = await GET(
         makeGetRequest("/api/usage/by-device", { from: "2026-03-01", to: "2026-03-11" }),
@@ -468,32 +485,34 @@ describe("GET /api/usage/by-device", () => {
     });
 
     it("should include device_id = 'default' in results", async () => {
-      mockDbRead.getDeviceSummary.mockResolvedValueOnce([
-        {
-          device_id: "default",
-          alias: null,
-          first_seen: "2026-01-01T00:00:00Z",
-          last_seen: "2026-02-28T23:59:00Z",
-          total_tokens: 200000,
-          input_tokens: 120000,
-          output_tokens: 60000,
-          cached_input_tokens: 20000,
-          reasoning_output_tokens: 0,
-          sources: "claude-code",
-          models: "claude-sonnet-4-20250514",
-        },
-      ]);
-      mockDbRead.getDeviceCostDetails.mockResolvedValueOnce([
-        {
-          device_id: "default",
-          source: "claude-code",
-          model: "claude-sonnet-4-20250514",
-          input_tokens: 120000,
-          output_tokens: 60000,
-          cached_input_tokens: 20000,
-        },
-      ]);
-      mockDbRead.getDeviceTimeline.mockResolvedValueOnce([]);
+      mockDbRead.getDeviceUsageBundle.mockResolvedValueOnce({
+        summary: [
+          {
+            device_id: "default",
+            alias: null,
+            first_seen: "2026-01-01T00:00:00Z",
+            last_seen: "2026-02-28T23:59:00Z",
+            total_tokens: 200000,
+            input_tokens: 120000,
+            output_tokens: 60000,
+            cached_input_tokens: 20000,
+            reasoning_output_tokens: 0,
+            sources: "claude-code",
+            models: "claude-sonnet-4-20250514",
+          },
+        ],
+        costDetails: [
+          {
+            device_id: "default",
+            source: "claude-code",
+            model: "claude-sonnet-4-20250514",
+            input_tokens: 120000,
+            output_tokens: 60000,
+            cached_input_tokens: 20000,
+          },
+        ],
+        timeline: [],
+      });
 
       const res = await GET(
         makeGetRequest("/api/usage/by-device", { from: "2026-01-01", to: "2026-03-01" }),
@@ -505,23 +524,25 @@ describe("GET /api/usage/by-device", () => {
     });
 
     it("should return sources and models as arrays", async () => {
-      mockDbRead.getDeviceSummary.mockResolvedValueOnce([
-        {
-          device_id: "aaaa-1111",
-          alias: null,
-          first_seen: "2026-03-01T00:00:00Z",
-          last_seen: "2026-03-10T12:00:00Z",
-          total_tokens: 50000,
-          input_tokens: 30000,
-          output_tokens: 15000,
-          cached_input_tokens: 5000,
-          reasoning_output_tokens: 0,
-          sources: "claude-code,opencode",
-          models: "claude-sonnet-4-20250514,o3",
-        },
-      ]);
-      mockDbRead.getDeviceCostDetails.mockResolvedValueOnce([]);
-      mockDbRead.getDeviceTimeline.mockResolvedValueOnce([]);
+      mockDbRead.getDeviceUsageBundle.mockResolvedValueOnce({
+        summary: [
+          {
+            device_id: "aaaa-1111",
+            alias: null,
+            first_seen: "2026-03-01T00:00:00Z",
+            last_seen: "2026-03-10T12:00:00Z",
+            total_tokens: 50000,
+            input_tokens: 30000,
+            output_tokens: 15000,
+            cached_input_tokens: 5000,
+            reasoning_output_tokens: 0,
+            sources: "claude-code,opencode",
+            models: "claude-sonnet-4-20250514,o3",
+          },
+        ],
+        costDetails: [],
+        timeline: [],
+      });
 
       const res = await GET(
         makeGetRequest("/api/usage/by-device", { from: "2026-03-01", to: "2026-03-11" }),
@@ -535,7 +556,7 @@ describe("GET /api/usage/by-device", () => {
     });
 
     it("should return 500 on D1 error", async () => {
-      mockDbRead.getDeviceSummary.mockRejectedValueOnce(new Error("D1 down"));
+      mockDbRead.getDeviceUsageBundle.mockRejectedValueOnce(new Error("D1 down"));
 
       const res = await GET(
         makeGetRequest("/api/usage/by-device", { from: "2026-03-01", to: "2026-03-11" }),
@@ -556,35 +577,34 @@ describe("GET /api/usage/by-device", () => {
     });
 
     it("should use static pricing for known models", async () => {
-      // Summary
-      mockDbRead.getDeviceSummary.mockResolvedValueOnce([
-        {
-          device_id: "aaaa-1111",
-          alias: null,
-          first_seen: "2026-03-01T00:00:00Z",
-          last_seen: "2026-03-10T12:00:00Z",
-          total_tokens: 2_000_000,
-          input_tokens: 1_000_000,
-          output_tokens: 1_000_000,
-          cached_input_tokens: 0,
-          reasoning_output_tokens: 0,
-          sources: "claude-code",
-          models: "claude-sonnet-4-20250514",
-        },
-      ]);
-      // Cost detail
-      mockDbRead.getDeviceCostDetails.mockResolvedValueOnce([
-        {
-          device_id: "aaaa-1111",
-          source: "claude-code",
-          model: "claude-sonnet-4-20250514",
-          input_tokens: 1_000_000,
-          output_tokens: 1_000_000,
-          cached_input_tokens: 0,
-        },
-      ]);
-      // Timeline
-      mockDbRead.getDeviceTimeline.mockResolvedValueOnce([]);
+      mockDbRead.getDeviceUsageBundle.mockResolvedValueOnce({
+        summary: [
+          {
+            device_id: "aaaa-1111",
+            alias: null,
+            first_seen: "2026-03-01T00:00:00Z",
+            last_seen: "2026-03-10T12:00:00Z",
+            total_tokens: 2_000_000,
+            input_tokens: 1_000_000,
+            output_tokens: 1_000_000,
+            cached_input_tokens: 0,
+            reasoning_output_tokens: 0,
+            sources: "claude-code",
+            models: "claude-sonnet-4-20250514",
+          },
+        ],
+        costDetails: [
+          {
+            device_id: "aaaa-1111",
+            source: "claude-code",
+            model: "claude-sonnet-4-20250514",
+            input_tokens: 1_000_000,
+            output_tokens: 1_000_000,
+            cached_input_tokens: 0,
+          },
+        ],
+        timeline: [],
+      });
 
       const res = await GET(
         makeGetRequest("/api/usage/by-device", { from: "2026-03-01", to: "2026-03-11" }),

@@ -83,22 +83,8 @@ export interface GetUsageRequest {
   tzOffset?: number;
 }
 
-export interface GetDeviceSummaryRequest {
-  method: "usage.getDeviceSummary";
-  userId: string;
-  fromDate: string;
-  toDate: string;
-}
-
-export interface GetDeviceCostDetailsRequest {
-  method: "usage.getDeviceCostDetails";
-  userId: string;
-  fromDate: string;
-  toDate: string;
-}
-
-export interface GetDeviceTimelineRequest {
-  method: "usage.getDeviceTimeline";
+export interface GetDeviceUsageBundleRequest {
+  method: "usage.getDeviceUsageBundle";
   userId: string;
   fromDate: string;
   toDate: string;
@@ -118,9 +104,7 @@ export interface GetHourlyProfileRequest {
 
 export type UsageRpcRequest =
   | GetUsageRequest
-  | GetDeviceSummaryRequest
-  | GetDeviceCostDetailsRequest
-  | GetDeviceTimelineRequest
+  | GetDeviceUsageBundleRequest
   | GetHourlyProfileRequest;
 
 // ---------------------------------------------------------------------------
@@ -205,15 +189,39 @@ async function handleGetUsage(req: GetUsageRequest, db: D1Database): Promise<Res
   return Response.json({ result: rows });
 }
 
-async function handleGetDeviceSummary(
-  req: GetDeviceSummaryRequest,
+async function handleGetDeviceUsageBundle(
+  req: GetDeviceUsageBundleRequest,
   db: D1Database,
 ): Promise<Response> {
   if (!req.userId || !req.fromDate || !req.toDate) {
     return Response.json({ error: "userId, fromDate, and toDate are required" }, { status: 400 });
   }
 
-  const results = await db
+  const granularity = req.granularity ?? "day";
+  const rawTz = req.tzOffset ?? 0;
+  const tzOffset = Number.isFinite(rawTz) && Math.abs(rawTz) <= 840 ? rawTz : 0;
+
+  let dateExpr: string;
+  let groupBy: string;
+  const tzParams: unknown[] = [];
+
+  if (granularity === "day") {
+    if (tzOffset !== 0) {
+      const offsetStr = String(-tzOffset);
+      // GROUP BY cannot take a parameterized ?, so inline the bounded integer offset.
+      dateExpr = "date(datetime(ur.hour_start, ? || ' minutes'))";
+      groupBy = `date(datetime(ur.hour_start, '${offsetStr} minutes')), ur.device_id`;
+      tzParams.push(offsetStr);
+    } else {
+      dateExpr = "date(ur.hour_start)";
+      groupBy = "date(ur.hour_start), ur.device_id";
+    }
+  } else {
+    dateExpr = "ur.hour_start";
+    groupBy = "ur.hour_start, ur.device_id";
+  }
+
+  const summaryStmt = db
     .prepare(
       `SELECT
         ur.device_id,
@@ -233,22 +241,9 @@ async function handleGetDeviceSummary(
         ON da.user_id = ur.user_id AND da.device_id = ur.device_id
       GROUP BY ur.device_id, ur.accounting_json`,
     )
-    .bind(req.userId, req.fromDate, req.toDate)
-    .all<DeviceSummaryRow>();
+    .bind(req.userId, req.fromDate, req.toDate);
 
-  const rows = mergeUsageRows(results.results, ["device_id"]);
-  return Response.json({ result: rows.sort((a, b) => b.total_tokens - a.total_tokens) });
-}
-
-async function handleGetDeviceCostDetails(
-  req: GetDeviceCostDetailsRequest,
-  db: D1Database,
-): Promise<Response> {
-  if (!req.userId || !req.fromDate || !req.toDate) {
-    return Response.json({ error: "userId, fromDate, and toDate are required" }, { status: 400 });
-  }
-
-  const results = await db
+  const costDetailsStmt = db
     .prepare(
       `SELECT
         ur.device_id,
@@ -262,68 +257,39 @@ async function handleGetDeviceCostDetails(
       FROM (${ACCOUNTED_USAGE_SQL}) ur
       GROUP BY ur.device_id, ur.source, ur.model, ur.accounting_json`,
     )
-    .bind(req.userId, req.fromDate, req.toDate)
-    .all<CostDetailRow>();
+    .bind(req.userId, req.fromDate, req.toDate);
 
-  return Response.json({
-    result: mergeUsageRows(results.results, ["device_id", "source", "model"]),
-  });
-}
+  const timelineStmt = db
+    .prepare(
+      `SELECT
+        ${dateExpr} AS date,
+        ur.device_id,
+        SUM(ur.total_tokens) AS total_tokens,
+        SUM(ur.input_tokens) AS input_tokens,
+        SUM(ur.output_tokens) AS output_tokens,
+        SUM(ur.cached_input_tokens) AS cached_input_tokens,
+        SUM(ur.reasoning_output_tokens) AS reasoning_output_tokens,
+        ur.accounting_json, COUNT(*) AS accounting_count
+      FROM (${ACCOUNTED_USAGE_SQL}) ur
+      GROUP BY ${groupBy}, ur.accounting_json`,
+    )
+    .bind(...tzParams, req.userId, req.fromDate, req.toDate);
 
-async function handleGetDeviceTimeline(
-  req: GetDeviceTimelineRequest,
-  db: D1Database,
-): Promise<Response> {
-  if (!req.userId || !req.fromDate || !req.toDate) {
-    return Response.json({ error: "userId, fromDate, and toDate are required" }, { status: 400 });
-  }
+  const [summaryRes, costDetailsRes, timelineRes] = (await db.batch([
+    summaryStmt,
+    costDetailsStmt,
+    timelineStmt,
+  ])) as [D1Result<DeviceSummaryRow>, D1Result<CostDetailRow>, D1Result<TimelineRow>];
 
-  const granularity = req.granularity ?? "day";
-  const rawTz = req.tzOffset ?? 0;
-  const tzOffset = Number.isFinite(rawTz) && Math.abs(rawTz) <= 840 ? rawTz : 0;
+  const summary = mergeUsageRows(summaryRes.results, ["device_id"]).sort(
+    (a, b) => b.total_tokens - a.total_tokens,
+  );
+  const costDetails = mergeUsageRows(costDetailsRes.results, ["device_id", "source", "model"]);
+  const timeline = mergeUsageRows(timelineRes.results, ["date", "device_id"]).sort(
+    (a, b) => Date.parse(a.date) - Date.parse(b.date) || a.device_id.localeCompare(b.device_id),
+  );
 
-  let dateExpr: string;
-  let groupBy: string;
-  const tzParams: unknown[] = [];
-
-  if (granularity === "day") {
-    if (tzOffset !== 0) {
-      const offsetStr = String(-tzOffset);
-      // Note: GROUP BY doesn't support parameterized ?, so we inline the offset
-      // The offset is validated (integer, abs <= 840) so this is safe
-      dateExpr = "date(datetime(ur.hour_start, ? || ' minutes'))";
-      groupBy = `date(datetime(ur.hour_start, '${offsetStr} minutes')), ur.device_id`;
-      tzParams.push(offsetStr);
-    } else {
-      dateExpr = "date(ur.hour_start)";
-      groupBy = "date(ur.hour_start), ur.device_id";
-    }
-  } else {
-    dateExpr = "ur.hour_start";
-    groupBy = "ur.hour_start, ur.device_id";
-  }
-
-  const sql = `
-    SELECT
-      ${dateExpr} AS date,
-      ur.device_id,
-      SUM(ur.total_tokens) AS total_tokens,
-      SUM(ur.input_tokens) AS input_tokens,
-      SUM(ur.output_tokens) AS output_tokens,
-      SUM(ur.cached_input_tokens) AS cached_input_tokens,
-      SUM(ur.reasoning_output_tokens) AS reasoning_output_tokens,
-      ur.accounting_json, COUNT(*) AS accounting_count
-    FROM (${ACCOUNTED_USAGE_SQL}) ur
-    GROUP BY ${groupBy}, ur.accounting_json
-  `;
-
-  const results = await db
-    .prepare(sql)
-    .bind(...tzParams, req.userId, req.fromDate, req.toDate)
-    .all<TimelineRow>();
-
-  const rows = mergeUsageRows(results.results, ["date", "device_id"]);
-  return Response.json({ result: rows.sort((a, b) => Date.parse(a.date) - Date.parse(b.date)) });
+  return Response.json({ result: { summary, costDetails, timeline } });
 }
 
 async function handleGetHourlyProfile(
@@ -383,12 +349,8 @@ export async function handleUsageRpc(request: UsageRpcRequest, db: D1Database): 
   switch (request.method) {
     case "usage.get":
       return handleGetUsage(request, db);
-    case "usage.getDeviceSummary":
-      return handleGetDeviceSummary(request, db);
-    case "usage.getDeviceCostDetails":
-      return handleGetDeviceCostDetails(request, db);
-    case "usage.getDeviceTimeline":
-      return handleGetDeviceTimeline(request, db);
+    case "usage.getDeviceUsageBundle":
+      return handleGetDeviceUsageBundle(request, db);
     case "usage.getHourlyProfile":
       return handleGetHourlyProfile(request, db);
     default:

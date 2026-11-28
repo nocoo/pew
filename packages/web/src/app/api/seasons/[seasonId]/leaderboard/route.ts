@@ -113,23 +113,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ seas
     let entries: Entry[] = [];
 
     if (hasSnapshot) {
-      // Read from frozen snapshot tables
-      const snapshots = await db.getSeasonSnapshots(season.id);
+      // Read from frozen snapshot tables in parallel when expanding members
+      const [snapshots, memberSnapshots] = await Promise.all([
+        db.getSeasonSnapshots(season.id),
+        expandMembers ? db.getSeasonMemberSnapshots(season.id, true) : Promise.resolve([]),
+      ]);
 
       const membersByTeam = new Map<string, SeasonMemberSnapshotRow[]>();
-      if (expandMembers) {
-        // Only include members who have opted in (is_public = 1)
-        // Their token contributions are still counted in team totals
-        const memberSnapshots = await db.getSeasonMemberSnapshots(
-          season.id,
-          true, // publicOnly
-        );
-
-        for (const row of memberSnapshots) {
-          const list = membersByTeam.get(row.team_id) ?? [];
-          list.push(row);
-          membersByTeam.set(row.team_id, list);
-        }
+      for (const row of memberSnapshots) {
+        const list = membersByTeam.get(row.team_id) ?? [];
+        list.push(row);
+        membersByTeam.set(row.team_id, list);
       }
 
       entries = snapshots.map((row: SeasonSnapshotRow) => ({
@@ -166,12 +160,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ seas
       const snapshotTeamIds = snapshots.map((r: SeasonSnapshotRow) => r.team_id);
       if (snapshotTeamIds.length > 0) {
         try {
-          const teamSessionStats = await db.getSeasonTeamSessionStats(
-            season.id,
-            snapshotTeamIds,
-            fromDate,
-            toDate,
-          );
+          const [teamSessionStats, memberSessionStats] = await Promise.all([
+            db.getSeasonTeamSessionStats(season.id, snapshotTeamIds, fromDate, toDate),
+            expandMembers
+              ? db.getSeasonMemberSessionStats(season.id, snapshotTeamIds, fromDate, toDate)
+              : Promise.resolve([]),
+          ]);
           const teamSessionMap = new Map(
             teamSessionStats.map((r: SeasonTeamSessionStatsRow) => [r.team_id, r]),
           );
@@ -184,12 +178,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ seas
           }
 
           if (expandMembers) {
-            const memberSessionStats = await db.getSeasonMemberSessionStats(
-              season.id,
-              snapshotTeamIds,
-              fromDate,
-              toDate,
-            );
             const memberSessionMap = new Map(
               memberSessionStats.map((r: SeasonMemberSessionStatsRow) => [
                 `${r.team_id}:${r.user_id}`,
@@ -270,12 +258,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ seas
       const liveTeamIds = teamRows.map((r: SeasonTeamTokenRow) => r.team_id);
       if (liveTeamIds.length > 0) {
         try {
-          const teamSessionStats = await db.getSeasonTeamSessionStats(
-            season.id,
-            liveTeamIds,
-            fromDate,
-            toDate,
-          );
+          const [teamSessionStats, memberSessionStats] = await Promise.all([
+            db.getSeasonTeamSessionStats(season.id, liveTeamIds, fromDate, toDate),
+            expandMembers
+              ? db.getSeasonMemberSessionStats(season.id, liveTeamIds, fromDate, toDate)
+              : Promise.resolve([]),
+          ]);
           const teamSessionMap = new Map(
             teamSessionStats.map((r: SeasonTeamSessionStatsRow) => [r.team_id, r]),
           );
@@ -288,12 +276,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ seas
           }
 
           if (expandMembers) {
-            const memberSessionStats = await db.getSeasonMemberSessionStats(
-              season.id,
-              liveTeamIds,
-              fromDate,
-              toDate,
-            );
             const memberSessionMap = new Map(
               memberSessionStats.map((r: SeasonMemberSessionStatsRow) => [
                 `${r.team_id}:${r.user_id}`,

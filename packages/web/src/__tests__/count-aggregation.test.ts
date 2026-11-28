@@ -60,9 +60,11 @@ describe("Web aggregation of individually safe historical counts", () => {
         db.getAdminStorageStats.mockResolvedValue(records);
         db.getAdminUsersByIds.mockResolvedValue([{ id: "u1" }, { id: "u2" }]);
         db.getAdminUsageComparison.mockResolvedValue(records);
-        db.getDeviceSummary.mockResolvedValue([]);
-        db.getDeviceTimeline.mockResolvedValue([]);
-        db.getDeviceCostDetails.mockResolvedValue([{ ...records[0], output_tokens: counts[1] }]);
+        db.getDeviceUsageBundle.mockResolvedValue({
+          summary: [],
+          costDetails: [{ ...records[0], output_tokens: counts[1] }],
+          timeline: [],
+        });
         const request = makeGetRequest("/api/fixture", { userIds: "u1,u2" });
         const response =
           route === "profile"
