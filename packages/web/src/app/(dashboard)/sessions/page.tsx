@@ -67,6 +67,9 @@ function SessionsSkeleton() {
 
 export default function SessionsPage() {
   const [period, setPeriod] = useState<Period>("all");
+  const [activityDim, setActivityDim] = useState<"human-agent" | "source" | "model" | "device">(
+    "human-agent",
+  );
   const tzOffset = useTzOffset();
   const { from, to } = periodToDateRange(period, tzOffset);
 
@@ -75,37 +78,34 @@ export default function SessionsPage() {
     ...(to ? { to } : {}),
   });
 
-  // Fetch usage data for token totals (needed for tokens/hour + reasoning ratio)
-  const { data: usageData, loading: usageLoading } = useUsageData({
-    from,
-    ...(to ? { to } : {}),
-  });
-
-  // Half-hour granularity for peak hour detection
+  // Half-hour granularity powers peak hours, total tokens/hour, and reasoning ratio.
   const { data: halfHourUsage, loading: halfHourLoading } = useUsageData({
     from,
     ...(to ? { to } : {}),
     granularity: "half-hour",
+    derive: false,
   });
 
-  // Daily device timeline for the "By Device" dimension on Daily Activity
+  // Lazy-load daily device timeline only when "By Device" tab is selected
   const { data: deviceData, loading: deviceLoading } = useDeviceData({
     from,
     ...(to ? { to } : {}),
-    granularity: "day",
+    enabled: activityDim === "device",
   });
 
   const subtitle = periodLabel(period);
 
   const efficiency = useMemo(
     () =>
-      usageData ? computeTokensPerHour(usageData.summary.total_tokens, sessionData.overview) : null,
-    [usageData, sessionData.overview],
+      halfHourUsage
+        ? computeTokensPerHour(halfHourUsage.summary.total_tokens, sessionData.overview)
+        : null,
+    [halfHourUsage, sessionData.overview],
   );
 
   const reasoning = useMemo(
-    () => (usageData ? computeReasoningRatio(usageData.summary) : null),
-    [usageData],
+    () => (halfHourUsage ? computeReasoningRatio(halfHourUsage.summary) : null),
+    [halfHourUsage],
   );
 
   const today = useMemo(() => getLocalToday(tzOffset), [tzOffset]);
@@ -138,10 +138,10 @@ export default function SessionsPage() {
       <ErrorBanner messagePrefix="Failed to load session data" error={sessionData.error} />
 
       {/* Loading state */}
-      {(sessionData.loading || usageLoading || halfHourLoading) && <SessionsSkeleton />}
+      {(sessionData.loading || halfHourLoading) && <SessionsSkeleton />}
 
       {/* Content */}
-      {!sessionData.loading && !usageLoading && !halfHourLoading && (
+      {!sessionData.loading && !halfHourLoading && (
         <>
           {/* Overview stat cards */}
           <SessionOverview data={sessionData.overview} subtitle={subtitle} />
@@ -182,6 +182,7 @@ export default function SessionsPage() {
               deviceTimeline={deviceData?.timeline ?? []}
               devices={deviceData?.devices ?? []}
               deviceLoading={deviceLoading}
+              onDimensionChange={setActivityDim}
               tzOffset={tzOffset}
               today={today}
             />

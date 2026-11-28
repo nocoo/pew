@@ -34,6 +34,8 @@ interface DailyActivityChartProps {
   today: string;
   /** When true, "By Device" tab shows a loading indicator instead of empty state */
   deviceLoading?: boolean;
+  /** Called whenever the user switches the chart dimension */
+  onDimensionChange?: (dimension: Dimension) => void;
   className?: string;
 }
 
@@ -130,6 +132,7 @@ export function DailyActivityChart({
   tzOffset,
   today,
   deviceLoading,
+  onDimensionChange,
   className,
 }: DailyActivityChartProps) {
   const [dim, setDim] = useState<Dimension>("human-agent");
@@ -252,7 +255,10 @@ export function DailyActivityChart({
               key={opt.value}
               size="sm"
               variant={opt.value === dim ? "secondary" : "ghost"}
-              onClick={() => setDim(opt.value)}
+              onClick={() => {
+                setDim(opt.value);
+                onDimensionChange?.(opt.value);
+              }}
             >
               {opt.label}
             </Button>

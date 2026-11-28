@@ -364,74 +364,76 @@ export default function RecentPage() {
   // Recent: last 72 hours — use full ISO timestamps so the API applies
   // exact millisecond boundaries instead of bare-date expansion (+1 day
   // on `to`) which would widen the window to ~96 hours.
-  const recentFrom = useMemo(() => {
-    const d = new Date();
-    d.setTime(d.getTime() - 72 * 60 * 60_000);
-    return d.toISOString();
-  }, []);
-  const recentTo = useMemo(() => {
-    return new Date().toISOString();
-  }, []);
+  const tzOffset = useTzOffset();
+  const { recentFrom, recentTo, patternFrom, patternTo, patternQueryTo } = useMemo(() => {
+    const now = new Date();
+    const recentStart = new Date(now.getTime() - 72 * 60 * 60_000);
+    const today = getLocalToday(tzOffset);
+    const fromDate = new Date(`${today}T00:00:00Z`);
+    fromDate.setUTCDate(fromDate.getUTCDate() - 30);
+    const patternEnd = new Date(`${today}T00:00:00Z`);
+    patternEnd.setUTCDate(patternEnd.getUTCDate() + 1);
+    const recentToIso = now.toISOString();
+    return {
+      recentFrom: recentStart.toISOString(),
+      recentTo: recentToIso,
+      patternFrom: fromDate.toISOString().slice(0, 10),
+      patternTo: today,
+      patternQueryTo: now > patternEnd ? recentToIso : today,
+    };
+  }, [tzOffset]);
 
+  // Single 30d half-hour query powers both 72h timeline/detail and 30d hourly patterns.
   const {
-    data,
-    loading: usageLoading,
+    data: patternData,
+    loading: patternLoading,
     error,
   } = useUsageData({
-    from: recentFrom,
-    to: recentTo,
+    from: patternFrom,
+    to: patternQueryTo,
     granularity: "half-hour",
+    derive: false,
   });
 
-  // Fetch device timeline with half-hour granularity for the main chart
+  // Fetch device timeline with half-hour granularity for the 72h chart
   const { data: recentDeviceData, loading: deviceLoading } = useDeviceData({
     from: recentFrom.slice(0, 10), // API expects date string
     to: recentTo.slice(0, 10),
     granularity: "half-hour",
   });
 
-  // Wait for both data sources before showing content to avoid double animation
-  const loading = usageLoading || deviceLoading;
-
-  // For hourly pattern charts, fetch last 30 days of half-hour data
-  const tzOffset = useTzOffset();
-  const { patternFrom, patternTo } = useMemo(() => {
-    const today = getLocalToday(tzOffset);
-    const fromDate = new Date(`${today}T00:00:00Z`);
-    fromDate.setUTCDate(fromDate.getUTCDate() - 30);
-    return {
-      patternFrom: fromDate.toISOString().slice(0, 10),
-      patternTo: today,
-    };
-  }, [tzOffset]);
-
-  const { data: patternData, loading: patternLoading } = useUsageData({
-    from: patternFrom,
-    to: patternTo,
-    granularity: "half-hour",
-  });
-
-  // Fetch device data for the same period (day granularity for pattern charts)
+  // Fetch device data for the 30-day period (day granularity for pattern charts)
   const { data: deviceData, loading: patternDeviceLoading } = useDeviceData({
     from: patternFrom,
     to: patternTo,
   });
 
-  // Pattern charts wait for both data sources to avoid double animation
-  const patternChartsLoading = patternLoading || patternDeviceLoading;
-
-  // Wait for ALL data before showing content to avoid staggered animations
-  const allLoading = loading || patternChartsLoading;
+  const allLoading = patternLoading || deviceLoading || patternDeviceLoading;
 
   const { pricingMap, loading: pricingLoading } = usePricingMap();
 
+  const recentRecords = useMemo(() => {
+    if (!patternData) return [];
+    const fromMs = new Date(recentFrom).getTime();
+    const toMs = new Date(recentTo).getTime();
+    return patternData.records.filter((r) => {
+      const ms = new Date(r.hour_start).getTime();
+      return ms >= fromMs && ms < toMs;
+    });
+  }, [patternData, recentFrom, recentTo]);
+
+  const recentTotalTokens = useMemo(
+    () => recentRecords.reduce((sum, r) => sum + r.total_tokens, 0),
+    [recentRecords],
+  );
+
   const halfHourPoints = useMemo(() => {
-    return data ? toHalfHourPoints(data.records, tzOffset, recentFrom, recentTo) : [];
-  }, [data, tzOffset, recentFrom, recentTo]);
+    return patternData ? toHalfHourPoints(recentRecords, tzOffset, recentFrom, recentTo) : [];
+  }, [patternData, recentRecords, tzOffset, recentFrom, recentTo]);
 
   const dailyGroups = useMemo(
-    () => (data ? groupByDate(data.records, pricingMap, tzOffset) : []),
-    [data, pricingMap, tzOffset],
+    () => (patternData ? groupByDate(recentRecords, pricingMap, tzOffset) : []),
+    [patternData, recentRecords, pricingMap, tzOffset],
   );
 
   // Compute hourly breakdowns from 30-day data
@@ -468,7 +470,7 @@ export default function RecentPage() {
         description="Token usage over the last 72 hours."
         actions={
           <UsageInformation
-            records={data?.records ?? []}
+            records={recentRecords}
             pricingMap={pricingMap}
             loading={pricingLoading}
           />
@@ -483,8 +485,8 @@ export default function RecentPage() {
 
       {/* Content */}
       {!allLoading &&
-        data &&
-        (data.summary.total_tokens > 0 ? (
+        patternData &&
+        (recentTotalTokens > 0 ? (
           <div className="grid gap-4 md:gap-6 xl:grid-cols-4">
             {/* Left column: Timeline charts + Detail table (3/4) */}
             <div className="xl:col-span-3 space-y-4 md:space-y-6">
@@ -503,7 +505,7 @@ export default function RecentPage() {
 
                   {/* By Agent */}
                   <TimelineAgentChart
-                    records={data.records}
+                    records={recentRecords}
                     tzOffset={tzOffset}
                     fromISO={recentFrom}
                     toISO={recentTo}
@@ -511,7 +513,7 @@ export default function RecentPage() {
 
                   {/* By Model */}
                   <TimelineModelChart
-                    records={data.records}
+                    records={recentRecords}
                     tzOffset={tzOffset}
                     fromISO={recentFrom}
                     toISO={recentTo}

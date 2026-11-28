@@ -13,6 +13,7 @@ import {
 import { Button } from "@nocoo/basalt/components/button";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
 import { useUsageData, toHeatmapData, type DailyPoint } from "@/hooks/use-usage-data";
+import { useHourlyProfile } from "@/hooks/use-hourly-profile";
 import { useTzOffset } from "@/hooks/use-tz-offset";
 import { usePricingMap, formatCost } from "@/hooks/use-pricing";
 import { summarizeAccounting } from "@/lib/accounting";
@@ -30,7 +31,7 @@ import {
   compareWeekdayWeekend,
   computeMoMGrowth,
   computeWoWGrowth,
-  toHourlyWeekdayWeekend,
+  toHourlyWeekdayWeekendFromProfile,
 } from "@/lib/usage-helpers";
 import {
   fillDateRange,
@@ -77,18 +78,37 @@ export default function DashboardPage() {
   const currentYear = Number(today.slice(0, 4));
   const firstDay = range.start ?? daily[0]?.date ?? today;
 
+  const yearFrom = useMemo(
+    () => new Date(Date.UTC(currentYear, 0, 1) + tzOffset * 60_000).toISOString(),
+    [currentYear, tzOffset],
+  );
   const yearData = useUsageData({
-    from: new Date(Date.UTC(currentYear, 0, 1) + tzOffset * 60_000).toISOString(),
+    from: yearFrom,
     to: range.to,
+    enabled: period !== "all",
   });
-  const halfHourData = useUsageData({ from: range.from, to: range.to, granularity: "half-hour" });
-  const wowData = useUsageData({ days: 14, granularity: "half-hour" });
-  const momData = useUsageData({ days: 62, granularity: "half-hour" });
+  const hourlyProfile = useHourlyProfile({ from: range.from, to: range.to });
+  const momData = useUsageData({
+    days: 62,
+    granularity: "day",
+    derive: false,
+    enabled: period !== "all" && period !== "6m" && period !== "3m",
+  });
 
   const accounting = useMemo(() => summarizeAccounting(records), [records]);
+  const annualDaily = useMemo(
+    () =>
+      period === "all"
+        ? daily.filter((day) => day.date.startsWith(`${currentYear}-`))
+        : yearData.daily,
+    [period, daily, currentYear, yearData.daily],
+  );
   const yearTotalTokens = useMemo(
-    () => summarizeAccounting(yearData.data?.records ?? []).totalTokens,
-    [yearData.data],
+    () =>
+      period === "all"
+        ? annualDaily.reduce((sum, day) => sum + day.total, 0)
+        : summarizeAccounting(yearData.data?.records ?? []).totalTokens,
+    [period, annualDaily, yearData.data],
   );
   const estimatedCost = useMemo(() => computeTotalCost(models, pricingMap), [models, pricingMap]);
   const cacheSavings = useMemo(() => computeCacheSavings(models, pricingMap), [models, pricingMap]);
@@ -139,42 +159,45 @@ export default function DashboardPage() {
   }, [records, tzOffset, firstDay, today]);
 
   // Comparisons and the monthly forecast retain their own calendar windows.
+  const growthRecords = useMemo(() => {
+    if (period === "all" || period === "6m" || period === "3m") {
+      return data ? records : null;
+    }
+    return momData.data?.records ?? null;
+  }, [period, data, records, momData.data]);
+
   const wow = useMemo(
-    () =>
-      wowData.data ? computeWoWGrowth(wowData.data.records, pricingMap, undefined, tzOffset) : null,
-    [wowData.data, pricingMap, tzOffset],
+    () => (growthRecords ? computeWoWGrowth(growthRecords, pricingMap, undefined, tzOffset) : null),
+    [growthRecords, pricingMap, tzOffset],
   );
   const mom = useMemo(
-    () =>
-      momData.data ? computeMoMGrowth(momData.data.records, pricingMap, undefined, tzOffset) : null,
-    [momData.data, pricingMap, tzOffset],
+    () => (growthRecords ? computeMoMGrowth(growthRecords, pricingMap, undefined, tzOffset) : null),
+    [growthRecords, pricingMap, tzOffset],
   );
   const costForecast = useMemo(
     () =>
-      momData.data
-        ? forecastMonthlyCost(toDailyCostPoints(momData.data.records, pricingMap, tzOffset))
+      growthRecords
+        ? forecastMonthlyCost(toDailyCostPoints(growthRecords, pricingMap, tzOffset))
         : null,
-    [momData.data, pricingMap, tzOffset],
+    [growthRecords, pricingMap, tzOffset],
   );
 
   const weekdayWeekend = useMemo(
     () =>
-      halfHourData.data
-        ? compareWeekdayWeekend(
-            halfHourData.data.records,
-            { from: firstDay, to: today },
-            pricingMap,
-            tzOffset,
-          )
+      data
+        ? compareWeekdayWeekend(records, { from: firstDay, to: today }, pricingMap, tzOffset)
         : null,
-    [halfHourData.data, firstDay, today, pricingMap, tzOffset],
+    [data, records, firstDay, today, pricingMap, tzOffset],
   );
   const hourlyData = useMemo(
     () =>
-      halfHourData.data
-        ? toHourlyWeekdayWeekend(halfHourData.data.records, { from: firstDay, to: today }, tzOffset)
+      hourlyProfile.data
+        ? toHourlyWeekdayWeekendFromProfile(hourlyProfile.data.buckets, {
+            from: firstDay,
+            to: today,
+          })
         : [],
-    [halfHourData.data, firstDay, today, tzOffset],
+    [hourlyProfile.data, firstDay, today],
   );
 
   return (
@@ -223,14 +246,17 @@ export default function DashboardPage() {
 
           <div className="grid grid-cols-1 gap-3 md:gap-4 xl:grid-cols-3">
             <div className="min-w-0 xl:col-span-2">
-              <ErrorBanner messagePrefix="Failed to load annual activity" error={yearData.error} />
-              {!yearData.error && (
+              <ErrorBanner
+                messagePrefix="Failed to load annual activity"
+                error={period === "all" ? undefined : yearData.error}
+              />
+              {(period === "all" || !yearData.error) && (
                 <HeatmapHero
-                  data={toHeatmapData(yearData.daily)}
+                  data={toHeatmapData(annualDaily)}
                   year={currentYear}
                   totalTokens={yearTotalTokens}
-                  activeDays={yearData.daily.filter((day) => day.total > 0).length}
-                  loading={yearData.loading}
+                  activeDays={annualDaily.filter((day) => day.total > 0).length}
+                  loading={period === "all" ? false : yearData.loading}
                   className="h-full"
                 />
               )}
@@ -250,10 +276,7 @@ export default function DashboardPage() {
             title="Usage summary"
             hint="Changes compare this week / month so far with the previous period. TD compares the same elapsed days. Cost estimates use public pricing."
           >
-            <ErrorBanner
-              messagePrefix="Failed to load growth comparisons"
-              error={wowData.error ?? momData.error}
-            />
+            <ErrorBanner messagePrefix="Failed to load growth comparisons" error={momData.error} />
             <StatGrid columns={3} className="sm:grid-cols-1 lg:grid-cols-2 xl:grid-cols-3">
               <StatCard
                 title="Total Tokens"
@@ -411,7 +434,7 @@ export default function DashboardPage() {
                     {
                       title: "Monthly Forecast",
                       value:
-                        pricingLoading || momData.loading
+                        pricingLoading || (momData.loading && !growthRecords)
                           ? "…"
                           : costForecast
                             ? formatCost(costForecast.projectedMonthCost)
@@ -425,7 +448,7 @@ export default function DashboardPage() {
                     {
                       title: "Daily Average",
                       value:
-                        pricingLoading || momData.loading
+                        pricingLoading || (momData.loading && !growthRecords)
                           ? "…"
                           : costForecast
                             ? formatCost(costForecast.dailyAverage)
@@ -490,7 +513,10 @@ export default function DashboardPage() {
           </DashboardSegment>
 
           <DashboardSegment title="Insights">
-            <ErrorBanner messagePrefix="Failed to load usage insights" error={halfHourData.error} />
+            <ErrorBanner
+              messagePrefix="Failed to load usage insights"
+              error={hourlyProfile.error}
+            />
             {weekdayWeekend && (
               <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-2">
                 <WeekdayWeekendChart stats={weekdayWeekend} />

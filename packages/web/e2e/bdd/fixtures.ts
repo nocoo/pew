@@ -201,6 +201,27 @@ export async function mockDashboardApis(page: Page, opts: DashboardMockOptions):
     );
     return route.fulfill({ json: { records, summary } });
   });
+  await page.route("**/api/usage/hourly-profile?*", (route) => {
+    const usage = opts.usage as { records: Array<Record<string, unknown>> };
+    const params = new URL(route.request().url()).searchParams;
+    const from = params.has("from") ? new Date(params.get("from")!).getTime() : -Infinity;
+    const to = params.has("to") ? new Date(params.get("to")!).getTime() : Infinity;
+    const tzOffset = Number(params.get("tzOffset") ?? 0);
+    const grouped = new Map<string, { hour: number; is_weekend: number; total_tokens: number }>();
+    for (const row of usage.records) {
+      const time = new Date(row.hour_start as string).getTime();
+      if (time < from || time >= to) continue;
+      const local = new Date(time - tzOffset * 60_000);
+      const hour = local.getUTCHours();
+      const dow = local.getUTCDay();
+      const isWeekend = dow === 0 || dow === 6 ? 1 : 0;
+      const key = `${hour}:${isWeekend}`;
+      const existing = grouped.get(key) ?? { hour, is_weekend: isWeekend, total_tokens: 0 };
+      existing.total_tokens += Number(row.total_tokens ?? 0);
+      grouped.set(key, existing);
+    }
+    return route.fulfill({ json: { buckets: [...grouped.values()] } });
+  });
   await page.route("**/api/usage/by-device?*", (route) => {
     const { records } = opts.usage as { records: Array<Record<string, unknown>> };
     const params = new URL(route.request().url()).searchParams;

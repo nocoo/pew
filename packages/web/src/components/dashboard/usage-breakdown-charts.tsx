@@ -60,7 +60,7 @@ export function UsageBreakdownCharts({
   dimension: UsageDimension;
   onDimensionChange: (dimension: UsageDimension) => void;
 }) {
-  const devices = useDeviceData({ from, to });
+  const devices = useDeviceData({ from, to, enabled: dimension === "device" });
   const breakdown = useMemo(
     () =>
       toUsageBreakdown(records, devices.data?.timeline ?? [], dimension, { start, end }, tzOffset),

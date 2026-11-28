@@ -5,7 +5,7 @@ export const READINESS_PAGES = [
   {
     route: "/dashboard",
     check: "overview",
-    apis: ["/api/usage#5", "/api/pricing", "/api/usage/by-device", "/api/seasons?status=ended"],
+    apis: ["/api/usage", "/api/usage/hourly-profile", "/api/pricing", "/api/seasons?status=ended"],
   },
   {
     route: "/devices",
@@ -30,12 +30,12 @@ export const READINESS_PAGES = [
   {
     route: "/hourly-usage",
     check: "hourly",
-    apis: ["/api/usage#2", "/api/usage/by-device#2", "/api/pricing"],
+    apis: ["/api/usage", "/api/usage/by-device#2", "/api/pricing"],
   },
   {
     route: "/sessions",
     check: "sessions",
-    apis: ["/api/sessions", "/api/usage#2", "/api/usage/by-device"],
+    apis: ["/api/sessions", "/api/usage"],
   },
   { route: "/manage-devices", check: "manageDevices", apis: ["/api/devices"] },
   { route: "/model-prices", check: "prices", apis: ["/api/pricing/models"] },
