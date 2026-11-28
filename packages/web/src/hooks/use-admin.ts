@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import useSWR from "swr";
+import { fetcher } from "@/lib/fetcher";
 
 interface UseAdminResult {
   isAdmin: boolean;
@@ -9,36 +10,15 @@ interface UseAdminResult {
 
 /**
  * Check if the current user is an admin.
- * Calls GET /api/admin/check once on mount.
+ * Uses SWR to deduplicate across Sidebar and SnapshotAlert.
  */
 export function useAdmin(): UseAdminResult {
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const { data, isLoading } = useSWR<{ isAdmin: boolean }>("/api/admin/check", fetcher, {
+    revalidateOnFocus: false,
+  });
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function check() {
-      try {
-        const res = await fetch("/api/admin/check");
-        if (!res.ok) {
-          setIsAdmin(false);
-          return;
-        }
-        const json = (await res.json()) as { isAdmin: boolean };
-        if (!cancelled) setIsAdmin(json.isAdmin);
-      } catch {
-        if (!cancelled) setIsAdmin(false);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
-    }
-
-    check();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return { isAdmin, loading };
+  return {
+    isAdmin: data?.isAdmin ?? false,
+    loading: isLoading,
+  };
 }

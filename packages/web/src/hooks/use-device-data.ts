@@ -17,6 +17,8 @@ interface UseDeviceDataOptions {
   to?: string;
   /** Timeline granularity: "half-hour" or "day" (default: "day") */
   granularity?: "half-hour" | "day";
+  /** When false, skip fetching entirely. Defaults to true. */
+  enabled?: boolean;
 }
 
 interface UseDeviceDataResult {
@@ -31,10 +33,11 @@ interface UseDeviceDataResult {
  * Same pattern as useUsageData.
  */
 export function useDeviceData(options: UseDeviceDataOptions = {}): UseDeviceDataResult {
-  const { from: fromDate, to: toDate, granularity } = options;
+  const { from: fromDate, to: toDate, granularity, enabled = true } = options;
   const tzOffset = useTzOffset();
 
   const url = useMemo(() => {
+    if (!enabled) return null;
     const params = new URLSearchParams();
     if (fromDate) params.set("from", fromDate);
     if (toDate) params.set("to", toDate);
@@ -43,9 +46,12 @@ export function useDeviceData(options: UseDeviceDataOptions = {}): UseDeviceData
 
     const qs = params.toString();
     return `/api/usage/by-device${qs ? `?${qs}` : ""}`;
-  }, [fromDate, toDate, granularity, tzOffset]);
+  }, [fromDate, toDate, granularity, tzOffset, enabled]);
 
-  const result = useFetchData<ByDeviceResponse>(url);
+  const result = useFetchData<ByDeviceResponse>(url, {
+    enabled,
+    initialLoading: enabled,
+  });
   const data = useMemo(
     () => (result.data ? toDeviceDisplayData(result.data) : null),
     [result.data],

@@ -56,6 +56,8 @@ interface UseUsageDataOptions {
   granularity?: "day" | "half-hour";
   /** When false, skip fetching entirely. Defaults to true. */
   enabled?: boolean;
+  /** When false, skip deriving daily/sources/models aggregates. Defaults to true. */
+  derive?: boolean;
 }
 
 interface UseUsageDataResult {
@@ -77,6 +79,7 @@ export function useUsageData(options: UseUsageDataOptions = {}): UseUsageDataRes
     deviceId,
     granularity = "day",
     enabled = true,
+    derive = true,
   } = options;
 
   // Frozen per mount — acceptable; page refresh handles DST changes
@@ -114,7 +117,10 @@ export function useUsageData(options: UseUsageDataOptions = {}): UseUsageDataRes
   });
 
   // Memoize derived data to avoid recalculation on every render
-  const { daily, sources, models } = useDerivedUsageData(data?.records ?? null, tzOffset);
+  const { daily, sources, models } = useDerivedUsageData(
+    derive ? (data?.records ?? null) : null,
+    tzOffset,
+  );
 
   return { data, daily, sources, models, loading, error, refetch };
 }

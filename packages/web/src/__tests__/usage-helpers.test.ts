@@ -204,6 +204,42 @@ describe("toSourceAggregates, toModelAggregates & sourceLabel", () => {
     expect(res.map((r) => r.model)).toEqual(["gpt-4.1", "sonnet-4", "grok-4.5"]);
     expect(res[1]).toMatchObject({ total: 480, input: 300, output: 150, cached: 30, reasoning: 0 });
     expect(res[2]).toMatchObject({ source: "grok", reasoning: 50 });
+
+    const withAccounting = toModelAggregates([
+      {
+        ...makeRow({ source: "codex", model: "gpt-5", input_tokens: 100, total_tokens: 100 }),
+        accounting: [
+          {
+            status: "pending",
+            basis: {
+              input_tokens: 100,
+              cached_input_tokens: 0,
+              output_tokens: 0,
+              reasoning_output_tokens: 0,
+              total_tokens: 100,
+            },
+            groups: [],
+          },
+        ],
+      },
+      {
+        ...makeRow({ source: "codex", model: "gpt-5", input_tokens: 200, total_tokens: 200 }),
+        accounting: [
+          {
+            status: "pending",
+            basis: {
+              input_tokens: 200,
+              cached_input_tokens: 0,
+              output_tokens: 0,
+              reasoning_output_tokens: 0,
+              total_tokens: 200,
+            },
+            groups: [],
+          },
+        ],
+      },
+    ]);
+    expect(withAccounting[0]?.accounting).toHaveLength(2);
   });
 
   it("maps known source labels and falls back for unknown", () => {
@@ -307,6 +343,15 @@ describe("compareWeekdayWeekend", () => {
     );
     expect(shifted.weekend).toMatchObject({ avgTokens: 1000, totalDays: 1 });
     expect(shifted.weekday.totalDays).toBe(0);
+
+    const bareDates = compareWeekdayWeekend(
+      [rowAt("2026-03-02", 1000), rowAt("2026-03-07", 2000)],
+      { from: "2026-03-02", to: "2026-03-08" },
+      pricing,
+      -480,
+    );
+    expect(bareDates.weekday.avgTokens).toBe(200);
+    expect(bareDates.weekend.avgTokens).toBe(1000);
   });
 });
 

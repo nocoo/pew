@@ -162,7 +162,10 @@ export function toModelAggregates(records: UsageRow[]): ModelAggregate[] {
       existing.cached += r.cached_input_tokens;
       existing.reasoning += r.reasoning_output_tokens;
       existing.total += accountedTotal(r);
-      if (r.accounting) existing.accounting = [...(existing.accounting ?? []), ...r.accounting];
+      if (r.accounting) {
+        if (existing.accounting) existing.accounting.push(...r.accounting);
+        else existing.accounting = [...r.accounting];
+      }
     } else {
       byModel.set(key, {
         model: r.model,
