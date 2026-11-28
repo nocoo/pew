@@ -235,4 +235,106 @@ describe("bounded device aggregation", () => {
       },
     ]);
   });
+
+  it("compacts matched annotations into one entry per pricing equivalence class", () => {
+    const fixture = accountingFixture();
+    const baseGroup = {
+      ...fixture.groups[0],
+      reported_costs: [
+        {
+          source: "private",
+          units: "15",
+          scale: 0,
+          kind: "actual",
+          status: "complete",
+          currency: "USD",
+        },
+      ],
+      diagnostics: [{ code: "total_mismatch", raw_total_tokens: 950 }],
+    };
+    const makeRow = (contextTokens: number | null, pending = false) => ({
+      device_id: "d",
+      total_tokens: 940,
+      accounting_json: JSON.stringify({
+        status: pending ? "pending" : "matched",
+        basis: fixture.basis,
+        groups: pending
+          ? []
+          : [
+              {
+                ...baseGroup,
+                context_tokens_min: contextTokens,
+                context_tokens_max: contextTokens,
+              },
+            ],
+      }),
+    });
+
+    const rows = [
+      makeRow(1_000),
+      makeRow(2_000), // same band (<200k) -> merges with 1_000
+      makeRow(200_000), // band 1 (=200k) -> separate
+      makeRow(250_000), // band 2 (>200k & <272k) -> separate
+      makeRow(272_000), // band 3 (=272k) -> separate
+      makeRow(300_000), // band 4 (>272k) -> separate
+      makeRow(null), // band null -> separate
+      makeRow(1_000, true), // pending 1
+      makeRow(1_000, true), // pending 2 -> merges into 1 pending
+      {
+        device_id: "d",
+        total_tokens: 940,
+        accounting_json: JSON.stringify({
+          status: "matched",
+          basis: fixture.basis,
+          groups: [
+            {
+              ...baseGroup,
+              context_tokens_min: 1_500,
+              context_tokens_max: 1_500,
+              counts: null,
+              request_count: null,
+              diagnostics: [{ code: "invalid_counts", raw_total_tokens: null }],
+            },
+          ],
+        }),
+      },
+      {
+        device_id: "d",
+        total_tokens: 940,
+        accounting_json: JSON.stringify({
+          status: "matched",
+          basis: fixture.basis,
+          groups: [
+            {
+              ...baseGroup,
+              context_tokens_min: 1_800,
+              context_tokens_max: 1_800,
+              counts: null,
+              request_count: null,
+              diagnostics: [{ code: "invalid_counts", raw_total_tokens: null }],
+            },
+          ],
+        }),
+      },
+    ];
+
+    const [result] = mergeUsageRows(rows, ["device_id"], true);
+    expect(result.accounting).toHaveLength(2);
+    const matched = result.accounting?.find((a) => a.status === "matched");
+    const pending = result.accounting?.find((a) => a.status === "pending");
+    expect(matched?.basis.total_tokens).toBe(9 * 940);
+    // 6 distinct equivalence classes: <200k (merged), =200k, (200k,272k), =272k, >272k, null, + null-counts (<200k, 2 merged) = 7 groups
+    expect(matched?.groups).toHaveLength(7);
+    const mergedUnder200k = matched?.groups.find((g) => g.context_tokens_min === 1_000);
+    expect(mergedUnder200k).toMatchObject({
+      context_tokens_min: 1_000,
+      context_tokens_max: 2_000,
+      request_count: 2,
+      basis: { total_tokens: 1880 },
+      reported_costs: [{ units: "30" }],
+      diagnostics: [{ raw_total_tokens: 1900 }],
+    });
+    expect(pending?.basis.total_tokens).toBe(2 * 940);
+    expect(pending?.groups).toEqual([]);
+  });
 });

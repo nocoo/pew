@@ -102,6 +102,7 @@ describe("accounting history beyond a D1 result row", () => {
             HISTORY_ROWS * 0.004025,
           );
           expect(history[0].accounting).toHaveLength(1);
+          expect(history[0].accounting?.[0]?.groups).toHaveLength(1);
         }
         expect(
           result.some((r: { device_id?: string; source?: string }) =>

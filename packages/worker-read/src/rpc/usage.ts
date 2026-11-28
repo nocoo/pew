@@ -186,19 +186,23 @@ async function handleGetUsage(req: GetUsageRequest, db: D1Database): Promise<Res
     FROM (${ACCOUNTED_USAGE_SQL})
     ${conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""}
     GROUP BY ${groupBy}, accounting_json
-    ORDER BY hour_start ASC, source, model
   `;
 
   const stmt = db.prepare(sql);
   const results = await stmt.bind(...prependParams, ...params).all<UsageRow>();
 
-  return Response.json({
-    result: mergeUsageRows(
-      results.results,
-      ["hour_start", "source", "model"],
-      req.includeReportedCosts === true,
-    ),
-  });
+  const rows = mergeUsageRows(
+    results.results,
+    ["hour_start", "source", "model"],
+    req.includeReportedCosts === true,
+  );
+  rows.sort(
+    (a, b) =>
+      a.hour_start.localeCompare(b.hour_start) ||
+      a.source.localeCompare(b.source) ||
+      a.model.localeCompare(b.model),
+  );
+  return Response.json({ result: rows });
 }
 
 async function handleGetDeviceSummary(
@@ -227,8 +231,7 @@ async function handleGetDeviceSummary(
       FROM (${ACCOUNTED_USAGE_SQL}) ur
       LEFT JOIN device_aliases da
         ON da.user_id = ur.user_id AND da.device_id = ur.device_id
-      GROUP BY ur.device_id, ur.accounting_json
-      ORDER BY total_tokens DESC`,
+      GROUP BY ur.device_id, ur.accounting_json`,
     )
     .bind(req.userId, req.fromDate, req.toDate)
     .all<DeviceSummaryRow>();
@@ -312,7 +315,6 @@ async function handleGetDeviceTimeline(
       ur.accounting_json, COUNT(*) AS accounting_count
     FROM (${ACCOUNTED_USAGE_SQL}) ur
     GROUP BY ${groupBy}, ur.accounting_json
-    ORDER BY date ASC
   `;
 
   const results = await db

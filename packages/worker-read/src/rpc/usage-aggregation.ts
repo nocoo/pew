@@ -57,6 +57,133 @@ function scaleAnnotation(annotation: AccountingAnnotation, count: number): Accou
   };
 }
 
+function contextBand(n: number | null): number | null {
+  if (n === null) return null;
+  if (n > 272_000) return 4;
+  if (n === 272_000) return 3;
+  if (n > 200_000) return 2;
+  if (n === 200_000) return 1;
+  return 0;
+}
+
+function sumCountFields<T extends object>(a: T, b: T): T {
+  const result: Record<string, unknown> = {};
+  for (const key of Object.keys(a) as Array<keyof T>) {
+    const va = a[key] as unknown as number | null;
+    const vb = b[key] as unknown as number | null;
+    result[key as string] = va === null || vb === null ? null : sumCounts(va, vb);
+  }
+  return result as T;
+}
+
+function mergeReportedCosts(
+  target: AccountingGroup["reported_costs"],
+  incoming: AccountingGroup["reported_costs"],
+): AccountingGroup["reported_costs"] {
+  const byKey = new Map<string, AccountingGroup["reported_costs"][number]>();
+  for (const cost of [...target, ...incoming]) {
+    const key = JSON.stringify([cost.source, cost.status, cost.currency, cost.scale, cost.kind]);
+    const previous = byKey.get(key);
+    if (!previous) {
+      byKey.set(key, { ...cost });
+      continue;
+    }
+    previous.units = (BigInt(previous.units) + BigInt(cost.units)).toString();
+  }
+  return [...byKey.values()];
+}
+
+function mergeDiagnostics(
+  target: AccountingGroup["diagnostics"],
+  incoming: AccountingGroup["diagnostics"],
+): AccountingGroup["diagnostics"] {
+  const byKey = new Map<string, AccountingGroup["diagnostics"][number]>();
+  for (const diag of [...target, ...incoming]) {
+    const key = JSON.stringify([diag.code, diag.raw_total_tokens === null]);
+    const previous = byKey.get(key);
+    if (!previous) {
+      byKey.set(key, { ...diag });
+      continue;
+    }
+    if (previous.raw_total_tokens !== null && diag.raw_total_tokens !== null) {
+      previous.raw_total_tokens = sumCounts(previous.raw_total_tokens, diag.raw_total_tokens);
+    }
+  }
+  return [...byKey.values()];
+}
+
+function compactAccountingGroups(groups: AccountingGroup[]): AccountingGroup[] {
+  const byKey = new Map<string, AccountingGroup>();
+  for (const g of groups) {
+    const nullCounts =
+      g.counts === null
+        ? null
+        : Object.entries(g.counts)
+            .filter(([, v]) => v === null)
+            .map(([k]) => k)
+            .sort();
+    const key = JSON.stringify([
+      g.origin,
+      g.model,
+      g.provider,
+      g.route,
+      g.service_tier,
+      g.quality,
+      contextBand(g.context_tokens_min),
+      contextBand(g.context_tokens_max),
+      g.request_count === null,
+      nullCounts,
+    ]);
+    const previous = byKey.get(key);
+    if (!previous) {
+      byKey.set(key, {
+        ...g,
+        basis: { ...g.basis },
+        counts: g.counts ? { ...g.counts } : null,
+        reported_costs: mergeReportedCosts([], g.reported_costs),
+        diagnostics: mergeDiagnostics([], g.diagnostics),
+      });
+      continue;
+    }
+    previous.basis = sumCountFields(previous.basis, g.basis);
+    if (previous.counts && g.counts) {
+      previous.counts = sumCountFields(previous.counts, g.counts);
+    }
+    if (previous.request_count !== null && g.request_count !== null) {
+      previous.request_count = sumCounts(previous.request_count, g.request_count);
+    }
+    if (previous.context_tokens_min !== null && g.context_tokens_min !== null) {
+      previous.context_tokens_min = Math.min(previous.context_tokens_min, g.context_tokens_min);
+    }
+    if (previous.context_tokens_max !== null && g.context_tokens_max !== null) {
+      previous.context_tokens_max = Math.max(previous.context_tokens_max, g.context_tokens_max);
+    }
+    previous.reported_costs = mergeReportedCosts(previous.reported_costs, g.reported_costs);
+    previous.diagnostics = mergeDiagnostics(previous.diagnostics, g.diagnostics);
+  }
+  return [...byKey.values()];
+}
+
+function compactAccountingAnnotations(annotations: AccountingAnnotation[]): AccountingAnnotation[] {
+  const byStatus = new Map<AccountingAnnotation["status"], AccountingAnnotation>();
+  for (const annotation of annotations) {
+    const previous = byStatus.get(annotation.status);
+    if (!previous) {
+      byStatus.set(annotation.status, {
+        status: annotation.status,
+        basis: { ...annotation.basis },
+        groups: annotation.status === "matched" ? compactAccountingGroups(annotation.groups) : [],
+      });
+      continue;
+    }
+    previous.basis = sumCountFields(previous.basis, annotation.basis);
+    if (annotation.status === "matched") {
+      previous.groups = compactAccountingGroups([...previous.groups, ...annotation.groups]);
+    }
+  }
+  return [...byStatus.values()];
+}
+
 /** Partition SQL by one annotation so no device/day result concatenates unbounded history into a D1 value. */
 export function mergeUsageRows<T extends object>(
   rows: T[],
@@ -103,7 +230,13 @@ export function mergeUsageRows<T extends object>(
       for (const annotation of value.accounting) previous.accounting.push(annotation);
     }
   }
-  return [...merged.values()] as Array<
+  const results = [...merged.values()];
+  for (const entry of results) {
+    if (entry.accounting) {
+      entry.accounting = compactAccountingAnnotations(entry.accounting);
+    }
+  }
+  return results as Array<
     Omit<T, "accounting_json" | "accounting_count"> & { accounting?: AccountingAnnotation[] }
   >;
 }
