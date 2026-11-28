@@ -6,6 +6,7 @@
  */
 
 import type { LeaderboardFilters, LeaderboardSnapshot } from "@pew/core";
+export { UserNotFoundError } from "./rpc-types";
 import type {
   OrgMemberAdminRow,
   AutoRegisterTeamRow,
@@ -293,6 +294,7 @@ export interface DbRead {
       source?: string;
       kind?: string;
       limit?: number;
+      verifyUserId?: string;
     },
   ): Promise<SessionRecordRow[]>;
 
@@ -332,6 +334,7 @@ export interface DbRead {
       deviceId?: string;
       granularity?: "half-hour" | "day";
       tzOffset?: number;
+      verifyUserId?: string;
     },
   ): Promise<UsageRecordRow[]>;
 
@@ -340,7 +343,7 @@ export interface DbRead {
     userId: string,
     fromDate: string,
     toDate: string,
-    options?: { granularity?: "half-hour" | "day"; tzOffset?: number },
+    options?: { granularity?: "half-hour" | "day"; tzOffset?: number; verifyUserId?: string },
   ): Promise<DeviceUsageBundle>;
 
   /** Get 24-hour weekday/weekend token totals */
@@ -352,6 +355,7 @@ export interface DbRead {
       source?: string;
       deviceId?: string;
       tzOffset?: number;
+      verifyUserId?: string;
     },
   ): Promise<HourlyProfileRow[]>;
 
@@ -360,7 +364,7 @@ export interface DbRead {
   // ---------------------------------------------------------------------------
 
   /** List devices with usage stats for a user */
-  listDevices(userId: string): Promise<DeviceRow[]>;
+  listDevices(userId: string, options?: { verifyUserId?: string }): Promise<DeviceRow[]>;
 
   /** Check if a device exists for user (in usage_totals or device_aliases) */
   checkDeviceExists(userId: string, deviceId: string): Promise<boolean>;

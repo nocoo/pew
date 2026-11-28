@@ -13,7 +13,8 @@
 import { NextResponse } from "next/server";
 import { sumCounts, VALID_SOURCES } from "@pew/core";
 import { resolveUser } from "@/lib/auth-helpers";
-import { getDbRead } from "@/lib/db";
+import { unauthorizedResponse } from "@/lib/api-responses";
+import { getDbRead, UserNotFoundError } from "@/lib/db";
 
 // ---------------------------------------------------------------------------
 // Validation
@@ -29,9 +30,9 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}/;
 
 export async function GET(request: Request) {
   // 1. Authenticate
-  const authResult = await resolveUser(request);
+  const authResult = await resolveUser(request, { deferDbCheck: true });
   if (!authResult) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return unauthorizedResponse();
   }
   const userId = authResult.userId;
 
@@ -90,6 +91,7 @@ export async function GET(request: Request) {
       ...(sourceFilter && { source: sourceFilter }),
       ...(kindFilter && { kind: kindFilter }),
       limit: 1000,
+      ...(authResult.deferredVerification && { verifyUserId: userId }),
     });
 
     // Compute summary
@@ -112,6 +114,9 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ records, summary });
   } catch (err) {
+    if (err instanceof UserNotFoundError) {
+      return unauthorizedResponse();
+    }
     console.error("Failed to query sessions:", err);
     return NextResponse.json({ error: "Failed to query session data" }, { status: 500 });
   }

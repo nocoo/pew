@@ -3,7 +3,7 @@ import { VALID_SOURCES } from "@pew/core";
 import { resolveUser } from "@/lib/auth-helpers";
 import { unauthorizedResponse } from "@/lib/api-responses";
 import { parseBoundedInt } from "@/lib/query-params";
-import { getDbRead } from "@/lib/db";
+import { getDbRead, UserNotFoundError } from "@/lib/db";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}/;
 
@@ -20,7 +20,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}/;
  * Returns { buckets }.
  */
 export async function GET(request: Request) {
-  const authResult = await resolveUser(request);
+  const authResult = await resolveUser(request, { deferDbCheck: true });
   if (!authResult) {
     return unauthorizedResponse();
   }
@@ -80,9 +80,13 @@ export async function GET(request: Request) {
       ...(sourceFilter && { source: sourceFilter }),
       ...(deviceIdFilter && { deviceId: deviceIdFilter }),
       tzOffset,
+      ...(authResult.deferredVerification && { verifyUserId: userId }),
     });
     return NextResponse.json({ buckets });
   } catch (err) {
+    if (err instanceof UserNotFoundError) {
+      return unauthorizedResponse();
+    }
     console.error("Failed to query hourly profile:", err);
     return NextResponse.json({ error: "Failed to query hourly profile" }, { status: 500 });
   }

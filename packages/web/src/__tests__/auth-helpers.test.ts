@@ -292,4 +292,39 @@ describe("resolveUser", () => {
       expect(db.getUserByApiKey).not.toHaveBeenCalled();
     });
   });
+
+  describe("deferDbCheck", () => {
+    it("skips getUserById and marks session auth as deferredVerification when deferDbCheck is true", async () => {
+      auth.mockResolvedValueOnce({
+        user: { id: "u-defer", email: "defer@example.com" },
+      } as Session);
+
+      const result = await resolveUser(makeRequest(), { deferDbCheck: true });
+
+      expect(result).toEqual({
+        userId: "u-defer",
+        email: "defer@example.com",
+        deferredVerification: true,
+      });
+      expect(getDbRead).not.toHaveBeenCalled();
+    });
+
+    it("falls back to API key lookup even when deferDbCheck is true and no session exists", async () => {
+      auth.mockResolvedValueOnce(null);
+      const mockClient = createMockClient();
+      mockClient.getUserByApiKey.mockResolvedValueOnce({
+        id: "u-api-2",
+        email: "api2@example.com",
+      });
+      getDbRead.mockResolvedValueOnce(mockClient);
+
+      const result = await resolveUser(makeRequest("pk_defer_key"), { deferDbCheck: true });
+
+      expect(result).toEqual({
+        userId: "u-api-2",
+        email: "api2@example.com",
+      });
+      expect(mockClient.getUserByApiKey).toHaveBeenCalledWith("pk_defer_key");
+    });
+  });
 });

@@ -3,11 +3,15 @@ import * as dbModule from "@/lib/db";
 import { GET } from "./route";
 import { createMockDbRead, loadMockedAuthHelpers, makeGetRequest } from "@/__tests__/test-utils";
 
-vi.mock("@/lib/db", () => ({
-  getDbRead: vi.fn(),
-  getDbWrite: vi.fn(),
-  resetDb: vi.fn(),
-}));
+vi.mock("@/lib/db", async (importOriginal) => {
+  const original = await importOriginal<typeof dbModule>();
+  return {
+    ...original,
+    getDbRead: vi.fn(),
+    getDbWrite: vi.fn(),
+    resetDb: vi.fn(),
+  };
+});
 
 vi.mock("@/lib/auth-helpers", () => ({
   resolveUser: vi.fn(),

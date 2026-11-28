@@ -181,6 +181,20 @@ describe("GET /api/devices", () => {
 
     expect(res.status).toBe(500);
   });
+
+  it("should return 401 when worker reports UserNotFoundError", async () => {
+    vi.mocked(resolveUser).mockResolvedValueOnce({
+      userId: "u1",
+      email: "test@example.com",
+      deferredVerification: true,
+    });
+    mockDbRead.listDevices.mockRejectedValueOnce(new dbModule.UserNotFoundError());
+
+    const res = await GET(makeGetRequest());
+
+    expect(res.status).toBe(401);
+    expect(mockDbRead.listDevices).toHaveBeenCalledWith("u1", { verifyUserId: "u1" });
+  });
 });
 
 describe("PUT /api/devices", () => {

@@ -5,11 +5,15 @@ import { createMockDbRead, loadMockedAuthHelpers, makeGetRequest } from "./test-
 import { accountingFixture } from "../../../core/src/__test-helpers__/accounting";
 
 // Mock DB
-vi.mock("@/lib/db", () => ({
-  getDbRead: vi.fn(),
-  getDbWrite: vi.fn(),
-  resetDb: vi.fn(),
-}));
+vi.mock("@/lib/db", async (importOriginal) => {
+  const original = await importOriginal<typeof dbModule>();
+  return {
+    ...original,
+    getDbRead: vi.fn(),
+    getDbWrite: vi.fn(),
+    resetDb: vi.fn(),
+  };
+});
 
 // Mock resolveUser
 vi.mock("@/lib/auth-helpers", () => ({
@@ -565,6 +569,27 @@ describe("GET /api/usage/by-device", () => {
       expect(res.status).toBe(500);
       const body = await res.json();
       expect(body.error).toContain("Failed to query");
+    });
+
+    it("should return 401 when worker reports UserNotFoundError", async () => {
+      vi.mocked(resolveUser).mockResolvedValueOnce({
+        userId: "u1",
+        email: "test@example.com",
+        deferredVerification: true,
+      });
+      mockDbRead.getDeviceUsageBundle.mockRejectedValueOnce(new dbModule.UserNotFoundError());
+
+      const res = await GET(
+        makeGetRequest("/api/usage/by-device", { from: "2026-03-01", to: "2026-03-11" }),
+      );
+
+      expect(res.status).toBe(401);
+      expect(mockDbRead.getDeviceUsageBundle).toHaveBeenCalledWith(
+        "u1",
+        expect.any(String),
+        expect.any(String),
+        expect.objectContaining({ verifyUserId: "u1" }),
+      );
     });
   });
 

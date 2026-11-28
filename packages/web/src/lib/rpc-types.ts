@@ -432,6 +432,14 @@ export interface UsageDeviceTimelineRow {
   reasoning_output_tokens: number;
 }
 
+/** Error raised when a worker RPC reports verifyUserId was not found in users. */
+export class UserNotFoundError extends Error {
+  constructor(message = "User not found") {
+    super(message);
+    this.name = "UserNotFoundError";
+  }
+}
+
 /** Bundled device usage response returned by usage.getDeviceUsageBundle */
 export interface DeviceUsageBundle {
   summary: UsageDeviceSummaryRow[];

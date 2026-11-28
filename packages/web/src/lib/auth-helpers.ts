@@ -18,6 +18,7 @@ export const E2E_TEST_USER_EMAIL = process.env.E2E_TEST_USER_EMAIL || "e2e@test.
 export interface AuthResult {
   userId: string;
   email?: string | undefined;
+  deferredVerification?: boolean;
 }
 
 /**
@@ -28,9 +29,13 @@ export interface AuthResult {
  * 2. Auth.js session
  * 3. Bearer api_key
  *
- * Returns null if not authenticated.
+ * When `deferDbCheck: true` is passed for session auth, skips the eager
+ * `users.getById` RPC so the caller can fold `verifyUserId` into its main read RPC.
  */
-export async function resolveUser(request: Request): Promise<AuthResult | null> {
+export async function resolveUser(
+  request: Request,
+  options?: { deferDbCheck?: boolean },
+): Promise<AuthResult | null> {
   // E2E bypass: deterministic test user
   if (isE2EMode()) {
     return { userId: E2E_TEST_USER_ID, email: E2E_TEST_USER_EMAIL };
@@ -39,6 +44,13 @@ export async function resolveUser(request: Request): Promise<AuthResult | null> 
   // Session auth
   const session = await auth();
   if (session?.user?.id) {
+    if (options?.deferDbCheck) {
+      return {
+        userId: session.user.id,
+        email: session.user.email ?? undefined,
+        deferredVerification: true,
+      };
+    }
     const db = await getDbRead();
     const user = await db.getUserById(session.user.id);
     return user ? { userId: user.id, email: user.email } : null;

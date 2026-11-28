@@ -3,11 +3,15 @@ import * as dbModule from "@/lib/db";
 import { GET } from "./route";
 import { createMockDbRead, loadMockedAuthHelpers, makeGetRequest } from "@/__tests__/test-utils";
 
-vi.mock("@/lib/db", () => ({
-  getDbRead: vi.fn(),
-  getDbWrite: vi.fn(),
-  resetDb: vi.fn(),
-}));
+vi.mock("@/lib/db", async (importOriginal) => {
+  const original = await importOriginal<typeof dbModule>();
+  return {
+    ...original,
+    getDbRead: vi.fn(),
+    getDbWrite: vi.fn(),
+    resetDb: vi.fn(),
+  };
+});
 
 vi.mock("@/lib/auth-helpers", () => ({
   resolveUser: vi.fn(),
@@ -106,5 +110,22 @@ describe("GET /api/usage/hourly-profile", () => {
     mockDbRead.getHourlyProfile.mockRejectedValueOnce(new Error("D1 down"));
     const res = await GET(makeGetRequest("/api/usage/hourly-profile"));
     expect(res.status).toBe(500);
+  });
+
+  it("returns 401 when worker reports UserNotFoundError", async () => {
+    vi.mocked(resolveUser).mockResolvedValueOnce({
+      userId: "u1",
+      email: "test@example.com",
+      deferredVerification: true,
+    });
+    mockDbRead.getHourlyProfile.mockRejectedValueOnce(new dbModule.UserNotFoundError());
+    const res = await GET(makeGetRequest("/api/usage/hourly-profile"));
+    expect(res.status).toBe(401);
+    expect(mockDbRead.getHourlyProfile).toHaveBeenCalledWith(
+      "u1",
+      expect.any(String),
+      expect.any(String),
+      expect.objectContaining({ verifyUserId: "u1" }),
+    );
   });
 });

@@ -16,7 +16,7 @@ import { sumCounts, VALID_SOURCES } from "@pew/core";
 import { resolveUser } from "@/lib/auth-helpers";
 import { unauthorizedResponse } from "@/lib/api-responses";
 import { parseBoundedInt } from "@/lib/query-params";
-import { getDbRead } from "@/lib/db";
+import { getDbRead, UserNotFoundError } from "@/lib/db";
 
 // ---------------------------------------------------------------------------
 // Validation
@@ -32,7 +32,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}/;
 
 export async function GET(request: Request) {
   // 1. Authenticate
-  const authResult = await resolveUser(request);
+  const authResult = await resolveUser(request, { deferDbCheck: true });
   if (!authResult) {
     return unauthorizedResponse();
   }
@@ -107,6 +107,7 @@ export async function GET(request: Request) {
       ...(deviceIdFilter && { deviceId: deviceIdFilter }),
       granularity: granularity as "half-hour" | "day",
       tzOffset,
+      ...(authResult.deferredVerification && { verifyUserId: userId }),
     });
 
     // Compute summary
@@ -137,6 +138,9 @@ export async function GET(request: Request) {
           : summary,
     });
   } catch (err) {
+    if (err instanceof UserNotFoundError) {
+      return unauthorizedResponse();
+    }
     console.error("Failed to query usage:", err);
     return NextResponse.json({ error: "Failed to query usage data" }, { status: 500 });
   }

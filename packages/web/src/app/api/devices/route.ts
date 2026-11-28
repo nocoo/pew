@@ -9,14 +9,14 @@ import { NextResponse } from "next/server";
 import { MAX_STRING_LENGTH, isNonEmptyString } from "@pew/core";
 import { resolveUser } from "@/lib/auth-helpers";
 import { unauthorizedResponse } from "@/lib/api-responses";
-import { getDbRead, getDbWrite } from "@/lib/db";
+import { getDbRead, getDbWrite, UserNotFoundError } from "@/lib/db";
 
 // ---------------------------------------------------------------------------
 // GET /api/devices
 // ---------------------------------------------------------------------------
 
 export async function GET(request: Request) {
-  const authResult = await resolveUser(request);
+  const authResult = await resolveUser(request, { deferDbCheck: true });
   if (!authResult) {
     return unauthorizedResponse();
   }
@@ -25,7 +25,9 @@ export async function GET(request: Request) {
   const dbRead = await getDbRead();
 
   try {
-    const results = await dbRead.listDevices(userId);
+    const results = await dbRead.listDevices(userId, {
+      ...(authResult.deferredVerification && { verifyUserId: userId }),
+    });
 
     const devices = results.map((row) => ({
       device_id: row.device_id,
@@ -40,6 +42,9 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ devices });
   } catch (err) {
+    if (err instanceof UserNotFoundError) {
+      return unauthorizedResponse();
+    }
     console.error("Failed to query devices:", err);
     return NextResponse.json({ error: "Failed to query devices" }, { status: 500 });
   }

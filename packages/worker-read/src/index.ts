@@ -147,16 +147,32 @@ async function handleRpc(body: unknown, env: Env): Promise<Response> {
     return Response.json({ error: "Invalid request body" }, { status: 400 });
   }
 
-  const { method } = body as { method?: string };
+  const { method, verifyUserId } = body as { method?: string; verifyUserId?: unknown };
 
   if (typeof method !== "string" || method.length === 0) {
     return Response.json({ error: "Missing or empty method" }, { status: 400 });
+  }
+
+  if (
+    verifyUserId !== undefined &&
+    (typeof verifyUserId !== "string" || verifyUserId.length === 0)
+  ) {
+    return Response.json({ error: "Invalid verifyUserId" }, { status: 400 });
   }
 
   // Route to domain handler based on method prefix
   const domain = method.split(".")[0];
 
   try {
+    if (typeof verifyUserId === "string") {
+      const userRow = await env.DB.prepare("SELECT 1 AS ok FROM users WHERE id = ?")
+        .bind(verifyUserId)
+        .first<{ ok: number }>();
+      if (!userRow) {
+        return Response.json({ error: "Unauthorized", code: "USER_NOT_FOUND" }, { status: 401 });
+      }
+    }
+
     switch (domain) {
       case "users":
         return handleUsersRpc(body as UsersRpcRequest, env.DB);

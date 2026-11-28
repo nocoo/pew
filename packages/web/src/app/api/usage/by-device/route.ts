@@ -17,7 +17,7 @@ import { sumCounts } from "@pew/core";
 import { resolveUser } from "@/lib/auth-helpers";
 import { unauthorizedResponse } from "@/lib/api-responses";
 import { parseBoundedInt } from "@/lib/query-params";
-import { getDbRead } from "@/lib/db";
+import { getDbRead, UserNotFoundError } from "@/lib/db";
 import { loadPricingMap } from "@/lib/load-pricing-map";
 
 // ---------------------------------------------------------------------------
@@ -60,7 +60,7 @@ function parseDateRange(fromParam: string | null, toParam: string | null) {
 
 export async function GET(request: Request) {
   // 1. Authenticate
-  const authResult = await resolveUser(request);
+  const authResult = await resolveUser(request, { deferDbCheck: true });
   if (!authResult) {
     return unauthorizedResponse();
   }
@@ -101,6 +101,7 @@ export async function GET(request: Request) {
         db.getDeviceUsageBundle(userId, fromDate, toDate, {
           granularity,
           tzOffset,
+          ...(authResult.deferredVerification && { verifyUserId: userId }),
         }),
         loadPricingMap(db),
       ]);
@@ -169,6 +170,9 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ devices, timeline, deviceDetails });
   } catch (err) {
+    if (err instanceof UserNotFoundError) {
+      return unauthorizedResponse();
+    }
     console.error("Failed to query by-device usage:", err);
     return NextResponse.json({ error: "Failed to query by-device usage data" }, { status: 500 });
   }

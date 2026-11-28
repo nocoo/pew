@@ -4,11 +4,15 @@ import * as dbModule from "@/lib/db";
 import { createMockDbRead, loadMockedAuthHelpers, makeGetRequest } from "./test-utils";
 
 // Mock DB
-vi.mock("@/lib/db", () => ({
-  getDbRead: vi.fn(),
-  getDbWrite: vi.fn(),
-  resetDb: vi.fn(),
-}));
+vi.mock("@/lib/db", async (importOriginal) => {
+  const original = await importOriginal<typeof dbModule>();
+  return {
+    ...original,
+    getDbRead: vi.fn(),
+    getDbWrite: vi.fn(),
+    resetDb: vi.fn(),
+  };
+});
 
 // Mock resolveUser
 vi.mock("@/lib/auth-helpers", () => ({
@@ -206,6 +210,25 @@ describe("GET /api/usage", () => {
       const res = await GET(makeGetRequest("/api/usage"));
 
       expect(res.status).toBe(500);
+    });
+
+    it("should return 401 when worker reports UserNotFoundError", async () => {
+      vi.mocked(resolveUser).mockResolvedValueOnce({
+        userId: "u1",
+        email: "test@example.com",
+        deferredVerification: true,
+      });
+      mockDbRead.getUsageRecords.mockRejectedValueOnce(new dbModule.UserNotFoundError());
+
+      const res = await GET(makeGetRequest("/api/usage"));
+
+      expect(res.status).toBe(401);
+      expect(mockDbRead.getUsageRecords).toHaveBeenCalledWith(
+        "u1",
+        expect.any(String),
+        expect.any(String),
+        expect.objectContaining({ verifyUserId: "u1" }),
+      );
     });
   });
 });

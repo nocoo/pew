@@ -377,3 +377,38 @@ describe("RPC count precision boundary", () => {
     expect(await response.json()).toEqual({ error: "Internal server error" });
   });
 });
+
+describe("verifyUserId pre-check", () => {
+  it("runs handler when verifyUserId matches an existing user", async () => {
+    const env = createEnv();
+    const res = await callWorker(
+      makeRequest("POST", "/api/rpc", { method: "live.ping", verifyUserId: "u1" }, SECRET),
+      env,
+    );
+    expect(res.status).toBe(200);
+    expect(env.DB.prepare).toHaveBeenCalledWith("SELECT 1 AS ok FROM users WHERE id = ?");
+  });
+
+  it("returns 401 USER_NOT_FOUND when verifyUserId does not exist", async () => {
+    const env = createEnv();
+    const first = vi.fn().mockResolvedValue(null);
+    const bind = vi.fn().mockReturnValue({ first });
+    vi.mocked(env.DB.prepare).mockReturnValueOnce({ bind } as unknown as D1PreparedStatement);
+    const res = await callWorker(
+      makeRequest("POST", "/api/rpc", { method: "live.ping", verifyUserId: "missing" }, SECRET),
+      env,
+    );
+    expect(res.status).toBe(401);
+    expect(await res.json()).toEqual({ error: "Unauthorized", code: "USER_NOT_FOUND" });
+  });
+
+  it.each(["", 123, null])("returns 400 when verifyUserId is %j", async (invalid) => {
+    const env = createEnv();
+    const res = await callWorker(
+      makeRequest("POST", "/api/rpc", { method: "live.ping", verifyUserId: invalid }, SECRET),
+      env,
+    );
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: "Invalid verifyUserId" });
+  });
+});
