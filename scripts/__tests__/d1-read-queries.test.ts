@@ -5,6 +5,8 @@ import type { D1Database, KVNamespace } from "@cloudflare/workers-types";
 import { handleLeaderboardRpc } from "../../packages/worker-read/src/rpc/leaderboard";
 import { handleUsageRpc, type UsageRpcRequest } from "../../packages/worker-read/src/rpc/usage";
 import { handleDevicesRpc } from "../../packages/worker-read/src/rpc/devices";
+import { handleAdminRpc } from "../../packages/worker-read/src/rpc/admin";
+import { handleSeasonsRpc } from "../../packages/worker-read/src/rpc/seasons";
 import { withAccounting } from "../../packages/worker-read/src/rpc/accounting";
 
 describe("D1 read queries against real SQLite", () => {
@@ -249,6 +251,49 @@ describe("D1 read queries against real SQLite", () => {
     );
     expect(plan).toContain("SEARCH usage_records USING INDEX idx_usage_user_time");
     expect(plan).toContain("SEARCH usage_evidence USING INDEX idx_evidence_user_time");
+    expect(plan).not.toContain("usage_details");
+  });
+
+  it("queries usage_bases directly in admin.getStorageStats without usage_details view joins", async () => {
+    const response = await handleAdminRpc({ method: "admin.getStorageStats" }, db);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      result: Array<{ user_id: string; total_tokens: number; device_count: number }>;
+    };
+    const u1 = body.result.find((r) => r.user_id === "u1");
+    expect(u1).toMatchObject({ total_tokens: 1182, device_count: 3 });
+    const { sql, params } = queries[0];
+    const plan = JSON.stringify(
+      sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...(params as never[])),
+    );
+    expect(plan).not.toContain("usage_details");
+  });
+
+  it("queries usage_bases directly in seasons.getTeamTokens without usage_details view joins", async () => {
+    for (const name of ["006b-seasons", "007b-season-team-members", "008-snapshot-ready"]) {
+      sqlite.exec(readFileSync(`scripts/migrations/${name}.sql`, "utf8"));
+    }
+    sqlite.exec(`
+      INSERT INTO teams(id, name, slug, invite_code, created_by, created_at) VALUES ('t1', 'Alpha', 'alpha', 'inv-1', 'u1', datetime('now'));
+      INSERT INTO seasons(id, name, slug, start_date, end_date, created_by) VALUES ('s1', 'Season 1', 's1', '2026-09-01', '2026-09-30', 'u1');
+      INSERT INTO season_teams(id, season_id, team_id, registered_by) VALUES ('st1', 's1', 't1', 'u1');
+      INSERT INTO season_team_members(id, season_id, team_id, user_id) VALUES ('stm1', 's1', 't1', 'u1');
+    `);
+    const response = await handleSeasonsRpc(
+      { method: "seasons.getTeamTokens", seasonId: "s1", fromDate, toDate },
+      db,
+      kv,
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      result: Array<{ team_id: string; total_tokens: number }>;
+    };
+    expect(body.result).toHaveLength(1);
+    expect(body.result[0]?.total_tokens).toBe(183);
+    const { sql, params } = queries[0];
+    const plan = JSON.stringify(
+      sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...(params as never[])),
+    );
     expect(plan).not.toContain("usage_details");
   });
 });

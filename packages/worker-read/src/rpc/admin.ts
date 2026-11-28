@@ -142,7 +142,7 @@ async function handleGetSystemStats(db: D1Database): Promise<Response> {
     SELECT
       (SELECT COUNT(*) FROM users) AS total_users,
       (SELECT COUNT(*) FROM session_records) AS total_sessions,
-      (SELECT COALESCE(SUM(input_tokens + output_tokens), 0) FROM usage_totals) AS total_tokens,
+      (SELECT COALESCE(SUM(input_tokens + output_tokens), 0) FROM usage_bases WHERE event_id = '' OR total_tokens > 0) AS total_tokens,
       (SELECT COUNT(DISTINCT user_id) FROM session_records WHERE started_at >= datetime('now', '-1 day')) AS active_users_24h
   `;
 
@@ -207,6 +207,10 @@ async function handleCountUsers(_req: CountUsersRequest, db: D1Database): Promis
 }
 
 async function handleGetStorageStats(db: D1Database): Promise<Response> {
+  const nowMs = Date.now();
+  const cutoff7d = new Date(nowMs - 7 * 86_400_000).toISOString();
+  const cutoff30d = new Date(nowMs - 30 * 86_400_000).toISOString();
+
   const sql = `
     SELECT
       u.id              AS user_id,
@@ -215,16 +219,16 @@ async function handleGetStorageStats(db: D1Database): Promise<Response> {
       u.name,
       u.image,
       COALESCE(tm_cnt.team_count, 0)            AS team_count,
-      COALESCE(dev_cnt.device_count, 0)          AS device_count,
-      COALESCE(tok.total_tokens, 0)              AS total_tokens,
-      COALESCE(tok7.tokens_7d, 0)                AS tokens_7d,
-      COALESCE(tok30.tokens_30d, 0)              AS tokens_30d,
-      COALESCE(tok.usage_row_count, 0)           AS usage_row_count,
-      COALESCE(sess.session_count, 0)            AS session_count,
-      COALESCE(sess.total_messages, 0)           AS total_messages,
-      COALESCE(sess.total_duration_seconds, 0)   AS total_duration_seconds,
-      COALESCE(tok.first_seen, sess.first_seen)  AS first_seen,
-      COALESCE(tok.last_seen, sess.last_seen)    AS last_seen
+      COALESCE(tok.device_count, 0)             AS device_count,
+      COALESCE(tok.total_tokens, 0)             AS total_tokens,
+      COALESCE(tok.tokens_7d, 0)                AS tokens_7d,
+      COALESCE(tok.tokens_30d, 0)               AS tokens_30d,
+      COALESCE(tok.usage_row_count, 0)          AS usage_row_count,
+      COALESCE(sess.session_count, 0)           AS session_count,
+      COALESCE(sess.total_messages, 0)          AS total_messages,
+      COALESCE(sess.total_duration_seconds, 0)  AS total_duration_seconds,
+      COALESCE(tok.first_seen, sess.first_seen) AS first_seen,
+      COALESCE(tok.last_seen, sess.last_seen)   AS last_seen
     FROM users u
     LEFT JOIN (
       SELECT user_id, COUNT(*) AS team_count
@@ -232,32 +236,19 @@ async function handleGetStorageStats(db: D1Database): Promise<Response> {
       GROUP BY user_id
     ) tm_cnt ON tm_cnt.user_id = u.id
     LEFT JOIN (
-      SELECT user_id, COUNT(DISTINCT device_id) AS device_count
-      FROM usage_totals
-      GROUP BY user_id
-    ) dev_cnt ON dev_cnt.user_id = u.id
-    LEFT JOIN (
       SELECT
         user_id,
-        SUM(total_tokens)              AS total_tokens,
-        COUNT(*)                        AS usage_row_count,
-        MIN(hour_start)                AS first_seen,
-        MAX(hour_start)                AS last_seen
-      FROM usage_totals
+        COUNT(DISTINCT device_id)                                   AS device_count,
+        SUM(total_tokens)                                           AS total_tokens,
+        SUM(CASE WHEN hour_start >= ? THEN total_tokens ELSE 0 END) AS tokens_7d,
+        SUM(CASE WHEN hour_start >= ? THEN total_tokens ELSE 0 END) AS tokens_30d,
+        COUNT(*)                                                    AS usage_row_count,
+        MIN(hour_start)                                             AS first_seen,
+        MAX(hour_start)                                             AS last_seen
+      FROM usage_bases
+      WHERE event_id = '' OR total_tokens > 0
       GROUP BY user_id
     ) tok ON tok.user_id = u.id
-    LEFT JOIN (
-      SELECT user_id, SUM(total_tokens) AS tokens_7d
-      FROM usage_totals
-      WHERE datetime(hour_start) >= datetime('now', '-7 days')
-      GROUP BY user_id
-    ) tok7 ON tok7.user_id = u.id
-    LEFT JOIN (
-      SELECT user_id, SUM(total_tokens) AS tokens_30d
-      FROM usage_totals
-      WHERE datetime(hour_start) >= datetime('now', '-30 days')
-      GROUP BY user_id
-    ) tok30 ON tok30.user_id = u.id
     LEFT JOIN (
       SELECT
         user_id,
@@ -273,7 +264,7 @@ async function handleGetStorageStats(db: D1Database): Promise<Response> {
     ORDER BY total_tokens DESC
   `;
 
-  const results = await db.prepare(sql).all<StorageUserRow>();
+  const results = await db.prepare(sql).bind(cutoff7d, cutoff30d).all<StorageUserRow>();
 
   return Response.json({ result: results.results });
 }
@@ -323,8 +314,9 @@ export async function handleAdminRpc(request: AdminRpcRequest, db: D1Database): 
       }
       let sql = `SELECT date(datetime(hour_start, ? || ' minutes')) AS date,
                         user_id, SUM(total_tokens) AS total_tokens, source, model
-                 FROM usage_totals
-                 WHERE user_id IN (${placeholders}) AND hour_start >= ? AND hour_start < ?`;
+                 FROM usage_bases
+                 WHERE user_id IN (${placeholders}) AND hour_start >= ? AND hour_start < ?
+                   AND (event_id = '' OR total_tokens > 0)`;
       const params: unknown[] = [
         String(-tzOffset),
         ...request.userIds,

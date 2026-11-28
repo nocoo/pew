@@ -10,8 +10,8 @@ describe("read RPC SQL semantics", () => {
   it("keeps half-open UTC bounds and aggregates local-day totals across sources", async () => {
     const sqlite = new DatabaseSync(":memory:");
     try {
-      sqlite.exec(`CREATE TABLE usage_totals (user_id TEXT, hour_start TEXT, total_tokens INTEGER, source TEXT, model TEXT);
-        INSERT INTO usage_totals VALUES
+      sqlite.exec(`CREATE TABLE usage_bases (user_id TEXT, hour_start TEXT, total_tokens INTEGER, source TEXT, model TEXT, event_id TEXT DEFAULT '');
+        INSERT INTO usage_bases(user_id, hour_start, total_tokens, source, model) VALUES
           ('u1', '2026-01-01T15:59:00.000Z', 10, 's', 'm'),
           ('u1', '2026-01-01T16:00:00.000Z', 20, 's', 'm'),
           ('u1', '2026-01-01T16:30:00.000Z', 30, 's', 'm'),

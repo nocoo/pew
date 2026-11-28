@@ -282,6 +282,10 @@ describe("admin RPC handlers", () => {
 
       expect(response.status).toBe(200);
       expect(body).toEqual({ result: mockUsers });
+      const sql = String(db.prepare.mock.calls[0]?.[0] ?? "");
+      expect(sql).toContain("usage_bases");
+      expect(sql).not.toContain("usage_totals");
+      expect(db.bind).toHaveBeenCalledTimes(1);
     });
 
     it("should return empty array when no users with data", async () => {
