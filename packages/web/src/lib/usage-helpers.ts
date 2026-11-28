@@ -796,6 +796,60 @@ export interface HourlyWeekdayWeekendPoint {
   weekend: number;
 }
 
+function countWeekdayWeekendDays(dateRange: { from: string; to: string }): {
+  weekdayCount: number;
+  weekendCount: number;
+} {
+  const startMs = new Date(`${dateRange.from}T00:00:00Z`).getTime();
+  const endMs = new Date(`${dateRange.to}T00:00:00Z`).getTime();
+  const DAY_MS = 86_400_000;
+
+  let weekdayCount = 0;
+  let weekendCount = 0;
+
+  for (let ms = startMs; ms <= endMs; ms += DAY_MS) {
+    const dow = new Date(ms).getUTCDay();
+    if (dow === 0 || dow === 6) {
+      weekendCount++;
+    } else {
+      weekdayCount++;
+    }
+  }
+
+  return { weekdayCount, weekendCount };
+}
+
+/**
+ * Build 24-hour weekday/weekend averages from pre-aggregated hourly profile buckets.
+ */
+export function toHourlyWeekdayWeekendFromProfile(
+  buckets: ReadonlyArray<{ hour: number; is_weekend: number; total_tokens: number }>,
+  dateRange: { from: string; to: string },
+): HourlyWeekdayWeekendPoint[] {
+  const hourly: Array<{ weekdayTokens: number; weekendTokens: number }> = [];
+  for (let h = 0; h < 24; h++) {
+    hourly.push({ weekdayTokens: 0, weekendTokens: 0 });
+  }
+
+  for (const b of buckets) {
+    const slot = hourly[b.hour];
+    if (!slot) continue;
+    if (b.is_weekend === 1) {
+      slot.weekendTokens += b.total_tokens;
+    } else {
+      slot.weekdayTokens += b.total_tokens;
+    }
+  }
+
+  const { weekdayCount, weekendCount } = countWeekdayWeekendDays(dateRange);
+
+  return hourly.map((h, hour) => ({
+    hour,
+    weekday: weekdayCount > 0 ? h.weekdayTokens / weekdayCount : 0,
+    weekend: weekendCount > 0 ? h.weekendTokens / weekendCount : 0,
+  }));
+}
+
 /**
  * Compute average hourly token usage split by weekday vs weekend.
  *
@@ -818,22 +872,7 @@ export function toHourlyWeekdayWeekend(
     hourly.push({ weekdayTokens: 0, weekendTokens: 0 });
   }
 
-  // Count days in range for averaging
-  const startMs = new Date(`${dateRange.from}T00:00:00Z`).getTime();
-  const endMs = new Date(`${dateRange.to}T00:00:00Z`).getTime();
-  const DAY_MS = 86_400_000;
-
-  let weekdayCount = 0;
-  let weekendCount = 0;
-
-  for (let ms = startMs; ms <= endMs; ms += DAY_MS) {
-    const dow = new Date(ms).getUTCDay();
-    if (dow === 0 || dow === 6) {
-      weekendCount++;
-    } else {
-      weekdayCount++;
-    }
-  }
+  const { weekdayCount, weekendCount } = countWeekdayWeekendDays(dateRange);
 
   // Accumulate tokens by local hour and weekday/weekend
   for (const r of rows) {

@@ -41,6 +41,7 @@ import type {
   UsageDeviceSummaryRow,
   UsageCostDetailRow,
   UsageDeviceTimelineRow,
+  HourlyProfileRow,
   TeamRow,
   TeamDetailRow,
   TeamMemberRow,
@@ -621,6 +622,23 @@ export function createWorkerDbRead(): DbRead {
         fromDate,
         toDate,
         ...(options?.granularity && { granularity: options.granularity }),
+        tzOffset: options?.tzOffset,
+      });
+    },
+
+    async getHourlyProfile(
+      userId: string,
+      fromDate: string,
+      toDate: string,
+      options?: { source?: string; deviceId?: string; tzOffset?: number },
+    ): Promise<HourlyProfileRow[]> {
+      return rpc<HourlyProfileRow[]>({
+        method: "usage.getHourlyProfile",
+        userId,
+        fromDate,
+        toDate,
+        source: options?.source,
+        deviceId: options?.deviceId,
         tzOffset: options?.tzOffset,
       });
     },

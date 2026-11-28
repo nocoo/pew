@@ -5,6 +5,7 @@ import {
   type GetDeviceSummaryRequest,
   type GetDeviceCostDetailsRequest,
   type GetDeviceTimelineRequest,
+  type GetHourlyProfileRequest,
 } from "./usage";
 import type { D1Database } from "@cloudflare/workers-types";
 
@@ -359,6 +360,87 @@ describe("usage RPC handlers", () => {
       // non-day granularity selects ur.hour_start directly (no date() wrapper).
       expect(sqlCall).toMatch(/ur\.hour_start\s+AS date/);
       expect(sqlCall).not.toContain("date(ur.hour_start)");
+    });
+  });
+
+  // -------------------------------------------------------------------------
+  // usage.getHourlyProfile
+  // -------------------------------------------------------------------------
+
+  describe("usage.getHourlyProfile", () => {
+    it("should return hourly weekday/weekend buckets", async () => {
+      const mockBuckets = [{ hour: 9, is_weekend: 0, total_tokens: 1500 }];
+      db.all.mockResolvedValue({ results: mockBuckets });
+
+      const request: GetHourlyProfileRequest = {
+        method: "usage.getHourlyProfile",
+        userId: "u1",
+        fromDate: "2026-04-01T00:00:00.000Z",
+        toDate: "2026-04-02T00:00:00.000Z",
+      };
+      const response = await handleUsageRpc(request, db);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ result: mockBuckets });
+    });
+
+    it("applies validated tzOffset and optional source/deviceId filters", async () => {
+      db.all.mockResolvedValue({ results: [] });
+
+      const request: GetHourlyProfileRequest = {
+        method: "usage.getHourlyProfile",
+        userId: "u1",
+        fromDate: "2026-04-01T00:00:00.000Z",
+        toDate: "2026-04-02T00:00:00.000Z",
+        tzOffset: -480,
+        source: "codex",
+        deviceId: "dev-1",
+      };
+      const response = await handleUsageRpc(request, db);
+      expect(response.status).toBe(200);
+      const sqlCall = db.prepare.mock.calls.at(-1)?.[0] as string;
+      expect(sqlCall).toContain("480 minutes");
+      expect(sqlCall).toContain("source = ?");
+      expect(sqlCall).toContain("device_id = ?");
+      const bindArgs = db.bind.mock.calls.at(-1) as unknown[];
+      expect(bindArgs).toEqual([
+        "u1",
+        "2026-04-01T00:00:00.000Z",
+        "2026-04-02T00:00:00.000Z",
+        "codex",
+        "dev-1",
+      ]);
+    });
+
+    it("clamps invalid/out-of-range tzOffset to 0", async () => {
+      db.all.mockResolvedValue({ results: [] });
+      for (const tzOffset of [Number.NaN, 9999]) {
+        const response = await handleUsageRpc(
+          {
+            method: "usage.getHourlyProfile",
+            userId: "u1",
+            fromDate: "2026-04-01T00:00:00.000Z",
+            toDate: "2026-04-02T00:00:00.000Z",
+            tzOffset,
+          },
+          db,
+        );
+        expect(response.status).toBe(200);
+        const sqlCall = db.prepare.mock.calls.at(-1)?.[0] as string;
+        expect(sqlCall).not.toContain("minutes");
+      }
+    });
+
+    it("should return 400 when required params are missing", async () => {
+      const response = await handleUsageRpc(
+        {
+          method: "usage.getHourlyProfile",
+          userId: "",
+          fromDate: "2026-04-01T00:00:00.000Z",
+          toDate: "2026-04-02T00:00:00.000Z",
+        },
+        db,
+      );
+      expect(response.status).toBe(400);
     });
   });
 

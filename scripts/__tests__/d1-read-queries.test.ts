@@ -218,4 +218,31 @@ describe("D1 read queries against real SQLite", () => {
     );
     expect(plan).not.toContain("usage_details");
   });
+
+  it("aggregates usage.getHourlyProfile via user/time indexes without usage_details", async () => {
+    const response = await handleUsageRpc(
+      {
+        method: "usage.getHourlyProfile",
+        userId: "u1",
+        fromDate,
+        toDate,
+        tzOffset: -480,
+      },
+      db,
+    );
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as {
+      result: Array<{ hour: number; is_weekend: number; total_tokens: number }>;
+    };
+    // 2026-09-01T00:00:00Z in UTC+8 (-480) is 2026-09-01 08:00 (Tuesday -> is_weekend=0)
+    // u1 tokens in [fromDate, toDate): 65 + 100 + 18 = 183 (zero legacy 0, checkpoint excluded)
+    expect(body.result).toEqual([{ hour: 8, is_weekend: 0, total_tokens: 183 }]);
+    const { sql, params } = queries[0];
+    const plan = JSON.stringify(
+      sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...(params as never[])),
+    );
+    expect(plan).toContain("SEARCH usage_records USING INDEX idx_usage_user_time");
+    expect(plan).toContain("SEARCH usage_evidence USING INDEX idx_evidence_user_time");
+    expect(plan).not.toContain("usage_details");
+  });
 });

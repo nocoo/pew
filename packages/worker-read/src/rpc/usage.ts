@@ -63,6 +63,12 @@ interface TimelineRow {
   reasoning_output_tokens: number;
 }
 
+interface HourlyProfileRow {
+  hour: number;
+  is_weekend: number;
+  total_tokens: number;
+}
+
 // ---------------------------------------------------------------------------
 
 export interface GetUsageRequest {
@@ -100,11 +106,22 @@ export interface GetDeviceTimelineRequest {
   tzOffset?: number;
 }
 
+export interface GetHourlyProfileRequest {
+  method: "usage.getHourlyProfile";
+  userId: string;
+  fromDate: string;
+  toDate: string;
+  source?: string;
+  deviceId?: string;
+  tzOffset?: number;
+}
+
 export type UsageRpcRequest =
   | GetUsageRequest
   | GetDeviceSummaryRequest
   | GetDeviceCostDetailsRequest
-  | GetDeviceTimelineRequest;
+  | GetDeviceTimelineRequest
+  | GetHourlyProfileRequest;
 
 // ---------------------------------------------------------------------------
 // Handlers
@@ -307,6 +324,55 @@ async function handleGetDeviceTimeline(
   return Response.json({ result: rows.sort((a, b) => Date.parse(a.date) - Date.parse(b.date)) });
 }
 
+async function handleGetHourlyProfile(
+  req: GetHourlyProfileRequest,
+  db: D1Database,
+): Promise<Response> {
+  if (!req.userId || !req.fromDate || !req.toDate) {
+    return Response.json({ error: "userId, fromDate, and toDate are required" }, { status: 400 });
+  }
+
+  const rawTz = req.tzOffset ?? 0;
+  const tzOffset = Number.isFinite(rawTz) && Math.abs(rawTz) <= 840 ? Math.trunc(rawTz) : 0;
+  const shifted = tzOffset !== 0 ? `datetime(hour_start, '${-tzOffset} minutes')` : "hour_start";
+
+  const conditions = [
+    "user_id = ?",
+    "hour_start >= ?",
+    "hour_start < ?",
+    "(event_id = '' OR total_tokens > 0)",
+  ];
+  const params: unknown[] = [req.userId, req.fromDate, req.toDate];
+
+  if (req.source) {
+    conditions.push("source = ?");
+    params.push(req.source);
+  }
+
+  if (req.deviceId) {
+    conditions.push("device_id = ?");
+    params.push(req.deviceId);
+  }
+
+  const sql = `
+    SELECT
+      CAST(strftime('%H', ${shifted}) AS INTEGER) AS hour,
+      CASE WHEN strftime('%w', ${shifted}) IN ('0', '6') THEN 1 ELSE 0 END AS is_weekend,
+      SUM(total_tokens) AS total_tokens
+    FROM usage_bases
+    WHERE ${conditions.join(" AND ")}
+    GROUP BY hour, is_weekend
+    ORDER BY hour ASC, is_weekend ASC
+  `;
+
+  const results = await db
+    .prepare(sql)
+    .bind(...params)
+    .all<HourlyProfileRow>();
+
+  return Response.json({ result: results.results });
+}
+
 // ---------------------------------------------------------------------------
 // Router
 // ---------------------------------------------------------------------------
@@ -321,6 +387,8 @@ export async function handleUsageRpc(request: UsageRpcRequest, db: D1Database): 
       return handleGetDeviceCostDetails(request, db);
     case "usage.getDeviceTimeline":
       return handleGetDeviceTimeline(request, db);
+    case "usage.getHourlyProfile":
+      return handleGetHourlyProfile(request, db);
     default:
       return Response.json(
         { error: `Unknown usage method: ${(request as { method: string }).method}` },

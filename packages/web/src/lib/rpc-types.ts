@@ -432,6 +432,13 @@ export interface UsageDeviceTimelineRow {
   reasoning_output_tokens: number;
 }
 
+/** Aggregated hourly token bucket split by weekday/weekend */
+export interface HourlyProfileRow {
+  hour: number;
+  is_weekend: number;
+  total_tokens: number;
+}
+
 // ---------------------------------------------------------------------------
 // Devices domain types
 // ---------------------------------------------------------------------------

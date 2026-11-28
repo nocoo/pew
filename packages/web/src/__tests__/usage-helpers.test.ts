@@ -15,6 +15,7 @@ import {
   rankUsageByRecency,
   toDominantSourceTimeline,
   toHourlyWeekdayWeekend,
+  toHourlyWeekdayWeekendFromProfile,
   toLocalDailyBuckets,
   toSourceTrendPoints,
 } from "@/lib/usage-helpers";
@@ -543,5 +544,28 @@ describe("computeWoWGrowth & toHourlyWeekdayWeekend", () => {
     );
     expect(shifted[10]!.weekend).toBe(1000);
     expect(shifted[18]!.weekend).toBe(0);
+  });
+
+  it("builds identical 24-hour averages via toHourlyWeekdayWeekendFromProfile", () => {
+    const empty = toHourlyWeekdayWeekendFromProfile([], { from: "2026-03-07", to: "2026-03-07" });
+    expect(empty).toHaveLength(24);
+    expect(empty[0]).toEqual({ hour: 0, weekday: 0, weekend: 0 });
+
+    const mixed = toHourlyWeekdayWeekendFromProfile(
+      [
+        { hour: 10, is_weekend: 1, total_tokens: 1000 },
+        { hour: 10, is_weekend: 0, total_tokens: 6000 },
+        { hour: 99, is_weekend: 0, total_tokens: 999 },
+      ],
+      { from: "2026-03-07", to: "2026-03-10" },
+    );
+    expect(mixed[10]).toEqual({ hour: 10, weekday: 3000, weekend: 500 });
+    expect(mixed[0]).toEqual({ hour: 0, weekday: 0, weekend: 0 });
+
+    const weekdayOnly = toHourlyWeekdayWeekendFromProfile(
+      [{ hour: 9, is_weekend: 0, total_tokens: 500 }],
+      { from: "2026-03-02", to: "2026-03-02" },
+    );
+    expect(weekdayOnly[9]).toEqual({ hour: 9, weekday: 500, weekend: 0 });
   });
 });

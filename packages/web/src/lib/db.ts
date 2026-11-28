@@ -40,6 +40,7 @@ import type {
   UsageDeviceSummaryRow,
   UsageCostDetailRow,
   UsageDeviceTimelineRow,
+  HourlyProfileRow,
   TeamRow,
   TeamDetailRow,
   TeamMemberRow,
@@ -357,6 +358,18 @@ export interface DbRead {
     toDate: string,
     options?: { granularity?: "half-hour" | "day"; tzOffset?: number },
   ): Promise<UsageDeviceTimelineRow[]>;
+
+  /** Get 24-hour weekday/weekend token totals */
+  getHourlyProfile(
+    userId: string,
+    fromDate: string,
+    toDate: string,
+    options?: {
+      source?: string;
+      deviceId?: string;
+      tzOffset?: number;
+    },
+  ): Promise<HourlyProfileRow[]>;
 
   // ---------------------------------------------------------------------------
   // Devices domain RPC methods
