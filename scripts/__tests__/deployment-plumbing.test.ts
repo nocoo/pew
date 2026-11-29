@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const source = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
-const revision = "9933a7461a312cfaac526ccc5907357a7e3f669a";
+const revision = "88a1b548af2b2243e4e5a6b0e9f083868a2f746f";
 const pipeline = source(".github/workflows/pipeline.yml");
 const slots = source(".github/workflows/quality-slots.yml");
 const compose = source("deploy/compose.yaml");
@@ -56,16 +56,14 @@ describe("Docker CD contract", () => {
     expect(pipeline).not.toContain("workflow_run:");
     expect(pipeline).not.toContain("source-run-id:");
     expect(pipeline).not.toContain("required-quality-check:");
-    expect(pipeline).toContain("tailscale: true");
-    expect(pipeline).toContain("environment: pew / production");
-    expect(pipeline).toMatch(/TS_OAUTH_CLIENT_ID: \$\{\{ secrets\.TS_OAUTH_CLIENT_ID \}\}/);
-    expect(pipeline).toMatch(/TS_AUDIENCE: \$\{\{ secrets\.TS_AUDIENCE \}\}/);
+    expect(pipeline).toContain("environment: production");
+    expect(pipeline).not.toMatch(/secrets\.(VPS_|GHCR_PULL_|TS_)/);
     expect(pipeline).toContain("id-token: write");
     expect(pipeline).toContain("deploy-directory: /opt/pew");
     expect(pipeline).toContain('images: \'[{"image":"ghcr.io/nocoo/pew","service":"web"}]\'');
     expect(pipeline).not.toMatch(/build-args|BUILD_ARGS|secrets: inherit|railway|lizheng|firefly/i);
     for (const variable of ["DEPLOY_PHASE", "DEPLOY_URL", "DEPLOY_ORIGIN_MARKER"]) {
-      expect(pipeline).toContain(`toJSON(vars.${variable})`);
+      expect(pipeline).toContain(`process.env.${variable}`);
     }
     expect(pipeline).toContain("sourceSha: process.env.SOURCE_SHA");
     expect(pipeline).toContain("imageManifest: process.env.RELEASE_IMAGES");
