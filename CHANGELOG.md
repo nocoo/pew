@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## v3.7.0
+
+### Added
+
+- Add lightweight `usage.getHourlyProfile` RPC, `GET /api/usage/hourly-profile`, and `useHourlyProfile` SWR hook for 24-hour weekday/weekend aggregation directly from `usage_bases` without `usage_details` joins.
+- Bundle `by-device` summary, cost details, and timeline queries into a single D1 `db.batch` RPC (`usage.getDeviceUsageBundle`) and remove the three legacy individual device RPCs.
+- Add `verifyUserId` pre-check in `worker-read` `handleRpc` and `resolveUser(request, { deferDbCheck: true })` so hot read routes validate session user existence in the same RPC round-trip.
+- Add before/after benchmark metrics and tradeoff report in `docs/53-dashboard-non-cache-optimization.md`.
+
+### Changed
+
+- Eliminate redundant dashboard requests and client allocations: conditional `yearData`/`momData` on `/dashboard`, lazy `Device` breakdown tabs on `/dashboard` and `/sessions`, gated `effectiveDevice` history query on `/devices`, sliced 72h view from 30d data on `/hourly-usage`, SWR deduplication in `useAdmin`, and `O(N^2)` spread fix in `toModelAggregates`.
+- Compact `AccountingAnnotation[]` payloads by pricing equivalence class (`contextBand` at 200k/272k, group metadata, and null-count mask) in `mergeUsageRows`, and move usage sorting out of SQL into Worker JS.
+- Parallelize independent `DbRead` calls via `Promise.all` across `/api/usage/by-device`, `/api/users/[slug]`, and `/api/seasons/[seasonId]/leaderboard`.
+- Replace `usage_totals` view scans with direct `usage_bases` queries across `admin.ts` (`getSystemStats`, single-pass `getStorageStats`, `getUsageComparison`) and `seasons.ts` live aggregations.
+- Propagate `cli_upgrade_notice_seen_at` through `users.getById` to skip the D1 REST write on `/api/cli-upgrade-notice` when already seen, and bound root layout `hexlyShare()` fetch with 24h revalidation and a 2s timeout.
+- Upgrade `@nocoo/basalt` to `3.6.0`, enable Biome codebase formatting, enforce stricter L1/CI quality gates, and unify CI/CD on `pipeline.yml` pinned to `base-ci v2026.25`.
+
+### Operations
+
+- Root and `@pew/web` are `3.7.0`; `@pew/worker-read` is `3.4.0` (deployed via `wrangler deploy`). `@nocoo/pew` CLI (`3.4.0`), `@pew/core` (`3.4.0`), and `@pew/worker` ingest (`3.3.4`) remain unchanged (no npm publish or D1 migration).
+
 ## v3.6.0
 
 ### Added

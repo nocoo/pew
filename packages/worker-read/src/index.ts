@@ -36,7 +36,7 @@ import { syncDynamicPricing } from "./sync/orchestrator";
 // Version
 // ---------------------------------------------------------------------------
 
-export const WORKER_VERSION = "3.3.4";
+export const WORKER_VERSION = "3.4.0";
 
 // ---------------------------------------------------------------------------
 // Boot timestamp (for uptime calculation)
