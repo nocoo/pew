@@ -40,7 +40,7 @@
   "overrides": {
     "brace-expansion@^2": "2.0.3",
     "brace-expansion@^5": "5.0.6",
-    "ws": "^8.21.0",
+    "ws": "^8.23.1",
     "cookie": "^1.1.1",
     "esbuild": ">=0.28.1",
     "vite": "^8.3.4",
