@@ -115,6 +115,53 @@ describe("device accounting display", () => {
       expect(data.timeline[0]?.total_tokens).toBe(135);
     },
   );
+
+  it("projects precomputed display counters and strips display from devices and timeline", () => {
+    const projected = {
+      input_tokens: 30,
+      cached_input_tokens: 70,
+      output_tokens: 25,
+      reasoning_output_tokens: 5,
+      total_tokens: 130,
+    };
+    const data: ByDeviceResponse = {
+      devices: [
+        {
+          device_id: "d1",
+          alias: null,
+          first_seen: "2026-09-01T00:00:00Z",
+          last_seen: "2026-09-01T01:00:00Z",
+          input_tokens: 10,
+          cached_input_tokens: 90,
+          output_tokens: 30,
+          reasoning_output_tokens: 5,
+          total_tokens: 135,
+          display: projected,
+          estimated_cost: 1,
+          sources: ["hermes"],
+          models: ["m"],
+        },
+      ],
+      timeline: [
+        {
+          date: "2026-09-01",
+          device_id: "d1",
+          input_tokens: 10,
+          cached_input_tokens: 90,
+          output_tokens: 30,
+          reasoning_output_tokens: 5,
+          total_tokens: 135,
+          display: projected,
+        },
+      ],
+      deviceDetails: [],
+    };
+    const out = toDeviceDisplayData(data);
+    expect(out.devices[0]).toMatchObject(projected);
+    expect(out.devices[0]).not.toHaveProperty("display");
+    expect(out.timeline[0]).toMatchObject(projected);
+    expect(out.timeline[0]).not.toHaveProperty("display");
+  });
 });
 
 // ---------------------------------------------------------------------------

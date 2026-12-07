@@ -3,6 +3,7 @@
  * under the 400-LOC per-file complexity guideline. Pure, no I/O.
  */
 import type { UsageRow } from "@/hooks/use-usage-data";
+import type { SessionUsageProfileSlot } from "./rpc-types";
 
 const DAY_NAMES_FULL = [
   "Sunday",
@@ -73,6 +74,23 @@ export function detectPeakHours(rows: UsageRow[], topN = 3, tzOffset = 0): PeakS
     })
     .sort((a, b) => b.totalTokens - a.totalTokens)
     .slice(0, topN);
+}
+
+/**
+ * Detect top N active half-hour slots directly from pre-aggregated
+ * `usage.getSessionUsageProfile` slots (no half-hour raw rows required).
+ */
+export function detectPeakHoursFromProfile(slots: SessionUsageProfileSlot[], topN = 3): PeakSlot[] {
+  if (slots.length === 0) return [];
+  return [...slots]
+    .sort((a, b) => b.total_tokens - a.total_tokens)
+    .slice(0, topN)
+    .map((slot) => ({
+      hourStart: slot.hour_start,
+      dayOfWeek: DAY_NAMES_FULL[slot.day_of_week] ?? "Sunday",
+      timeSlot: formatTimeSlot(slot.hour, slot.is_half === 1),
+      totalTokens: slot.total_tokens,
+    }));
 }
 
 /**

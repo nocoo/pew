@@ -281,21 +281,29 @@ describe("accounting annotations through native transaction-shaped SQLite batche
       env.DB,
     );
     const { result: bundle } = await bundleResponse.json();
-    for (const rows of [bundle.summary, bundle.costDetails, bundle.timeline]) {
+    expect(bundle.costDetails).toMatchObject([
+      {
+        device_id: r.device_id,
+        input_tokens: 100,
+        cached_input_tokens: 800,
+        accounting: [
+          {
+            status: "matched",
+            basis: r.basis,
+            groups: [{ reported_costs: [], counts: { cache_write_input_tokens: 90 } }],
+          },
+        ],
+      },
+    ]);
+    for (const rows of [bundle.summary, bundle.timeline]) {
       expect(rows).toMatchObject([
         {
           device_id: r.device_id,
           input_tokens: 100,
           cached_input_tokens: 800,
-          accounting: [
-            {
-              status: "matched",
-              basis: r.basis,
-              groups: [{ reported_costs: [], counts: { cache_write_input_tokens: 90 } }],
-            },
-          ],
         },
       ]);
+      expect(rows[0]).not.toHaveProperty("accounting");
     }
   });
 

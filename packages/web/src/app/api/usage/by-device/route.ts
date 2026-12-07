@@ -15,7 +15,7 @@ import { estimateUsageCost } from "@/lib/accounting";
 import { NextResponse } from "next/server";
 import { sumCounts } from "@pew/core";
 import { resolveUser } from "@/lib/auth-helpers";
-import { unauthorizedResponse } from "@/lib/api-responses";
+import { compressedJsonResponse, unauthorizedResponse } from "@/lib/api-responses";
 import { parseBoundedInt } from "@/lib/query-params";
 import { getDbRead, UserNotFoundError } from "@/lib/db";
 import { loadPricingMap } from "@/lib/load-pricing-map";
@@ -131,7 +131,7 @@ export async function GET(request: Request) {
       reasoning_output_tokens: row.reasoning_output_tokens,
       estimated_cost: costByDevice.get(row.device_id)?.total ?? 0,
       estimated_cost_complete: costByDevice.get(row.device_id)?.complete ?? row.total_tokens === 0,
-      ...(row.accounting ? { accounting: row.accounting } : {}),
+      ...(row.display ? { display: row.display } : {}),
       sources: row.sources ? row.sources.split(",") : [],
       models: row.models ? row.models.split(",") : [],
     }));
@@ -144,7 +144,7 @@ export async function GET(request: Request) {
       output_tokens: row.output_tokens,
       cached_input_tokens: row.cached_input_tokens,
       reasoning_output_tokens: row.reasoning_output_tokens ?? 0,
-      ...(row.accounting ? { accounting: row.accounting } : {}),
+      ...(row.display ? { display: row.display } : {}),
     }));
 
     // 7. Map cost detail rows for client-side drill-down charts
@@ -168,7 +168,7 @@ export async function GET(request: Request) {
       };
     });
 
-    return NextResponse.json({ devices, timeline, deviceDetails });
+    return compressedJsonResponse(request, { devices, timeline, deviceDetails });
   } catch (err) {
     if (err instanceof UserNotFoundError) {
       return unauthorizedResponse();

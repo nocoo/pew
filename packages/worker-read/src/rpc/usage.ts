@@ -69,10 +69,27 @@ interface HourlyProfileRow {
   total_tokens: number;
 }
 
+interface SessionUsageSummaryRow {
+  input_tokens: number;
+  cached_input_tokens: number;
+  output_tokens: number;
+  reasoning_output_tokens: number;
+  total_tokens: number;
+}
+
+interface SessionUsageSlotRow {
+  day_of_week: number;
+  hour: number;
+  is_half: number;
+  hour_start: string;
+  total_tokens: number;
+}
+
 // ---------------------------------------------------------------------------
 
 export interface GetUsageRequest {
   includeReportedCosts?: boolean;
+  includeAccounting?: boolean;
   method: "usage.get";
   userId: string;
   fromDate: string;
@@ -102,10 +119,19 @@ export interface GetHourlyProfileRequest {
   tzOffset?: number;
 }
 
+export interface GetSessionUsageProfileRequest {
+  method: "usage.getSessionUsageProfile";
+  userId: string;
+  fromDate: string;
+  toDate: string;
+  tzOffset?: number;
+}
+
 export type UsageRpcRequest =
   | GetUsageRequest
   | GetDeviceUsageBundleRequest
-  | GetHourlyProfileRequest;
+  | GetHourlyProfileRequest
+  | GetSessionUsageProfileRequest;
 
 // ---------------------------------------------------------------------------
 // Handlers
@@ -179,6 +205,7 @@ async function handleGetUsage(req: GetUsageRequest, db: D1Database): Promise<Res
     results.results,
     ["hour_start", "source", "model"],
     req.includeReportedCosts === true,
+    req.includeAccounting === false ? "display-only" : "compact",
   );
   rows.sort(
     (a, b) =>
@@ -281,11 +308,16 @@ async function handleGetDeviceUsageBundle(
     timelineStmt,
   ])) as [D1Result<DeviceSummaryRow>, D1Result<CostDetailRow>, D1Result<TimelineRow>];
 
-  const summary = mergeUsageRows(summaryRes.results, ["device_id"]).sort(
+  const summary = mergeUsageRows(summaryRes.results, ["device_id"], false, "display-only").sort(
     (a, b) => b.total_tokens - a.total_tokens,
   );
   const costDetails = mergeUsageRows(costDetailsRes.results, ["device_id", "source", "model"]);
-  const timeline = mergeUsageRows(timelineRes.results, ["date", "device_id"]).sort(
+  const timeline = mergeUsageRows(
+    timelineRes.results,
+    ["date", "device_id"],
+    false,
+    "display-only",
+  ).sort(
     (a, b) => Date.parse(a.date) - Date.parse(b.date) || a.device_id.localeCompare(b.device_id),
   );
 
@@ -341,6 +373,64 @@ async function handleGetHourlyProfile(
   return Response.json({ result: results.results });
 }
 
+async function handleGetSessionUsageProfile(
+  req: GetSessionUsageProfileRequest,
+  db: D1Database,
+): Promise<Response> {
+  if (!req.userId || !req.fromDate || !req.toDate) {
+    return Response.json({ error: "userId, fromDate, and toDate are required" }, { status: 400 });
+  }
+
+  const rawTz = req.tzOffset ?? 0;
+  const tzOffset = Number.isFinite(rawTz) && Math.abs(rawTz) <= 840 ? Math.trunc(rawTz) : 0;
+  const shifted = tzOffset !== 0 ? `datetime(hour_start, '${-tzOffset} minutes')` : "hour_start";
+
+  const summaryStmt = db
+    .prepare(
+      `SELECT
+        COALESCE(SUM(input_tokens), 0) AS input_tokens,
+        COALESCE(SUM(cached_input_tokens), 0) AS cached_input_tokens,
+        COALESCE(SUM(output_tokens), 0) AS output_tokens,
+        COALESCE(SUM(reasoning_output_tokens), 0) AS reasoning_output_tokens,
+        COALESCE(SUM(total_tokens), 0) AS total_tokens
+      FROM usage_bases
+      WHERE user_id = ? AND hour_start >= ? AND hour_start < ?
+        AND (event_id = '' OR total_tokens > 0)`,
+    )
+    .bind(req.userId, req.fromDate, req.toDate);
+
+  const slotsStmt = db
+    .prepare(
+      `SELECT
+        CAST(strftime('%w', ${shifted}) AS INTEGER) AS day_of_week,
+        CAST(strftime('%H', ${shifted}) AS INTEGER) AS hour,
+        CASE WHEN CAST(strftime('%M', ${shifted}) AS INTEGER) >= 30 THEN 1 ELSE 0 END AS is_half,
+        MIN(hour_start) AS hour_start,
+        SUM(total_tokens) AS total_tokens
+      FROM usage_bases
+      WHERE user_id = ? AND hour_start >= ? AND hour_start < ?
+        AND (event_id = '' OR total_tokens > 0)
+      GROUP BY day_of_week, hour, is_half
+      ORDER BY day_of_week ASC, hour ASC, is_half ASC`,
+    )
+    .bind(req.userId, req.fromDate, req.toDate);
+
+  const [summaryRes, slotsRes] = (await db.batch([summaryStmt, slotsStmt])) as [
+    D1Result<SessionUsageSummaryRow>,
+    D1Result<SessionUsageSlotRow>,
+  ];
+
+  const summary = summaryRes.results[0] ?? {
+    input_tokens: 0,
+    cached_input_tokens: 0,
+    output_tokens: 0,
+    reasoning_output_tokens: 0,
+    total_tokens: 0,
+  };
+
+  return Response.json({ result: { summary, slots: slotsRes.results } });
+}
+
 // ---------------------------------------------------------------------------
 // Router
 // ---------------------------------------------------------------------------
@@ -353,6 +443,8 @@ export async function handleUsageRpc(request: UsageRpcRequest, db: D1Database): 
       return handleGetDeviceUsageBundle(request, db);
     case "usage.getHourlyProfile":
       return handleGetHourlyProfile(request, db);
+    case "usage.getSessionUsageProfile":
+      return handleGetSessionUsageProfile(request, db);
     default:
       return Response.json(
         { error: `Unknown usage method: ${(request as { method: string }).method}` },

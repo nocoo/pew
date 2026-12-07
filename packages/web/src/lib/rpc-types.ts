@@ -381,6 +381,7 @@ export interface SessionRecordRow {
 /** Usage record row (aggregated by time/source/model) */
 export interface UsageRecordRow {
   accounting?: import("@pew/core").AccountingAnnotation[];
+  display?: import("@pew/core").LegacyTokenCounts;
   evidence_tokens?: number;
   approximate_tokens?: number;
   source: string;
@@ -396,6 +397,7 @@ export interface UsageRecordRow {
 /** Device summary row for by-device usage */
 export interface UsageDeviceSummaryRow {
   accounting?: import("@pew/core").AccountingAnnotation[];
+  display?: import("@pew/core").LegacyTokenCounts;
   device_id: string;
   alias: string | null;
   first_seen: string;
@@ -424,6 +426,7 @@ export interface UsageCostDetailRow {
 /** Timeline row for by-device charting */
 export interface UsageDeviceTimelineRow {
   accounting?: import("@pew/core").AccountingAnnotation[];
+  display?: import("@pew/core").LegacyTokenCounts;
   date: string;
   device_id: string;
   total_tokens: number;
@@ -453,6 +456,27 @@ export interface HourlyProfileRow {
   hour: number;
   is_weekend: number;
   total_tokens: number;
+}
+
+/** Half-hour (day_of_week, hour, is_half) bucket for /sessions peak-hour analytics */
+export interface SessionUsageProfileSlot {
+  day_of_week: number;
+  hour: number;
+  is_half: number;
+  hour_start: string;
+  total_tokens: number;
+}
+
+/** Aggregated usage summary + peak-hour slots returned by usage.getSessionUsageProfile */
+export interface SessionUsageProfile {
+  summary: {
+    input_tokens: number;
+    cached_input_tokens: number;
+    output_tokens: number;
+    reasoning_output_tokens: number;
+    total_tokens: number;
+  };
+  slots: SessionUsageProfileSlot[];
 }
 
 // ---------------------------------------------------------------------------

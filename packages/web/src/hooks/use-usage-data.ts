@@ -58,6 +58,8 @@ interface UseUsageDataOptions {
   enabled?: boolean;
   /** When false, skip deriving daily/sources/models aggregates. Defaults to true. */
   derive?: boolean;
+  /** When false, omit full per-row accounting annotations (display counters preserved). Defaults to true. */
+  includeAccounting?: boolean;
 }
 
 interface UseUsageDataResult {
@@ -80,6 +82,7 @@ export function useUsageData(options: UseUsageDataOptions = {}): UseUsageDataRes
     granularity = "day",
     enabled = true,
     derive = true,
+    includeAccounting = true,
   } = options;
 
   // Frozen per mount — acceptable; page refresh handles DST changes
@@ -107,9 +110,12 @@ export function useUsageData(options: UseUsageDataOptions = {}): UseUsageDataRes
     if (granularity === "day") {
       params.set("tzOffset", String(tzOffset));
     }
+    if (!includeAccounting) {
+      params.set("accounting", "0");
+    }
 
     return `/api/usage?${params.toString()}`;
-  }, [days, fromDate, toDate, source, deviceId, granularity, tzOffset, enabled]);
+  }, [days, fromDate, toDate, source, deviceId, granularity, tzOffset, enabled, includeAccounting]);
 
   const { data, loading, error, refetch } = useFetchData<UsageData>(url, {
     enabled,

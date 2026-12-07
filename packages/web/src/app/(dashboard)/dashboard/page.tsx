@@ -86,6 +86,7 @@ export default function DashboardPage() {
     from: yearFrom,
     to: range.to,
     enabled: period !== "all",
+    includeAccounting: false,
   });
   const hourlyProfile = useHourlyProfile({ from: range.from, to: range.to });
   const momData = useUsageData({
@@ -104,11 +105,8 @@ export default function DashboardPage() {
     [period, daily, currentYear, yearData.daily],
   );
   const yearTotalTokens = useMemo(
-    () =>
-      period === "all"
-        ? annualDaily.reduce((sum, day) => sum + day.total, 0)
-        : summarizeAccounting(yearData.data?.records ?? []).totalTokens,
-    [period, annualDaily, yearData.data],
+    () => annualDaily.reduce((sum, day) => sum + day.total, 0),
+    [annualDaily],
   );
   const estimatedCost = useMemo(() => computeTotalCost(models, pricingMap), [models, pricingMap]);
   const cacheSavings = useMemo(() => computeCacheSavings(models, pricingMap), [models, pricingMap]);

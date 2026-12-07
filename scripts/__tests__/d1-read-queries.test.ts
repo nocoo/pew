@@ -148,9 +148,13 @@ describe("D1 read queries against real SQLite", () => {
       const body = await (await handleUsageRpc(req, db)).json();
       const datasets =
         options.method === "usage.getDeviceUsageBundle"
-          ? [body.result.summary, body.result.costDetails, body.result.timeline]
-          : [body.result];
-      for (const rows of datasets) {
+          ? [
+              { rows: body.result.summary, expectAccounting: false },
+              { rows: body.result.costDetails, expectAccounting: true },
+              { rows: body.result.timeline, expectAccounting: false },
+            ]
+          : [{ rows: body.result, expectAccounting: true }];
+      for (const { rows, expectAccounting } of datasets) {
         const totals = rows.reduce(
           (
             n: number,
@@ -170,15 +174,19 @@ describe("D1 read queries against real SQLite", () => {
         );
         expect(totals).toBe("deviceId" in options ? 83 : 183);
         const annotations = rows.flatMap((r: { accounting?: unknown[] }) => r.accounting ?? []);
-        const reference = withAccounting(
-          sqlite
-            .prepare(
-              "SELECT json_group_array(json(accounting_json)) AS accounting_json FROM usage_totals WHERE user_id='u1' AND device_id='d1' AND hour_start >= ? AND hour_start < ?",
-            )
-            .get(fromDate, toDate) as { accounting_json: string },
-        );
-        expect(annotations).toEqual(expect.arrayContaining(reference.accounting!));
-        expect(annotations).toHaveLength(2);
+        if (expectAccounting) {
+          const reference = withAccounting(
+            sqlite
+              .prepare(
+                "SELECT json_group_array(json(accounting_json)) AS accounting_json FROM usage_totals WHERE user_id='u1' AND device_id='d1' AND hour_start >= ? AND hour_start < ?",
+              )
+              .get(fromDate, toDate) as { accounting_json: string },
+          );
+          expect(annotations).toEqual(expect.arrayContaining(reference.accounting!));
+          expect(annotations).toHaveLength(2);
+        } else {
+          expect(annotations).toEqual([]);
+        }
       }
       const { sql, params } = queries[0];
       const plan = JSON.stringify(

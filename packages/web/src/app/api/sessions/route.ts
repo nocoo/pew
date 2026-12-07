@@ -13,7 +13,7 @@
 import { NextResponse } from "next/server";
 import { sumCounts, VALID_SOURCES } from "@pew/core";
 import { resolveUser } from "@/lib/auth-helpers";
-import { unauthorizedResponse } from "@/lib/api-responses";
+import { compressedJsonResponse, unauthorizedResponse } from "@/lib/api-responses";
 import { getDbRead, UserNotFoundError } from "@/lib/db";
 
 // ---------------------------------------------------------------------------
@@ -112,7 +112,7 @@ export async function GET(request: Request) {
       },
     );
 
-    return NextResponse.json({ records, summary });
+    return compressedJsonResponse(request, { records, summary });
   } catch (err) {
     if (err instanceof UserNotFoundError) {
       return unauthorizedResponse();

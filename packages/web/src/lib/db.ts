@@ -40,6 +40,7 @@ import type {
   UsageRecordRow,
   DeviceUsageBundle,
   HourlyProfileRow,
+  SessionUsageProfile,
   TeamRow,
   TeamDetailRow,
   TeamMemberRow,
@@ -330,6 +331,7 @@ export interface DbRead {
     toDate: string,
     options?: {
       includeReportedCosts?: boolean;
+      includeAccounting?: boolean;
       source?: string;
       deviceId?: string;
       granularity?: "half-hour" | "day";
@@ -358,6 +360,17 @@ export interface DbRead {
       verifyUserId?: string;
     },
   ): Promise<HourlyProfileRow[]>;
+
+  /** Get aggregated usage summary and local half-hour peak slots for /sessions */
+  getSessionUsageProfile(
+    userId: string,
+    fromDate: string,
+    toDate: string,
+    options?: {
+      tzOffset?: number;
+      verifyUserId?: string;
+    },
+  ): Promise<SessionUsageProfile>;
 
   // ---------------------------------------------------------------------------
   // Devices domain RPC methods

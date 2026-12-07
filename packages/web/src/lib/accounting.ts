@@ -23,6 +23,7 @@ export interface AccountedUsage {
   reasoning_output_tokens?: number;
   total_tokens?: number;
   accounting?: AccountingAnnotation[];
+  display?: LegacyTokenCounts;
 }
 type AccountedCounts = Omit<AccountedUsage, "source" | "model">;
 
@@ -97,6 +98,7 @@ function parts(r: AccountedCounts): {
 
 /** Disjoint display counters. Original API fields remain the reconciliation basis. */
 export function displayCounters(r: AccountedCounts): LegacyTokenCounts {
+  if (r.display) return { ...r.display };
   const p = parts(r);
   const out = { ...p.remaining };
   for (const g of p.groups) {

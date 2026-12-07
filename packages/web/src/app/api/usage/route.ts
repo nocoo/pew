@@ -14,7 +14,7 @@
 import { NextResponse } from "next/server";
 import { sumCounts, VALID_SOURCES } from "@pew/core";
 import { resolveUser } from "@/lib/auth-helpers";
-import { unauthorizedResponse } from "@/lib/api-responses";
+import { compressedJsonResponse, unauthorizedResponse } from "@/lib/api-responses";
 import { parseBoundedInt } from "@/lib/query-params";
 import { getDbRead, UserNotFoundError } from "@/lib/db";
 
@@ -46,6 +46,7 @@ export async function GET(request: Request) {
   const fromParam = url.searchParams.get("from");
   const toParam = url.searchParams.get("to");
   const tzOffsetParam = url.searchParams.get("tzOffset");
+  const includeAccounting = url.searchParams.get("accounting") !== "0";
   const tzOffset = parseBoundedInt(tzOffsetParam, {
     min: -840,
     max: 840,
@@ -103,6 +104,7 @@ export async function GET(request: Request) {
   try {
     const records = await db.getUsageRecords(userId, fromDate, toDate, {
       includeReportedCosts: true,
+      ...(!includeAccounting && { includeAccounting: false }),
       ...(sourceFilter && { source: sourceFilter }),
       ...(deviceIdFilter && { deviceId: deviceIdFilter }),
       granularity: granularity as "half-hour" | "day",
@@ -130,7 +132,7 @@ export async function GET(request: Request) {
 
     const evidenceTokens = records.reduce((n, r) => sumCounts(n, r.evidence_tokens ?? 0), 0);
     const approximateTokens = records.reduce((n, r) => sumCounts(n, r.approximate_tokens ?? 0), 0);
-    return NextResponse.json({
+    return compressedJsonResponse(request, {
       records,
       summary:
         evidenceTokens > 0

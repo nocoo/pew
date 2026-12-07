@@ -337,4 +337,136 @@ describe("bounded device aggregation", () => {
     expect(pending?.basis.total_tokens).toBe(2 * 940);
     expect(pending?.groups).toEqual([]);
   });
+
+  it("omits accounting in display-only mode and attaches display only when counters differ", () => {
+    const fixture = accountingFixture();
+    // 1) Identical display vs raw -> neither accounting nor display emitted
+    const identical = mergeUsageRows(
+      [
+        {
+          device_id: "same",
+          ...fixture.basis,
+          accounting_json: JSON.stringify({
+            status: "matched",
+            basis: fixture.basis,
+            groups: fixture.groups,
+          }),
+        },
+      ],
+      ["device_id"],
+      false,
+      "display-only",
+    );
+    expect(identical[0]).not.toHaveProperty("accounting");
+    expect(identical[0]).not.toHaveProperty("display");
+
+    // 2) Different display vs raw (e.g. inclusive output/cache adjustment) -> compact display emitted
+    const adjusted = mergeUsageRows(
+      [
+        {
+          device_id: "diff",
+          input_tokens: 10,
+          cached_input_tokens: 90,
+          output_tokens: 30,
+          reasoning_output_tokens: 5,
+          total_tokens: 135,
+          accounting_json: JSON.stringify({
+            status: "matched",
+            basis: {
+              input_tokens: 10,
+              cached_input_tokens: 90,
+              output_tokens: 30,
+              reasoning_output_tokens: 5,
+              total_tokens: 135,
+            },
+            groups: [
+              {
+                ...fixture.groups[0],
+                basis: {
+                  input_tokens: 10,
+                  cached_input_tokens: 90,
+                  output_tokens: 30,
+                  reasoning_output_tokens: 5,
+                  total_tokens: 135,
+                },
+                counts: {
+                  input_total_tokens: 100,
+                  cache_read_input_tokens: 70,
+                  cache_write_input_tokens: 20,
+                  cache_write_5m_input_tokens: null,
+                  cache_write_1h_input_tokens: null,
+                  output_total_tokens: 30,
+                  reasoning_output_tokens: 5,
+                },
+              },
+            ],
+          }),
+        },
+      ],
+      ["device_id"],
+      false,
+      "display-only",
+    );
+    expect(adjusted[0]).not.toHaveProperty("accounting");
+    expect(adjusted[0]?.total_tokens).toBe(135);
+    expect(adjusted[0]?.display).toEqual({
+      input_tokens: 30,
+      cached_input_tokens: 70,
+      output_tokens: 25,
+      reasoning_output_tokens: 5,
+      total_tokens: 130,
+    });
+
+    // 3) Null counts, pending, invalid basis, negative remaining, or unannotated -> safe fallback (no display)
+    const fallbackRows = [
+      {
+        device_id: "plain",
+        input_tokens: 10,
+        cached_input_tokens: 0,
+        output_tokens: 5,
+        reasoning_output_tokens: 0,
+      },
+      {
+        device_id: "pending",
+        ...fixture.basis,
+        accounting_json: JSON.stringify({ status: "pending", basis: fixture.basis, groups: [] }),
+      },
+      {
+        device_id: "null-counts",
+        ...fixture.basis,
+        accounting_json: JSON.stringify({
+          status: "matched",
+          basis: fixture.basis,
+          groups: [{ ...fixture.groups[0], counts: null }],
+        }),
+      },
+      {
+        device_id: "bad-basis",
+        ...fixture.basis,
+        accounting_json: JSON.stringify({
+          status: "matched",
+          basis: { ...fixture.basis, total_tokens: 999999 },
+          groups: fixture.groups,
+        }),
+      },
+      {
+        device_id: "neg-remaining",
+        input_tokens: 1,
+        cached_input_tokens: 0,
+        output_tokens: 0,
+        reasoning_output_tokens: 0,
+        total_tokens: 1,
+        accounting_json: JSON.stringify({
+          status: "matched",
+          basis: fixture.basis,
+          groups: fixture.groups,
+        }),
+      },
+    ];
+    const fallbacks = mergeUsageRows(fallbackRows, ["device_id"], false, "display-only");
+    for (const row of fallbacks) {
+      expect(row).not.toHaveProperty("accounting");
+      expect(row).not.toHaveProperty("display");
+    }
+  });
 });

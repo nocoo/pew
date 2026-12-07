@@ -1,7 +1,19 @@
-import { sumCounts, type AccountingAnnotation, type AccountingGroup } from "@pew/core";
+import {
+  sumCounts,
+  type AccountingAnnotation,
+  type AccountingGroup,
+  type LegacyTokenCounts,
+} from "@pew/core";
 import { withAccounting } from "./accounting";
 
 type PartialRow = Record<string, unknown> & { accounting_json?: string; accounting_count?: number };
+const BASIS_FIELDS = [
+  "input_tokens",
+  "cached_input_tokens",
+  "output_tokens",
+  "reasoning_output_tokens",
+  "total_tokens",
+] as const;
 const COUNTERS = [
   "input_tokens",
   "cached_input_tokens",
@@ -184,13 +196,72 @@ function compactAccountingAnnotations(annotations: AccountingAnnotation[]): Acco
   return [...byStatus.values()];
 }
 
+function projectDisplayCounters(
+  row: PartialRow,
+  annotations: AccountingAnnotation[],
+): LegacyTokenCounts | undefined {
+  const input_tokens = Number(row.input_tokens ?? 0);
+  const cached_input_tokens = Number(row.cached_input_tokens ?? 0);
+  const output_tokens = Number(row.output_tokens ?? 0);
+  const reasoning_output_tokens = Number(row.reasoning_output_tokens ?? 0);
+  const total_tokens =
+    typeof row.total_tokens === "number"
+      ? row.total_tokens
+      : input_tokens + cached_input_tokens + output_tokens + reasoning_output_tokens;
+  const original: LegacyTokenCounts = {
+    input_tokens,
+    cached_input_tokens,
+    output_tokens,
+    reasoning_output_tokens,
+    total_tokens,
+  };
+  const remaining: LegacyTokenCounts = { ...original };
+  const groups: AccountingGroup[] = [];
+  for (const a of annotations) {
+    if (a.status !== "matched") continue;
+    if (
+      BASIS_FIELDS.some(
+        (f) =>
+          !Number.isSafeInteger(a.basis[f]) ||
+          a.basis[f] < 0 ||
+          a.groups.reduce((n, g) => n + g.basis[f], 0) !== a.basis[f],
+      )
+    ) {
+      return undefined;
+    }
+    for (const f of BASIS_FIELDS) remaining[f] -= a.basis[f];
+    groups.push(...a.groups);
+  }
+  if (BASIS_FIELDS.some((f) => remaining[f] < 0)) return undefined;
+  const out: LegacyTokenCounts = { ...remaining };
+  for (const g of groups) {
+    const c = g.counts;
+    if (!c) {
+      for (const f of BASIS_FIELDS) out[f] += g.basis[f];
+      continue;
+    }
+    const read = c.cache_read_input_tokens ?? g.basis.cached_input_tokens;
+    const reasoning = c.reasoning_output_tokens ?? g.basis.reasoning_output_tokens;
+    out.input_tokens += c.input_total_tokens - read;
+    out.cached_input_tokens += read;
+    out.output_tokens += c.output_total_tokens - reasoning;
+    out.reasoning_output_tokens += reasoning;
+    out.total_tokens += c.input_total_tokens + c.output_total_tokens;
+  }
+  return BASIS_FIELDS.some((f) => out[f] !== original[f]) ? out : undefined;
+}
+
 /** Partition SQL by one annotation so no device/day result concatenates unbounded history into a D1 value. */
 export function mergeUsageRows<T extends object>(
   rows: T[],
   dimensions: string[],
   includeReportedCosts = false,
+  mode: "compact" | "display-only" = "compact",
 ): Array<
-  Omit<T, "accounting_json" | "accounting_count"> & { accounting?: AccountingAnnotation[] }
+  Omit<T, "accounting_json" | "accounting_count"> & {
+    accounting?: AccountingAnnotation[];
+    display?: LegacyTokenCounts;
+  }
 > {
   const merged = new Map<string, PartialRow & { accounting?: AccountingAnnotation[] }>();
   for (const raw of rows) {
@@ -231,12 +302,25 @@ export function mergeUsageRows<T extends object>(
     }
   }
   const results = [...merged.values()];
+  if (mode === "display-only") {
+    return results.map((entry) => {
+      const { accounting, ...rest } = entry;
+      const display = accounting ? projectDisplayCounters(rest, accounting) : undefined;
+      return (display ? { ...rest, display } : rest) as Omit<
+        T,
+        "accounting_json" | "accounting_count"
+      > & { accounting?: AccountingAnnotation[]; display?: LegacyTokenCounts };
+    });
+  }
   for (const entry of results) {
     if (entry.accounting) {
       entry.accounting = compactAccountingAnnotations(entry.accounting);
     }
   }
   return results as Array<
-    Omit<T, "accounting_json" | "accounting_count"> & { accounting?: AccountingAnnotation[] }
+    Omit<T, "accounting_json" | "accounting_count"> & {
+      accounting?: AccountingAnnotation[];
+      display?: LegacyTokenCounts;
+    }
   >;
 }

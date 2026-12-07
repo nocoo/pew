@@ -182,7 +182,11 @@ export function formatMonth(year: number, month: number): string {
 // Peak-hour detection (re-exported from date-helpers-peaks.ts)
 // ---------------------------------------------------------------------------
 
-export { detectPeakHours, type PeakSlot } from "./date-helpers-peaks";
+export {
+  detectPeakHours,
+  detectPeakHoursFromProfile,
+  type PeakSlot,
+} from "./date-helpers-peaks";
 
 // ---------------------------------------------------------------------------
 // Duration formatting
@@ -382,6 +386,22 @@ export function aggregateHourlyTokens(rows: UsageRow[], tzOffset = 0): number[] 
     const local = new Date(localMs);
     const hour = local.getUTCHours();
     buckets[hour] = (buckets[hour] ?? 0) + r.total_tokens;
+  }
+  return buckets;
+}
+
+/**
+ * Aggregate pre-grouped session usage profile slots into a length-24 array of
+ * total token counts indexed by local hour-of-day [0..23].
+ */
+export function aggregateHourlyTokensFromProfile(
+  slots: Array<{ hour: number; total_tokens: number }>,
+): number[] {
+  const buckets = new Array<number>(24).fill(0);
+  for (const s of slots) {
+    if (s.hour >= 0 && s.hour < 24) {
+      buckets[s.hour] = (buckets[s.hour] ?? 0) + s.total_tokens;
+    }
   }
   return buckets;
 }

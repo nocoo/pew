@@ -204,6 +204,16 @@ describe("GET /api/usage", () => {
       expect(options.granularity).toBe("day");
     });
 
+    it("forwards includeAccounting=false when accounting=0 is passed", async () => {
+      mockDbRead.getUsageRecords.mockResolvedValueOnce([]);
+
+      const res = await GET(makeGetRequest("/api/usage", { granularity: "day", accounting: "0" }));
+
+      expect(res.status).toBe(200);
+      const [, , , options] = mockDbRead.getUsageRecords.mock.calls[0]!;
+      expect(options.includeAccounting).toBe(false);
+    });
+
     it("should return 500 on D1 error", async () => {
       mockDbRead.getUsageRecords.mockRejectedValueOnce(new Error("D1 down"));
 

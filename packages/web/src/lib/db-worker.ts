@@ -41,6 +41,7 @@ import {
   type UsageRecordRow,
   type DeviceUsageBundle,
   type HourlyProfileRow,
+  type SessionUsageProfile,
   type TeamRow,
   type TeamDetailRow,
   type TeamMemberRow,
@@ -569,6 +570,7 @@ export function createWorkerDbRead(): DbRead {
       toDate: string,
       options?: {
         includeReportedCosts?: boolean;
+        includeAccounting?: boolean;
         source?: string;
         deviceId?: string;
         granularity?: "half-hour" | "day";
@@ -579,6 +581,7 @@ export function createWorkerDbRead(): DbRead {
       return rpc<UsageRecordRow[]>({
         method: "usage.get",
         ...(options?.includeReportedCosts ? { includeReportedCosts: true } : {}),
+        ...(options?.includeAccounting === false ? { includeAccounting: false } : {}),
         userId,
         fromDate,
         toDate,
@@ -620,6 +623,22 @@ export function createWorkerDbRead(): DbRead {
         toDate,
         source: options?.source,
         deviceId: options?.deviceId,
+        tzOffset: options?.tzOffset,
+        ...(options?.verifyUserId && { verifyUserId: options.verifyUserId }),
+      });
+    },
+
+    async getSessionUsageProfile(
+      userId: string,
+      fromDate: string,
+      toDate: string,
+      options?: { tzOffset?: number; verifyUserId?: string },
+    ): Promise<SessionUsageProfile> {
+      return rpc<SessionUsageProfile>({
+        method: "usage.getSessionUsageProfile",
+        userId,
+        fromDate,
+        toDate,
         tzOffset: options?.tzOffset,
         ...(options?.verifyUserId && { verifyUserId: options.verifyUserId }),
       });

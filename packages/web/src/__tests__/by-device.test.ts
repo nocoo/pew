@@ -58,10 +58,19 @@ describe("GET /api/usage/by-device", () => {
         device_id: r.device_id,
         accounting,
       };
+      const display = {
+        input_tokens: 100,
+        cached_input_tokens: 800,
+        output_tokens: 30,
+        reasoning_output_tokens: 10,
+        total_tokens: 940,
+      };
       mockDbRead.getDeviceUsageBundle.mockResolvedValue({
         summary: [
           {
-            ...row,
+            ...r.basis,
+            device_id: r.device_id,
+            display,
             alias: null,
             first_seen: r.hour_start,
             last_seen: r.hour_start,
@@ -70,7 +79,7 @@ describe("GET /api/usage/by-device", () => {
           },
         ],
         costDetails: [row],
-        timeline: [{ ...row, date: "2026-09-01" }],
+        timeline: [{ ...r.basis, device_id: r.device_id, display, date: "2026-09-01" }],
       });
       mockDbRead.getDynamicPricing.mockResolvedValue({
         servedFrom: "kv",
@@ -97,11 +106,13 @@ describe("GET /api/usage/by-device", () => {
       const body = await response.json();
       expect(body.devices[0]).toMatchObject({
         ...r.basis,
-        accounting,
+        display,
         estimated_cost_complete: write !== null,
       });
+      expect(body.devices[0]).not.toHaveProperty("accounting");
       expect(body.devices[0].estimated_cost).toBeGreaterThan(0);
-      expect(body.timeline[0]).toMatchObject({ ...r.basis, accounting });
+      expect(body.timeline[0]).toMatchObject({ ...r.basis, display });
+      expect(body.timeline[0]).not.toHaveProperty("accounting");
       expect(body.deviceDetails[0]).toMatchObject({ ...r.basis, accounting });
     },
   );

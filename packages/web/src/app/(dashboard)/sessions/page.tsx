@@ -5,7 +5,7 @@ import { Zap, Brain } from "@nocoo/basalt/icons";
 import { useSessionData } from "@/hooks/use-session-data";
 import { useTzOffset } from "@/hooks/use-tz-offset";
 import { ErrorBanner } from "@/components/error-banner";
-import { useUsageData } from "@/hooks/use-usage-data";
+import { useSessionUsageProfile } from "@/hooks/use-session-usage-profile";
 import { useDeviceData } from "@/hooks/use-device-data";
 import { SessionOverview } from "@/components/dashboard/session-overview";
 import { StatCard, StatGrid } from "@/components/dashboard/stat-card";
@@ -22,7 +22,11 @@ import {
 import type { Period } from "@/components/dashboard/period-selector";
 import { computeTokensPerHour } from "@/lib/session-helpers";
 import { computeReasoningRatio } from "@/lib/cost-helpers";
-import { detectPeakHours, getLocalToday, aggregateHourlyTokens } from "@/lib/date-helpers";
+import {
+  detectPeakHoursFromProfile,
+  getLocalToday,
+  aggregateHourlyTokensFromProfile,
+} from "@/lib/date-helpers";
 import { formatTokens } from "@/lib/utils";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
 
@@ -78,12 +82,10 @@ export default function SessionsPage() {
     ...(to ? { to } : {}),
   });
 
-  // Half-hour granularity powers peak hours, total tokens/hour, and reasoning ratio.
-  const { data: halfHourUsage, loading: halfHourLoading } = useUsageData({
+  // Pre-aggregated summary + half-hour peak slots directly from usage_bases (no half-hour raw rows).
+  const { data: usageProfile, loading: usageProfileLoading } = useSessionUsageProfile({
     from,
     ...(to ? { to } : {}),
-    granularity: "half-hour",
-    derive: false,
   });
 
   // Lazy-load daily device timeline only when "By Device" tab is selected
@@ -97,30 +99,30 @@ export default function SessionsPage() {
 
   const efficiency = useMemo(
     () =>
-      halfHourUsage
-        ? computeTokensPerHour(halfHourUsage.summary.total_tokens, sessionData.overview)
+      usageProfile
+        ? computeTokensPerHour(usageProfile.summary.total_tokens, sessionData.overview)
         : null,
-    [halfHourUsage, sessionData.overview],
+    [usageProfile, sessionData.overview],
   );
 
   const reasoning = useMemo(
-    () => (halfHourUsage ? computeReasoningRatio(halfHourUsage.summary) : null),
-    [halfHourUsage],
+    () => (usageProfile ? computeReasoningRatio(usageProfile.summary) : null),
+    [usageProfile],
   );
 
   const today = useMemo(() => getLocalToday(tzOffset), [tzOffset]);
 
   const peakSlots = useMemo(
-    () => (halfHourUsage ? detectPeakHours(halfHourUsage.records, 5, tzOffset) : []),
-    [halfHourUsage, tzOffset],
+    () => (usageProfile ? detectPeakHoursFromProfile(usageProfile.slots, 5) : []),
+    [usageProfile],
   );
 
   const peakHourly = useMemo(
     () =>
-      halfHourUsage
-        ? aggregateHourlyTokens(halfHourUsage.records, tzOffset)
+      usageProfile
+        ? aggregateHourlyTokensFromProfile(usageProfile.slots)
         : new Array<number>(24).fill(0),
-    [halfHourUsage, tzOffset],
+    [usageProfile],
   );
 
   // Fill date gaps in message stats so chart extends to today
@@ -138,10 +140,10 @@ export default function SessionsPage() {
       <ErrorBanner messagePrefix="Failed to load session data" error={sessionData.error} />
 
       {/* Loading state */}
-      {(sessionData.loading || halfHourLoading) && <SessionsSkeleton />}
+      {(sessionData.loading || usageProfileLoading) && <SessionsSkeleton />}
 
       {/* Content */}
-      {!sessionData.loading && !halfHourLoading && (
+      {!sessionData.loading && !usageProfileLoading && (
         <>
           {/* Overview stat cards */}
           <SessionOverview data={sessionData.overview} subtitle={subtitle} />

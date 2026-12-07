@@ -10,11 +10,12 @@
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-import type { AccountingAnnotation } from "@pew/core";
+import type { AccountingAnnotation, LegacyTokenCounts } from "@pew/core";
 import { accountedTotal, displayCounters } from "./accounting";
 
 export interface UsageRow {
   accounting?: AccountingAnnotation[];
+  display?: LegacyTokenCounts;
   evidence_tokens?: number;
   approximate_tokens?: number;
   source: string;

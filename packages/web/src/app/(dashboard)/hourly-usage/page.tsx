@@ -383,17 +383,32 @@ export default function RecentPage() {
     };
   }, [tzOffset]);
 
-  // Single 30d half-hour query powers both 72h timeline/detail and 30d hourly patterns.
+  // 30d half-hour without accounting powers hourly pattern breakdowns.
   const {
     data: patternData,
     loading: patternLoading,
-    error,
+    error: patternError,
   } = useUsageData({
     from: patternFrom,
     to: patternQueryTo,
     granularity: "half-hour",
     derive: false,
+    includeAccounting: false,
   });
+
+  // Lightweight 72h half-hour query with accounting powers 72h cost & UsageInformation.
+  const {
+    data: recentUsageData,
+    loading: recentUsageLoading,
+    error: recentError,
+  } = useUsageData({
+    from: recentFrom,
+    to: recentTo,
+    granularity: "half-hour",
+    derive: false,
+  });
+
+  const error = recentError ?? patternError;
 
   // Fetch device timeline with half-hour granularity for the 72h chart
   const { data: recentDeviceData, loading: deviceLoading } = useDeviceData({
@@ -408,19 +423,19 @@ export default function RecentPage() {
     to: patternTo,
   });
 
-  const allLoading = patternLoading || deviceLoading || patternDeviceLoading;
+  const allLoading = recentUsageLoading || patternLoading || deviceLoading || patternDeviceLoading;
 
   const { pricingMap, loading: pricingLoading } = usePricingMap();
 
   const recentRecords = useMemo(() => {
-    if (!patternData) return [];
+    if (!recentUsageData) return [];
     const fromMs = new Date(recentFrom).getTime();
     const toMs = new Date(recentTo).getTime();
-    return patternData.records.filter((r) => {
+    return recentUsageData.records.filter((r) => {
       const ms = new Date(r.hour_start).getTime();
       return ms >= fromMs && ms < toMs;
     });
-  }, [patternData, recentFrom, recentTo]);
+  }, [recentUsageData, recentFrom, recentTo]);
 
   const recentTotalTokens = useMemo(
     () => recentRecords.reduce((sum, r) => sum + r.total_tokens, 0),
@@ -428,12 +443,12 @@ export default function RecentPage() {
   );
 
   const halfHourPoints = useMemo(() => {
-    return patternData ? toHalfHourPoints(recentRecords, tzOffset, recentFrom, recentTo) : [];
-  }, [patternData, recentRecords, tzOffset, recentFrom, recentTo]);
+    return recentUsageData ? toHalfHourPoints(recentRecords, tzOffset, recentFrom, recentTo) : [];
+  }, [recentUsageData, recentRecords, tzOffset, recentFrom, recentTo]);
 
   const dailyGroups = useMemo(
-    () => (patternData ? groupByDate(recentRecords, pricingMap, tzOffset) : []),
-    [patternData, recentRecords, pricingMap, tzOffset],
+    () => (recentUsageData ? groupByDate(recentRecords, pricingMap, tzOffset) : []),
+    [recentUsageData, recentRecords, pricingMap, tzOffset],
   );
 
   // Compute hourly breakdowns from 30-day data

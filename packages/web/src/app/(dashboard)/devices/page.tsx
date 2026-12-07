@@ -289,6 +289,7 @@ export default function ByDevicePage() {
     granularity: "day",
     enabled: Boolean(effectiveDevice),
     derive: false,
+    includeAccounting: false,
   });
 
   const agentTrend = useMemo(

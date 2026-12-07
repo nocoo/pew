@@ -472,6 +472,7 @@ export interface SessionCursorState {
 /** Per-device aggregated stats returned by GET /api/usage/by-device */
 export interface DeviceAggregate {
   accounting?: import("./accounting-types.js").AccountingAnnotation[];
+  display?: import("./accounting-types.js").LegacyTokenCounts;
   device_id: string;
   alias: string | null;
   first_seen: string;
@@ -491,6 +492,7 @@ export interface DeviceAggregate {
 /** Daily timeline point with device dimension */
 export interface DeviceTimelinePoint {
   accounting?: import("./accounting-types.js").AccountingAnnotation[];
+  display?: import("./accounting-types.js").LegacyTokenCounts;
   date: string;
   device_id: string;
   total_tokens: number;

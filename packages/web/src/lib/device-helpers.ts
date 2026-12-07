@@ -15,12 +15,12 @@ export function toDeviceDisplayData(data: ByDeviceResponse): ByDeviceResponse {
     ...data,
     devices: data.devices
       .map((d) => {
-        const { accounting: _accounting, ...row } = d;
+        const { accounting: _accounting, display: _display, ...row } = d;
         return { ...row, ...displayCounters(d) };
       })
       .sort((a, b) => b.total_tokens - a.total_tokens),
     timeline: data.timeline.map((d) => {
-      const { accounting: _accounting, ...row } = d;
+      const { accounting: _accounting, display: _display, ...row } = d;
       return { ...row, ...displayCounters(d) };
     }),
   };
