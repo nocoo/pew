@@ -28,7 +28,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@types/bun": "1.4.5",
     "@vitest/coverage-v8": "5.1.2",
     "husky": "^9.1.7",
