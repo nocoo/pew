@@ -15,7 +15,7 @@ import { estimateUsageCost } from "@/lib/accounting";
 import { NextResponse } from "next/server";
 import { sumCounts } from "@pew/core";
 import { resolveUser } from "@/lib/auth-helpers";
-import { compressedJsonResponse, unauthorizedResponse } from "@/lib/api-responses";
+import { unauthorizedResponse } from "@/lib/api-responses";
 import { parseBoundedInt } from "@/lib/query-params";
 import { getDbRead, UserNotFoundError } from "@/lib/db";
 import { loadPricingMap } from "@/lib/load-pricing-map";
@@ -168,7 +168,7 @@ export async function GET(request: Request) {
       };
     });
 
-    return compressedJsonResponse(request, { devices, timeline, deviceDetails });
+    return NextResponse.json({ devices, timeline, deviceDetails });
   } catch (err) {
     if (err instanceof UserNotFoundError) {
       return unauthorizedResponse();

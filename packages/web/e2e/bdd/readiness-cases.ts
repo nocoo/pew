@@ -35,7 +35,7 @@ export const READINESS_PAGES = [
   {
     route: "/sessions",
     check: "sessions",
-    apis: ["/api/sessions", "/api/usage"],
+    apis: ["/api/sessions", "/api/usage/session-profile"],
   },
   { route: "/manage-devices", check: "manageDevices", apis: ["/api/devices"] },
   { route: "/model-prices", check: "prices", apis: ["/api/pricing/models"] },

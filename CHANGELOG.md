@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## v3.7.2
+
+### Changed
+
+- Supersede unpublished tag `v3.7.1` after merging upstream dependency and security upgrades (`#801`, `#809`: Next.js `16.5.0`, `ws@^8.23.1`, Biome `2.6.10`, Vitest `5.1.2`, Playwright `1.65.2`, Wrangler `4.171.0`) alongside the `#734` dashboard/worker-read optimizations and `#708`–`#712` CLI sync fixes.
+- Remove route-handler manual gzip encoding because Next.js `16.5.0` strips `Content-Encoding` in `sendResponse()` (`FORBIDDEN_HEADERS`); self-hosted deployments should enable HTTP compression at the reverse proxy (e.g. Caddy `encode zstd gzip` or Nginx `gzip on`).
+
+### Operations
+
+- Root and `@pew/web` are `3.7.2`; `@pew/worker-read` remains `3.4.1` (already deployed via `wrangler deploy` and verified live). `@nocoo/pew` CLI (`3.4.0`), `@pew/core` (`3.4.0`), and `@pew/worker` ingest (`3.3.4`) package versions remain unchanged.
+
 ## v3.7.1
 
 ### Added

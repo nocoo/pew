@@ -1,5 +1,13 @@
 # Retrospective
 
+### 2026-12-08: Next.js 16.5 strips Content-Encoding from App Router responses
+
+Adding manual `gzipSync()` with `Content-Encoding: gzip` in App Router route handlers passed unit tests (which inspect `NextResponse` directly), but failed real HTTP API E2E (`SyntaxError: Failed to parse JSON` on `/api/usage/by-device`). Next.js 16.5.0's `sendResponse()` strips `content-encoding`, `content-length`, and `transfer-encoding` via `FORBIDDEN_HEADERS`, forwarding raw gzip bytes without the header. Removed manual route-handler gzip encoding; HTTP compression for Next.js standalone must live at the reverse proxy layer (Cloudflare / Caddy / Nginx). Always rely on real HTTP E2E to validate transport-level headers.
+
+### 2026-12-08: Fetch before tagging and initialize Husky launchers in push worktrees
+
+During the `v3.7.1` release, `git push origin HEAD:refs/heads/main refs/tags/v3.7.1` ran from a fresh detached worktree without first running `git fetch origin` or `bun run prepare`. Because `origin/main` had advanced with dependency PRs `#801`/`#809`, Git rejected the branch push while accepting `v3.7.1` on the pre-merge commit, and the worktree lacked the ignored `.husky/_` launchers so `pre-push` did not fire. To preserve tag immutability, `v3.7.1` was left untouched, `origin/main` was merged, and the release was promoted to `v3.7.2`. Prevention: always `git fetch origin` before cutting a release commit, verify `.husky/_/pre-push` exists (run `bun run prepare`) in any isolated push worktree, and push `main` and confirm it succeeded before creating or pushing the release tag.
+
 ### 2026-11-01: Keep failed push evidence visible
 
 The first Devices pre-push rejected the browser gate when the privacy readiness

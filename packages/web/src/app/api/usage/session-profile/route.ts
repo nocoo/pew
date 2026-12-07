@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { resolveUser } from "@/lib/auth-helpers";
-import { compressedJsonResponse, unauthorizedResponse } from "@/lib/api-responses";
+import { unauthorizedResponse } from "@/lib/api-responses";
 import { parseBoundedInt } from "@/lib/query-params";
 import { getDbRead, UserNotFoundError } from "@/lib/db";
 
@@ -65,7 +65,7 @@ export async function GET(request: Request) {
       tzOffset,
       ...(authResult.deferredVerification && { verifyUserId: userId }),
     });
-    return compressedJsonResponse(request, profile);
+    return NextResponse.json(profile);
   } catch (err) {
     if (err instanceof UserNotFoundError) {
       return unauthorizedResponse();
