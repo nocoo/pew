@@ -27,13 +27,13 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "@playwright/test": "1.65.1",
+    "@biomejs/biome": "2.6.10",
+    "@playwright/test": "1.65.2",
     "@types/bun": "1.4.5",
     "@vitest/coverage-v8": "5.1.2",
     "husky": "^9.1.7",
     "lint-staged": "17.6.3",
-    "oxc-parser": "0.159.0",
+    "oxc-parser": "0.161.0",
     "typescript": "^7.0.2",
     "vitest": "5.1.2"
   },
