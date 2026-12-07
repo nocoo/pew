@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## v3.7.1
+
+### Added
+
+- Add lightweight `usage.getSessionUsageProfile` RPC, `GET /api/usage/session-profile`, and `useSessionUsageProfile` SWR hook so `/sessions` fetches pre-aggregated summary totals and local half-hour peak slots directly from `usage_bases` instead of full all-time half-hour usage rows.
+- Add `compressedJsonResponse()` helper (`node:zlib` gzip with `Vary: Accept-Encoding` for payloads ≥4 KB) on `/api/usage`, `/api/usage/by-device`, `/api/usage/session-profile`, and `/api/sessions` for self-hosted Next.js standalone deployments.
+
+### Changed
+
+- Slim `usage.getDeviceUsageBundle` (`summary` and `timeline`) and `/api/usage?accounting=0` (`includeAccounting: false`) to omit full per-row `AccountingAnnotation[]`, projecting compact 5-counter `display` overrides only when display counters differ from raw bases while preserving `deviceDetails[].accounting` and raw basis reconciliation (`#734`).
+- Switch non-cost usage consumers (`yearData` on `/dashboard`, `deviceUsage` on `/devices`, and 30-day hourly pattern query on `/hourly-usage`) to `includeAccounting: false`, and move `/sessions` peak-hour analytics to `useSessionUsageProfile`.
+- Harden CLI sync accuracy (`#708`, `#709`, `#710`, `#711`, `#712`): preserve cursors on transient non-`ENOENT`/`ENOTDIR` `stat()` errors, resume JSONL files from offset 0 after an unterminated first line, track `ctimeMs`/`birthtimeMs` for fast-skip and inode-reuse replay detection, surface token/session `parseFailures` with warnings in CLI summaries, and skip session cursor persistence when parsing fails.
+- Upgrade `@nocoo/basalt` to `3.6.3` and migrate Docker CD workflow to zero-secret Tailscale SSH.
+
+### Operations
+
+- Root and `@pew/web` are `3.7.1`; `@pew/worker-read` is `3.4.1` (deployed via `wrangler deploy` before Web rollout). `@nocoo/pew` CLI (`3.4.0`), `@pew/core` (`3.4.0`), and `@pew/worker` ingest (`3.3.4`) package versions remain unchanged in this Web/Worker release (no npm publish or D1 migration).
+
 ## v3.7.0
 
 ### Added
