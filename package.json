@@ -33,7 +33,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "husky": "^9.1.7",
     "lint-staged": "17.6.3",
-    "oxc-parser": "0.159.0",
+    "oxc-parser": "0.161.0",
     "typescript": "^7.0.2",
     "vitest": "5.1.2"
   },
