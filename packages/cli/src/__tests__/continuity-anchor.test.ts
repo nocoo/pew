@@ -279,6 +279,19 @@ describe("readContinuityAnchors / resolveJsonlContinuity", () => {
     expect(decision).toEqual({ action: "append", startOffset: 0 });
   });
 
+  it("appends from zero when a non-empty first line was previously unterminated", async () => {
+    const grown = Buffer.concat([rec("first"), rec("second")]);
+    await writeFile(filePath, grown);
+    const decision = await resolveJsonlContinuity({
+      filePath,
+      fileSize: grown.length,
+      cursorSize: rec("first").length - 1,
+      offset: 0,
+      anchors: [],
+    });
+    expect(decision).toEqual({ action: "append", startOffset: 0 });
+  });
+
   it("skips any changed legacy cursor without anchors", async () => {
     const body = Buffer.concat([rec("a"), rec("b")]);
     const grown = Buffer.concat([body, rec("c")]);

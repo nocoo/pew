@@ -125,6 +125,10 @@ export interface FileCursorBase {
   mtimeMs: number;
   /** File size in bytes (for fast-skip change detection) */
   size: number;
+  /** File ctime in ms (detects in-place rewrites / utimes mtime pinning) */
+  ctimeMs?: number;
+  /** File birth time in ms when supported (> 0), detects inode reuse on replacement */
+  birthtimeMs?: number;
   /** ISO 8601 timestamp of last update */
   updatedAt: string;
   /**
@@ -588,6 +592,7 @@ export interface SyncCycleResult {
     filesScanned: Record<string, number>;
     dbsScanned?: Record<string, number>;
     sources: Record<string, number>;
+    parseFailures?: number;
   };
   /** Error from token sync phase, if it failed */
   tokenSyncError?: string;
@@ -599,6 +604,7 @@ export interface SyncCycleResult {
     filesScanned: Record<string, number>;
     dbsScanned?: Record<string, number>;
     sources: Record<string, number>;
+    parseFailures?: number;
   };
   /** Error from session sync phase, if it failed */
   sessionSyncError?: string;

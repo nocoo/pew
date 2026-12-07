@@ -4,6 +4,12 @@ import { stat } from "node:fs/promises";
  * Returned by {@link pruneAliasCursors} alongside the prune result so callers
  * can replace both maps in lockstep.
  */
+export interface PruneStatError {
+  path: string;
+  code?: string;
+  message: string;
+}
+
 export interface PruneAliasResult<TCursor> {
   /** New cursor map with stale alias entries removed. */
   cursorFiles: Record<string, TCursor>;
@@ -18,6 +24,11 @@ export interface PruneAliasResult<TCursor> {
    * Informational; these entries are kept untouched.
    */
   protected: number;
+  /**
+   * Paths whose cursor was preserved because stat() failed with a non-missing
+   * error (e.g. EACCES, EPERM, EIO). Only ENOENT/ENOTDIR may prune.
+   */
+  statErrors: PruneStatError[];
 }
 
 /**
@@ -139,6 +150,7 @@ export async function pruneAliasCursors<TCursor>(
 
   const aliasPaths = new Set<string>();
   const missingPaths = new Set<string>();
+  const statErrors: PruneStatError[] = [];
   let protectedCount = 0;
   // Iterate the union of cursorFiles and knownFilePaths keys so we also
   // catch "known-only" stale entries: paths that made it into
@@ -157,9 +169,20 @@ export async function pruneAliasCursors<TCursor>(
       protectedCount++;
       continue;
     }
-    const st = await stat(path).catch(() => null);
-    if (!st) {
-      missingPaths.add(path);
+    let st: Awaited<ReturnType<typeof stat>>;
+    try {
+      st = await stat(path);
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (code === "ENOENT" || code === "ENOTDIR") {
+        missingPaths.add(path);
+      } else {
+        statErrors.push({
+          path,
+          code,
+          message: err instanceof Error ? err.message : String(err),
+        });
+      }
       continue;
     }
     if (liveInodes.has(`${st.dev}:${st.ino}`)) {
@@ -188,5 +211,6 @@ export async function pruneAliasCursors<TCursor>(
     removedAlias: aliasPaths.size,
     removedMissing: missingPaths.size,
     protected: protectedCount,
+    statErrors,
   };
 }

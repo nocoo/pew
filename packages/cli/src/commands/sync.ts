@@ -48,6 +48,7 @@ import {
   usesJsonlOffsetResume,
 } from "../utils/continuity-anchor.js";
 import { parseStableJsonlFile } from "../utils/jsonl-offset.js";
+import { isInodeReused } from "../utils/file-changed.js";
 import { restoreJsonlSharedState, snapshotJsonlSharedState } from "../utils/jsonl-shared-state.js";
 import { aggregateRecords } from "./upload.js";
 import { ANTIGRAVITY_CACHE_VERSION, readAntigravitySource } from "../parsers/antigravity.js";
@@ -172,6 +173,8 @@ export interface SyncResult {
     opencode: number;
     hermes: number;
   };
+  /** Number of discovered files skipped due to stat/read/parse failures */
+  parseFailures: number;
 }
 
 /** Internal bucket for aggregating deltas */
@@ -210,23 +213,34 @@ function sourceKey(source: Source): keyof SyncResult["sources"] {
   }
 }
 
+function stampCursorTimes<T extends FileCursorBase>(cursor: T, fingerprint: FileFingerprint): T {
+  if (fingerprint.ctimeMs !== undefined) cursor.ctimeMs = fingerprint.ctimeMs;
+  if (fingerprint.birthtimeMs !== undefined && fingerprint.birthtimeMs > 0) {
+    cursor.birthtimeMs = fingerprint.birthtimeMs;
+  }
+  return cursor;
+}
+
 function emptyEpochCursor(
   _cursor: FileCursorBase & { offset: number },
   fingerprint: FileFingerprint,
 ): FileCursor {
-  return {
-    inode: fingerprint.inode,
-    mtimeMs: fingerprint.mtimeMs,
-    size: 0,
-    offset: 0,
-    continuityAnchors: [],
-    continuityBroken: undefined,
-    updatedAt: new Date().toISOString(),
-    seenIds: [],
-    lastTotals: null,
-    lastModel: null,
-    scopeId: null,
-  } as FileCursor;
+  return stampCursorTimes(
+    {
+      inode: fingerprint.inode,
+      mtimeMs: fingerprint.mtimeMs,
+      size: 0,
+      offset: 0,
+      continuityAnchors: [],
+      continuityBroken: undefined,
+      updatedAt: new Date().toISOString(),
+      seenIds: [],
+      lastTotals: null,
+      lastModel: null,
+      scopeId: null,
+    } as FileCursor,
+    fingerprint,
+  );
 }
 
 /**
@@ -620,14 +634,19 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
 
     for (let i = 0; i < files.length; i++) {
       const filePath = files[i];
-      const st = await stat(filePath).catch(() => null);
-      if (!st) {
-        // File vanished between discover and stat. Track as failed so the
-        // post-loop cursor bookkeeping treats it the same as a parse
-        // throw: do NOT mark it freshly-synced (would seed a known-only
-        // stale entry).
+      let st: Awaited<ReturnType<typeof stat>>;
+      try {
+        st = await stat(filePath);
+      } catch (err) {
+        // File vanished or became unreadable between discover and stat. Track as
+        // failed so post-loop cursor bookkeeping does not mark it freshly-synced.
         parseFailedPaths.add(filePath);
         if (driver.source === "codex") codexParseFailures++;
+        onProgress?.({
+          source: driver.source,
+          phase: "warn",
+          message: `Skipping ${filePath}: ${err instanceof Error ? err.message : String(err)}`,
+        });
         continue;
       }
 
@@ -635,6 +654,10 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
         inode: st.ino,
         mtimeMs: st.mtimeMs,
         size: st.size,
+        ctimeMs: st.ctimeMs,
+        ...(Number.isFinite(st.birthtimeMs) && st.birthtimeMs > 0
+          ? { birthtimeMs: st.birthtimeMs }
+          : {}),
       };
 
       const cursor = cursors.files[filePath] as FileCursorBase | undefined;
@@ -658,6 +681,16 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
             total: files.length,
           });
           continue;
+        }
+        if (
+          cursor &&
+          ((cursor.ctimeMs === undefined && fingerprint.ctimeMs !== undefined) ||
+            (cursor.birthtimeMs === undefined &&
+              fingerprint.birthtimeMs !== undefined &&
+              fingerprint.birthtimeMs > 0))
+        ) {
+          stampCursorTimes(cursor, fingerprint);
+          cursors.files[filePath] = cursor as FileCursor;
         }
         if (
           offsetCursor &&
@@ -699,12 +732,15 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
       // In both cases, SUM'ing a full replay with the existing queue would
       // double-count. Abort and restart as full scan.
       if (!initialCursorEmpty) {
-        if (cursor && cursor.inode !== fingerprint.inode) {
+        if (cursor && (cursor.inode !== fingerprint.inode || isInodeReused(cursor, fingerprint))) {
           replayDetected = true;
           onProgress?.({
             source: driver.source,
             phase: "warn",
-            message: `File inode changed for ${filePath} — restarting as full scan`,
+            message:
+              cursor.inode !== fingerprint.inode
+                ? `File inode changed for ${filePath} — restarting as full scan`
+                : `File replaced (inode reused) for ${filePath} — restarting as full scan`,
           });
           break;
         }
@@ -780,16 +816,19 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
                 eofAnchors = stamped;
               }
             }
-            cursors.files[filePath] = {
-              ...jsonlCursor,
-              inode: fingerprint.inode,
-              mtimeMs: fingerprint.mtimeMs,
-              size: fingerprint.size,
-              offset: fingerprint.size,
-              continuityAnchors: eofAnchors ?? [],
-              continuityBroken: true,
-              updatedAt: new Date().toISOString(),
-            } as FileCursor;
+            cursors.files[filePath] = stampCursorTimes(
+              {
+                ...jsonlCursor,
+                inode: fingerprint.inode,
+                mtimeMs: fingerprint.mtimeMs,
+                size: fingerprint.size,
+                offset: fingerprint.size,
+                continuityAnchors: eofAnchors ?? [],
+                continuityBroken: true,
+                updatedAt: new Date().toISOString(),
+              } as FileCursor,
+              fingerprint,
+            );
             continue;
           }
         } else {
@@ -832,6 +871,13 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
               : undefined,
           parse: parseFile,
           buildCursor: (parsed) => driver.buildCursor(fingerprint, parsed, cursor) as FileCursor,
+          onFailure: (reason) => {
+            onProgress?.({
+              source: driver.source,
+              phase: "warn",
+              message: `Skipping ${filePath}: ${reason}`,
+            });
+          },
         });
         if (!stable) {
           restoreJsonlSharedState(ctx, sharedSnapshot);
@@ -850,7 +896,7 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
         }
         built = driver.buildCursor(fingerprint, result, cursor) as FileCursor;
       }
-      cursors.files[filePath] = built;
+      cursors.files[filePath] = stampCursorTimes(built, fingerprint);
 
       // Collect deltas
       allDeltas.push(...result.deltas);
@@ -1171,6 +1217,13 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
     protectedPrefixes: ctx.mtimeSkippedDirs,
     inDiscoveryPaths: discoveredFiles,
   });
+  for (const err of pruned.statErrors) {
+    onProgress?.({
+      source: "all",
+      phase: "warn",
+      message: `Keeping cursor for ${err.path} (stat failed: ${err.message})`,
+    });
+  }
   cursors.files = pruned.cursorFiles;
   cursors.knownFilePaths = pruned.knownFilePaths ?? cursors.knownFilePaths;
 
@@ -1489,10 +1542,14 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
     cursors,
   });
 
+  const parseFailures = parseFailedPaths.size;
   onProgress?.({
     source: "all",
     phase: "done",
-    message: `Synced ${allDeltas.length + (opts.antigravitySnapshot?.stepCount ?? 0)} events → ${records.length} records`,
+    message:
+      parseFailures > 0
+        ? `Synced ${allDeltas.length + (opts.antigravitySnapshot?.stepCount ?? 0)} events → ${records.length} records (${parseFailures} file${parseFailures === 1 ? "" : "s"} failed)`
+        : `Synced ${allDeltas.length + (opts.antigravitySnapshot?.stepCount ?? 0)} events → ${records.length} records`,
   });
 
   return {
@@ -1502,5 +1559,6 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
     sources: sourceCounts,
     filesScanned,
     dbsScanned,
+    parseFailures,
   };
 }

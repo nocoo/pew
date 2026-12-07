@@ -243,28 +243,54 @@ describe("parseStableJsonlFile", () => {
     expect(committed).toBeNull();
   });
 
-  it("returns null when the unread slice cannot be hashed", async () => {
+  it("returns null when the unread slice cannot be hashed and reports the error via onFailure", async () => {
+    const reasons: string[] = [];
     const committed = await parseStableJsonlFile({
       filePath: join(dir, "missing.jsonl"),
       startOffset: 0,
       snapshotSize: 4,
       parse: async () => deltaResult(1),
       buildCursor: () => offsetCursor(4),
+      onFailure: (reason) => reasons.push(reason),
     });
     expect(committed).toBeNull();
+    expect(reasons).toHaveLength(1);
+    expect(reasons[0]).toMatch(/ENOENT/i);
   });
 
-  it("returns null when parse yields null", async () => {
+  it("returns null when parse yields null without invoking onFailure redundantly", async () => {
     const body = '{"id":"a"}\n';
     await writeFile(filePath, body);
+    const reasons: string[] = [];
     const committed = await parseStableJsonlFile({
       filePath,
       startOffset: 0,
       snapshotSize: body.length,
       parse: async () => null,
       buildCursor: () => offsetCursor(body.length),
+      onFailure: (reason) => reasons.push(reason),
     });
     expect(committed).toBeNull();
+    expect(reasons).toEqual([]);
+  });
+
+  it("reports instability reasons via onFailure when content changes mid-parse", async () => {
+    const original = '{"id":"keep"}\n{"id":"old"}\n';
+    await writeFile(filePath, original);
+    const reasons: string[] = [];
+    const committed = await parseStableJsonlFile({
+      filePath,
+      startOffset: 0,
+      snapshotSize: original.length,
+      parse: async () => {
+        await writeFile(filePath, '{"id":"new1"}\n{"id":"new2"}\n');
+        return deltaResult(99);
+      },
+      buildCursor: () => offsetCursor(original.length),
+      onFailure: (reason) => reasons.push(reason),
+    });
+    expect(committed).toBeNull();
+    expect(reasons).toEqual(["file changed during parse"]);
   });
 
   it("treats a non-offset cursor as offset 0 when capturing anchors", async () => {

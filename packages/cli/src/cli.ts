@@ -299,12 +299,24 @@ export const syncCommand = defineCommand({
     // Token summary
     clearProgress();
     log.blank();
+    const tokenFailures = result.parseFailures ?? 0;
+    const tokenFailureSuffix =
+      tokenFailures > 0
+        ? ` (${tokenFailures} file${tokenFailures === 1 ? "" : "s"} failed to parse)`
+        : "";
     if (result.totalDeltas === 0) {
-      log.info("No new token usage found.");
+      if (tokenFailures > 0) {
+        log.warn(`No new token usage synced${tokenFailureSuffix}.`);
+      } else {
+        log.info("No new token usage found.");
+      }
     } else {
-      log.success(
-        `Synced ${pc.bold(String(result.totalDeltas))} new events → ${pc.bold(String(result.totalRecords))} queue records`,
-      );
+      const summary = `Synced ${pc.bold(String(result.totalDeltas))} new events → ${pc.bold(String(result.totalRecords))} queue records${tokenFailureSuffix}`;
+      if (tokenFailures > 0) {
+        log.warn(summary);
+      } else {
+        log.success(summary);
+      }
       const deltaParts: string[] = [];
       if (result.sources.claude > 0) deltaParts.push(`Claude: ${result.sources.claude}`);
       if (result.sources.codex > 0) deltaParts.push(`Codex: ${result.sources.codex}`);
@@ -360,12 +372,24 @@ export const syncCommand = defineCommand({
 
     // Session summary
     clearProgress();
+    const sessionFailures = sessionResult.parseFailures ?? 0;
+    const sessionFailureSuffix =
+      sessionFailures > 0
+        ? ` (${sessionFailures} file${sessionFailures === 1 ? "" : "s"} failed to parse)`
+        : "";
     if (sessionResult.totalSnapshots === 0) {
-      log.info("No new sessions found.");
+      if (sessionFailures > 0) {
+        log.warn(`No new sessions synced${sessionFailureSuffix}.`);
+      } else {
+        log.info("No new sessions found.");
+      }
     } else {
-      log.success(
-        `Synced ${pc.bold(String(sessionResult.totalSnapshots))} sessions → ${pc.bold(String(sessionResult.totalRecords))} queue records`,
-      );
+      const summary = `Synced ${pc.bold(String(sessionResult.totalSnapshots))} sessions → ${pc.bold(String(sessionResult.totalRecords))} queue records${sessionFailureSuffix}`;
+      if (sessionFailures > 0) {
+        log.warn(summary);
+      } else {
+        log.success(summary);
+      }
       const sessParts: string[] = [];
       if (sessionResult.sources.claude > 0)
         sessParts.push(`Claude: ${sessionResult.sources.claude}`);

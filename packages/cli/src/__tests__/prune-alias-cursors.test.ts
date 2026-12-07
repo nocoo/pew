@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { mkdtemp, rm, writeFile, symlink, mkdir } from "node:fs/promises";
+import { mkdtemp, rm, writeFile, symlink, mkdir, chmod } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pruneAliasCursors } from "../storage/prune-alias-cursors.js";
@@ -310,5 +310,47 @@ describe("pruneAliasCursors", () => {
     expect(result.protected).toBe(1);
     expect(result.removedMissing).toBe(0);
     expect(result.knownFilePaths?.[insideProtected]).toBe(true);
+  });
+
+  it("preserves cursor and knownFilePaths when stat fails with EACCES instead of ENOENT", async () => {
+    const blockedDir = join(tempDir, "blocked");
+    await mkdir(blockedDir, { recursive: true });
+    const blockedPath = join(blockedDir, "session.jsonl");
+    await writeFile(blockedPath, "{}");
+
+    const cursors: Record<string, DummyCursor> = {
+      [blockedPath]: { inode: 1, size: 2 },
+    };
+    const knownFilePaths: Record<string, true> = {
+      [blockedPath]: true,
+    };
+
+    await chmod(blockedDir, 0o000);
+    try {
+      const result = await pruneAliasCursors(cursors, new Set(), knownFilePaths);
+      expect(result.removedMissing).toBe(0);
+      expect(result.removedAlias).toBe(0);
+      expect(result.cursorFiles[blockedPath]).toEqual({ inode: 1, size: 2 });
+      expect(result.knownFilePaths?.[blockedPath]).toBe(true);
+      expect(result.statErrors).toHaveLength(1);
+      expect(result.statErrors[0]?.path).toBe(blockedPath);
+      expect(result.statErrors[0]?.code).toBe("EACCES");
+    } finally {
+      await chmod(blockedDir, 0o755);
+    }
+  });
+
+  it("still prunes cursor when an ancestor becomes a regular file (ENOTDIR)", async () => {
+    const regularFile = join(tempDir, "not-a-dir");
+    await writeFile(regularFile, "x");
+    const impossiblePath = join(regularFile, "child.jsonl");
+
+    const cursors: Record<string, DummyCursor> = {
+      [impossiblePath]: { inode: 7, size: 10 },
+    };
+    const result = await pruneAliasCursors(cursors, new Set());
+    expect(result.removedMissing).toBe(1);
+    expect(result.statErrors).toHaveLength(0);
+    expect(result.cursorFiles[impossiblePath]).toBeUndefined();
   });
 });

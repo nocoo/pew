@@ -32,6 +32,7 @@ const executeSyncMock = vi.hoisted(() =>
       antigravity: 0,
     },
     dbsScanned: { opencode: 0, hermes: 0, antigravity: 0 },
+    parseFailures: 0,
   })),
 );
 const executeSessionSyncMock = vi.hoisted(() =>
@@ -59,6 +60,7 @@ const executeSessionSyncMock = vi.hoisted(() =>
       antigravity: 0,
     },
     dbsScanned: { opencode: 0, antigravity: 0 },
+    parseFailures: 0,
   })),
 );
 const uploadTokensMock = vi.hoisted(() =>
@@ -148,6 +150,37 @@ describe("syncCommand.run() forwarding", () => {
       );
     } finally {
       text.mockRestore();
+    }
+  });
+
+  it("surfaces parseFailures as warnings in token and session summaries", async () => {
+    const tokenResult = await executeSyncMock();
+    const sessionResult = await executeSessionSyncMock();
+    executeSyncMock.mockResolvedValueOnce({
+      ...tokenResult,
+      totalDeltas: 0,
+      parseFailures: 2,
+    });
+    executeSessionSyncMock.mockResolvedValueOnce({
+      ...sessionResult,
+      totalSnapshots: 1,
+      totalRecords: 1,
+      sources: { ...sessionResult.sources, claude: 1 },
+      parseFailures: 1,
+    });
+    const warn = vi.spyOn(log, "warn").mockImplementation(() => {});
+    const info = vi.spyOn(log, "info").mockImplementation(() => {});
+    const success = vi.spyOn(log, "success").mockImplementation(() => {});
+    try {
+      await syncCommand.run!({ args: { upload: false, dev: false } as never });
+      expect(warn.mock.calls.some(([line]) => line.includes("2 files failed to parse"))).toBe(true);
+      expect(warn.mock.calls.some(([line]) => line.includes("1 file failed to parse"))).toBe(true);
+      expect(info).not.toHaveBeenCalled();
+      expect(success).not.toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+      info.mockRestore();
+      success.mockRestore();
     }
   });
 

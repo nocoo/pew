@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdir, mkdtemp, readFile, rm, symlink, utimes, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { executeSessionSync, type SessionSyncProgressEvent } from "../commands/session-sync.js";
@@ -668,5 +668,77 @@ describe("executeSessionSync", () => {
     const after = JSON.parse(await readFile(cursorsPath, "utf-8"));
     expect(after.files[realPath]).toBeDefined();
     expect(after.files[aliasPath]).toBeUndefined();
+  });
+
+  it("#712: does not persist cursor when session file parse fails and retries once readable", async () => {
+    const claudeDir = join(dataDir, ".claude");
+    const filePath = await writeFileEnsured(
+      join(claudeDir, "projects/proj-712/a.jsonl"),
+      `${[claudeUserLine("2026-06-06T10:00:00.000Z", "ses-712"), claudeAssistantLine("2026-06-06T10:05:00.000Z", "ses-712")].join("\n")}\n`,
+    );
+
+    const events: SessionSyncProgressEvent[] = [];
+    await chmod(filePath, 0o000);
+    try {
+      const r1 = await executeSessionSync({
+        stateDir,
+        claudeDir,
+        onProgress: (e) => events.push(e),
+      });
+      expect(r1.sources.claude).toBe(0);
+      expect(r1.parseFailures).toBe(1);
+      expect(events.some((e) => e.phase === "warn" && e.message?.includes(filePath))).toBe(true);
+      const cursorsAfterFail = JSON.parse(
+        await readFile(join(stateDir, "session-cursors.json"), "utf-8"),
+      );
+      expect(cursorsAfterFail.files[filePath]).toBeUndefined();
+    } finally {
+      await chmod(filePath, 0o644);
+    }
+
+    // Restore permissions without modifying file bytes: next sync must re-read it
+    const r2 = await executeSessionSync({ stateDir, claudeDir });
+    expect(r2.sources.claude).toBe(1);
+    expect(r2.parseFailures).toBe(0);
+    const cursorsAfterRetry = JSON.parse(
+      await readFile(join(stateDir, "session-cursors.json"), "utf-8"),
+    );
+    expect(cursorsAfterRetry.files[filePath]).toBeDefined();
+
+    // Third run: unchanged file fast-skips cleanly
+    const r3 = await executeSessionSync({ stateDir, claudeDir });
+    expect(r3.sources.claude).toBe(0);
+    expect(r3.parseFailures).toBe(0);
+  });
+
+  it("#708: preserves session cursor when parent directory is temporarily EACCES", async () => {
+    const claudeDir = join(dataDir, ".claude");
+    const blockedDir = join(claudeDir, "projects/proj-708-sess");
+    const filePath = await writeFileEnsured(
+      join(blockedDir, "a.jsonl"),
+      `${[claudeUserLine("2026-06-06T11:00:00.000Z", "ses-708"), claudeAssistantLine("2026-06-06T11:05:00.000Z", "ses-708")].join("\n")}\n`,
+    );
+
+    const r1 = await executeSessionSync({ stateDir, claudeDir });
+    expect(r1.sources.claude).toBe(1);
+
+    const warns: string[] = [];
+    await chmod(blockedDir, 0o000);
+    try {
+      await executeSessionSync({
+        stateDir,
+        claudeDir,
+        onProgress: (e) => {
+          if (e.phase === "warn" && e.message) warns.push(e.message);
+        },
+      });
+      const cursorsMid = JSON.parse(
+        await readFile(join(stateDir, "session-cursors.json"), "utf-8"),
+      );
+      expect(cursorsMid.files[filePath]).toBeDefined();
+      expect(warns.some((m) => m.includes(filePath) && m.includes("Keeping cursor"))).toBe(true);
+    } finally {
+      await chmod(blockedDir, 0o755);
+    }
   });
 });
