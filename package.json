@@ -27,20 +27,20 @@
     "prepare": "husky"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
-    "@playwright/test": "1.65.1",
+    "@biomejs/biome": "2.6.10",
+    "@playwright/test": "1.65.2",
     "@types/bun": "1.4.5",
-    "@vitest/coverage-v8": "5.1.1",
+    "@vitest/coverage-v8": "5.1.2",
     "husky": "^9.1.7",
-    "lint-staged": "17.6.1",
-    "oxc-parser": "0.159.0",
+    "lint-staged": "17.6.3",
+    "oxc-parser": "0.161.0",
     "typescript": "^7.0.2",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   },
   "overrides": {
     "brace-expansion@^2": "2.0.3",
     "brace-expansion@^5": "5.0.6",
-    "ws": "^8.21.0",
+    "ws": "^8.23.1",
     "cookie": "^1.1.1",
     "esbuild": ">=0.28.1",
     "vite": "^8.3.4",
@@ -52,7 +52,7 @@
     "picomatch": "^4.0.7",
     "postcss": "^8.5.26",
     "source-map-js": "^1.2.2",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "undici": "^7.30.1",
     "yaml": "^2.8.3"
   }
