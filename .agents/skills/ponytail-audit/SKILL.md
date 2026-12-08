@@ -1,7 +1,7 @@
 ---
 
 name: ponytail-audit
-description: Readonly Pew accounting and complexity audit, from source parsers through UI.
+description: "Read-only Pew accounting and complexity audit, from source parsers through UI."
 ---
 
 # Pew project override
