@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+## @nocoo/pew@3.4.1
+
+### Fixed
+
+- Preserve cursors and emit warnings on transient non-`ENOENT`/`ENOTDIR` `stat()` failures instead of pruning cursors (`#708`).
+- Allow JSONL continuity recovery at `offset === 0` after an unterminated first line (`#709`).
+- Persist optional `ctimeMs` and positive `birthtimeMs` on cursors to detect same-inode file replacement with matching size/mtime (`#710`).
+- Surface token and session `parseFailures` with warnings in CLI summaries (`#711`).
+- Skip session cursor persistence when parsing fails (`#712`).
+
+### Operations
+
+- Scoped npm release: `@nocoo/pew` CLI and private `@pew/core` bumped to `3.4.1`. Root/`@pew/web` (`3.7.2`), `@pew/worker-read` (`3.4.1`), and `@pew/worker` (`3.3.4`) remain unchanged.
+
 ## v3.7.2
 
 ### Changed
