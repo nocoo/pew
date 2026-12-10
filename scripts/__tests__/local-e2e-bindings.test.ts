@@ -109,9 +109,8 @@ describe("local D1 marker", () => {
 });
 
 describe("real D1 lifecycle", () => {
-  it("disables the migration CLI banner's network update check", async () => {
-    for (const key of ["HOME", "XDG_CONFIG_HOME", "WRANGLER_SEND_METRICS"])
-      vi.stubEnv(key, process.env[key]);
+  it("runs cf d1 migrations non-interactively with isolated HOME", async () => {
+    for (const key of ["HOME", "XDG_CONFIG_HOME"]) vi.stubEnv(key, process.env[key]);
     const spawn = vi.fn(() => ({
       stdout: new Response("").body,
       stderr: new Response("synthetic migration failure").body,
@@ -121,11 +120,10 @@ describe("real D1 lifecycle", () => {
     try {
       await expect(localIsolatedEnv()).rejects.toThrow("synthetic migration failure");
       expect(spawn).toHaveBeenCalledWith(
-        expect.any(Array),
+        expect.arrayContaining(["d1", "migrations", "apply", "--local", "--persist-to", "--dir"]),
         expect.objectContaining({
           env: expect.objectContaining({
-            WRANGLER_HIDE_BANNER: "true",
-            WRANGLER_SEND_METRICS: "false",
+            CI: "true",
           }),
         }),
       );

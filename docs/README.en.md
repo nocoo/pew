@@ -78,7 +78,7 @@ Fill in `packages/web/.env.local`, then run `bun run dev`. The web address is `h
 | `WORKER_READ_URL`, `WORKER_READ_SECRET`                 | Required runtime database queries   |
 | `ADMIN_EMAILS`                                          | Administrator email list            |
 
-The application requires an initialized D1 database and both Workers. Migrations live in [scripts/migrations/](../scripts/migrations/); each Worker's `wrangler.toml` defines bindings and its test environment. Team and organization logo uploads also need `CF_R2_ENDPOINT`, `CF_R2_ACCESS_KEY_ID`, `CF_R2_SECRET_ACCESS_KEY`, and `CF_R2_BUCKET`. The public asset domain is currently configured in [r2.ts](../packages/web/src/lib/r2.ts).
+The application requires an initialized D1 database and both Workers. Migrations live in [scripts/migrations/](../scripts/migrations/); each Worker's `cloudflare.config.ts` defines its bindings. Team and organization logo uploads also need `CF_R2_ENDPOINT`, `CF_R2_ACCESS_KEY_ID`, `CF_R2_SECRET_ACCESS_KEY`, and `CF_R2_BUCKET`. The public asset domain is currently configured in [r2.ts](../packages/web/src/lib/r2.ts).
 
 ```bash
 bun run typecheck

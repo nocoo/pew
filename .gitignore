@@ -4,6 +4,7 @@ coverage/
 coverage-tmp/
 *.tsbuildinfo
 .DS_Store
+.cloudflare/
 
 # Next.js
 /packages/web/next-env.d.ts

@@ -12,7 +12,7 @@
     "resolveJsonModule": true,
     "noEmit": true
   },
-  "include": ["src"],
+  "include": ["src", ".cloudflare/types/index.d.ts"],
   "exclude": ["node_modules", "dist"],
   "references": [{ "path": "../core" }]
 }

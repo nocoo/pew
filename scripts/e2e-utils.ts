@@ -36,7 +36,6 @@ export async function startLocalBindings(
     env: {
       PATH: process.env.PATH ?? "",
       TMPDIR: tmpdir(),
-      WRANGLER_SEND_METRICS: "false",
       CI: process.env.CI ?? "",
       PEW_SEED_READINESS: readiness ? "true" : "false",
     },

@@ -6,6 +6,7 @@ Docs: [README](README.md) · [Operations](docs/49-agent-operations.md) · [E2E I
 ## Commands & Pitfalls
 
 - `bun run build` builds `@pew/core` + `@pew/web` only; run `bun run --cwd packages/cli build` before npm publish.
+- Workers (`packages/worker` = `pew-ingest`, `packages/worker-read` = `pew`) use `cf@1.0.0` + `cloudflare.config.ts` + `vite.config.ts` (Build Output v1 at `.cloudflare/output/v1/workers/default/`): run `cf workers types`, `cf dev`, `cf build`, `cf deploy --prebuilt --dry-run` inside each worker dir; D1 migrations use UUID (`cf d1 migrations apply 5c00ebbf-a0ed-49d9-a64f-5712c272e96f --dir scripts/migrations`).
 - Build `@pew/core` (`bun run --cwd packages/core build`) before typecheck, unit, or E2E on a fresh tree; web env names live in `packages/web/.env.example`.
 - E2E lanes (`test:e2e` on `:17020`, `test:e2e:ui` on `:27020`) require an env-free clone (no `.env*`) and fail on port conflict; CLI E2E is `test:e2e:cli`.
 - Run `bun run prepare` in fresh worktrees so Husky hooks fire; `pre-push` rejects `.env*` files and runs L3/L4/G1/G2 on branch and tag pushes.
@@ -22,7 +23,7 @@ Docs: [README](README.md) · [Operations](docs/49-agent-operations.md) · [E2E I
 - **DateTime (UTC-in, local-out)**: store/compute strictly UTC in D1/Workers/CLI (`deriveSeasonStatus()`); convert locally in UI (`tzOffset`), compare epoch ms.
 - **Build & standalone**: `@pew/core` is zero-dep `import type` only; preserve standalone `public/`, `.next/static`, `scripts/fix-standalone-swc-helpers.ts`.
 - **Scoped versions**: root and `packages/web` share Web version; CLI, core, and Workers version independently.
-- **Prod deploy**: `main` push triggers `pipeline.yml` Docker CD to jp2 `/opt/pew` (never `railway up`); Worker/schema changes need `wrangler deploy` + check.
+- **Prod deploy**: `main` push triggers `pipeline.yml` Docker CD to jp2 `/opt/pew` (never `railway up`); Worker/schema changes need `cf build && cf deploy --prebuilt` + check.
 - **jp2 & Railway**: retain stopped Railway rollback assets; shared Caddy uses `SIGUSR1` hot reload only (never restart).
 
 ## Quality Exceptions

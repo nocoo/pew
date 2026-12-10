@@ -78,7 +78,7 @@ cp packages/web/.env.example packages/web/.env.local
 | `WORKER_READ_URL`、`WORKER_READ_SECRET`                 | 数据查询，运行时必需     |
 | `ADMIN_EMAILS`                                          | 管理员邮箱列表           |
 
-应用需要初始化过的 D1 数据库和已配置的两个 Worker；数据库迁移在 [scripts/migrations/](scripts/migrations/)，Worker 的绑定与测试环境在各自的 `wrangler.toml`。团队与组织 Logo 上传还需要 `CF_R2_ENDPOINT`、`CF_R2_ACCESS_KEY_ID`、`CF_R2_SECRET_ACCESS_KEY`、`CF_R2_BUCKET`；当前公开资源域名在 [r2.ts](packages/web/src/lib/r2.ts) 中配置。
+应用需要初始化过的 D1 数据库和已配置的两个 Worker；数据库迁移在 [scripts/migrations/](scripts/migrations/)，Worker 的绑定配置在各自的 `cloudflare.config.ts`。团队与组织 Logo 上传还需要 `CF_R2_ENDPOINT`、`CF_R2_ACCESS_KEY_ID`、`CF_R2_SECRET_ACCESS_KEY`、`CF_R2_BUCKET`；当前公开资源域名在 [r2.ts](packages/web/src/lib/r2.ts) 中配置。
 
 ```bash
 bun run typecheck

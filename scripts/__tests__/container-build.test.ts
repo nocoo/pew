@@ -52,7 +52,7 @@ describe("production container", () => {
         "**/node_modules",
         "**/.next*",
         "**/dist",
-        "**/.wrangler",
+        "**/.cloudflare",
       ]),
     );
     expect(rules.slice(rules.indexOf("**/.env*") + 1).some((rule) => rule.startsWith("!"))).toBe(

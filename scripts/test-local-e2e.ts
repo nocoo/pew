@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, rmSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { resolve } from "node:path";
 import type { LeaderboardSnapshot } from "../packages/core/src/leaderboard-types";
 import type { D1Database } from "../packages/worker/node_modules/@cloudflare/workers-types";
-import { localIsolatedEnv, verifyLocalMarker } from "./local-e2e-bindings";
+import { localIsolatedEnv, openLocalBindings, verifyLocalMarker } from "./local-e2e-bindings";
 import { seedAccountingHistory, HISTORY_ROWS } from "./accounting-history-fixture";
 
 async function verifyCorruptedCleanup(): Promise<void> {
@@ -20,13 +20,7 @@ async function verifyCorruptedCleanup(): Promise<void> {
   await assert.rejects(corrupted.dispose(), /cleanup failed/);
   assert.equal(existsSync(corrupted.state), true);
   await assert.rejects(fetch(`${corrupted.env.PEW_LOCAL_D1_URL}/api/live`));
-  const { getPlatformProxy } = await import("../packages/worker/node_modules/wrangler");
-  const repair = await getPlatformProxy<{ DB: D1Database }>({
-    configPath: join(corrupted.state, "wrangler.json"),
-    envFiles: [],
-    persist: { path: join(corrupted.state, "v3") },
-    remoteBindings: false,
-  });
+  const repair = await openLocalBindings(corrupted.state, corrupted.env.PEW_TEST_RUN_ID);
   try {
     await repair.env.DB.prepare("UPDATE _test_marker SET value=? WHERE key='run'")
       .bind(corrupted.env.PEW_TEST_RUN_ID)

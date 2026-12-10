@@ -1,8 +1,8 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import type { PlatformProxy } from "../packages/worker/node_modules/wrangler";
+import { Miniflare } from "miniflare";
 import type {
   D1Database,
   KVNamespace,
@@ -18,6 +18,45 @@ type LocalWorker = {
     ): Promise<Response>;
   };
 };
+
+const LOCAL_WORKER_NAME = "pew-local-test";
+
+export async function openLocalBindings(
+  state: string,
+  runId: string,
+): Promise<{ env: Bindings; dispose: () => Promise<void> }> {
+  const mf = new Miniflare({
+    resourcePersistencePath: join(state, "v3"),
+    workers: [
+      {
+        config: {
+          name: LOCAL_WORKER_NAME,
+          compatibilityDate: "2026-03-01",
+          manifest: {
+            mainModule: "index.mjs",
+            modules: {
+              "index.mjs": {
+                type: "esm",
+                contents: "export default { fetch() { return new Response(); } }",
+              },
+            },
+          },
+          env: {
+            DB: { type: "d1", id: runId },
+            CACHE: { type: "kv", id: runId.replaceAll("-", "") },
+          },
+        },
+      },
+    ],
+  });
+  try {
+    const env = await mf.getBindings<Bindings>(LOCAL_WORKER_NAME);
+    return { env, dispose: () => mf.dispose() };
+  } catch (error) {
+    await mf.dispose();
+    throw error;
+  }
+}
 
 export async function verifyLocalMarker(env: Record<string, string>): Promise<void> {
   const base = localD1BaseUrl(
@@ -67,7 +106,6 @@ export async function localIsolatedEnv(
   const state = mkdtempSync(join(tmpdir(), "pew-e2e-"));
   process.env.HOME = state;
   process.env.XDG_CONFIG_HOME = state;
-  process.env.WRANGLER_SEND_METRICS = "false";
   const runId = randomUUID();
   const token = randomBytes(24).toString("hex");
   const secret = randomBytes(24).toString("hex");
@@ -87,11 +125,9 @@ export async function localIsolatedEnv(
     WORKER_SECRET: secret,
     WORKER_READ_SECRET: readSecret,
     PEW_TEST_RUN_ID: runId,
-    WRANGLER_SEND_METRICS: "false",
-    WRANGLER_HIDE_BANNER: "true",
     CI: process.env.CI ?? "",
   };
-  let proxy: PlatformProxy<Bindings> | undefined;
+  let proxy: { env: Bindings; dispose: () => Promise<void> } | undefined;
   let server: ReturnType<typeof Bun.serve> | undefined;
   let marked = false;
   let disposal: Promise<void> | undefined;
@@ -143,40 +179,20 @@ export async function localIsolatedEnv(
         join(migrationDir, `${String(index).padStart(4, "0")}-${name}`),
       );
     }
-    const configPath = join(state, "wrangler.json");
-    writeFileSync(
-      configPath,
-      JSON.stringify({
-        name: "pew-local-test",
-        compatibility_date: "2026-03-01",
-        workers_dev: false,
-        routes: [],
-        d1_databases: [
-          {
-            binding: "DB",
-            database_name: "pew-local-test",
-            database_id: runId,
-            migrations_dir: migrationDir,
-          },
-        ],
-        kv_namespaces: [{ binding: "CACHE", id: runId.replaceAll("-", "") }],
-      }),
-    );
     const command = Bun.spawn(
       [
-        "node",
-        resolve("packages/worker/node_modules/wrangler/bin/wrangler.js"),
+        resolve("node_modules/.bin/cf"),
         "d1",
         "migrations",
         "apply",
-        "DB",
+        runId,
         "--local",
-        "--config",
-        configPath,
         "--persist-to",
         state,
+        "--dir",
+        migrationDir,
       ],
-      { env, stdin: "ignore", stdout: "pipe", stderr: "pipe" },
+      { env: { ...env, CI: "true" }, stdin: "ignore", stdout: "pipe", stderr: "pipe" },
     );
     const stopMigration = () => command.kill();
     signal?.addEventListener("abort", stopMigration, { once: true });
@@ -187,13 +203,7 @@ export async function localIsolatedEnv(
     ]).finally(() => signal?.removeEventListener("abort", stopMigration));
     signal?.throwIfAborted();
     if (code) throw new Error(`Local D1 migrations failed: ${stdout}\n${stderr}`);
-    const { getPlatformProxy } = await import("../packages/worker/node_modules/wrangler");
-    proxy = await getPlatformProxy<Bindings>({
-      configPath,
-      envFiles: [],
-      persist: { path: join(state, "v3") },
-      remoteBindings: false,
-    });
+    proxy = await openLocalBindings(state, runId);
     const bindings = proxy.env;
     await bindings.DB.prepare(
       "CREATE TABLE _test_marker(key TEXT PRIMARY KEY,value TEXT NOT NULL)",
