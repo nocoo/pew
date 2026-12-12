@@ -10,6 +10,7 @@
 import type { D1Database, KVNamespace } from "@cloudflare/workers-types";
 import { listAllCacheKeys, clearAllCache, invalidateKey } from "../cache";
 import { invalidateLeaderboard } from "../leaderboard-snapshot";
+import { clearApiKeyCache } from "./users";
 
 // ---------------------------------------------------------------------------
 // RPC Request Types
@@ -50,6 +51,13 @@ export async function handleCacheRpc(
     case "cache.clear": {
       if (!request.prefix || "lb:".startsWith(request.prefix) || request.prefix.startsWith("lb:")) {
         await invalidateLeaderboard(db);
+      }
+      if (
+        !request.prefix ||
+        "apikey:".startsWith(request.prefix) ||
+        request.prefix.startsWith("apikey:")
+      ) {
+        clearApiKeyCache();
       }
       const result = await clearAllCache(kv, request.prefix);
       return Response.json({ result });

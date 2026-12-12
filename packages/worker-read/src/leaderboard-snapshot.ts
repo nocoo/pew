@@ -106,6 +106,9 @@ async function buildSnapshot(
 ): Promise<LeaderboardSnapshot> {
   const conditions = ["(ur.event_id = '' OR ur.total_tokens > 0)"];
   const params: string[] = [];
+  if (!filters.fromDate && !filters.source) {
+    conditions.push("ur.user_id IN (SELECT id FROM users WHERE is_public = 1)");
+  }
   if (filters.fromDate) {
     conditions.push("ur.hour_start >= ?");
     params.push(filters.fromDate);

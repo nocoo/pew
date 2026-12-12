@@ -21,19 +21,23 @@ describe("accounting history beyond a D1 result row", () => {
         sqlite.exec(readFileSync(`scripts/migrations/${migration}.sql`, "utf8"));
       }
       sqlite.exec("INSERT INTO users(id,email) VALUES ('history','history@test.invalid')");
-      const queries: string[] = [];
+      const queries: Array<{ sql: string; bytes: number }> = [];
       const prepare = (sql: string, params: SQLInputValue[] = []) => ({
         sql,
         bind: (...values: SQLInputValue[]) => prepare(sql, values),
         run: async () => sqlite.prepare(sql).run(...params),
         all: async () => {
-          queries.push(sql);
           const results = sqlite.prepare(sql).all(...params);
+          let bytes = 0;
           for (const row of results)
             for (const value of Object.values(row)) {
-              if (typeof value === "string" && Buffer.byteLength(value) > 2 * 1024 * 1024)
-                throw new Error("SQLITE_TOOBIG");
+              if (typeof value === "string") {
+                const len = Buffer.byteLength(value);
+                bytes += len;
+                if (len > 2 * 1024 * 1024) throw new Error("SQLITE_TOOBIG");
+              }
             }
+          queries.push({ sql, bytes });
           return { results, success: true };
         },
       });
@@ -96,6 +100,7 @@ describe("accounting history beyond a D1 result row", () => {
       ).toBe(HISTORY_ROWS * 940);
       expect(usageRows.some((r: { source?: string }) => r.source === "pi")).toBe(true);
 
+      const queriesBeforeBundle = queries.length;
       const bundleResponse = await handleUsageRpc(
         {
           method: "usage.getDeviceUsageBundle",
@@ -130,7 +135,14 @@ describe("accounting history beyond a D1 result row", () => {
       expect(estimateUsageCost(costRow, pricing).totalCost).toBeCloseTo(HISTORY_ROWS * 0.004025);
       expect(costRow.accounting).toHaveLength(1);
       expect(costRow.accounting?.[0]?.groups).toHaveLength(1);
-      expect(queries.every((sql) => !sql.includes("json_group_array"))).toBe(true);
+      expect(queries.every((q) => !q.sql.includes("json_group_array"))).toBe(true);
+      // Every individual D1 page stays strictly bounded well below D1's 50 MiB limit.
+      expect(queries.every((q) => q.bytes < 10 * 1024 * 1024)).toBe(true);
+      // Single paginated scan for getDeviceUsageBundle (not 3x full scans).
+      const bundleQueries = queries.slice(queriesBeforeBundle);
+      expect(bundleQueries.filter((q) => q.sql.includes("FROM usage_records"))).toHaveLength(1);
+      // HISTORY_ROWS (4000) / PAGE_SIZE (2000) = 2 full pages + 1 terminating empty page.
+      expect(bundleQueries.filter((q) => q.sql.includes("FROM usage_evidence"))).toHaveLength(3);
     } finally {
       sqlite.close();
     }

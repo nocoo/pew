@@ -334,4 +334,40 @@ describe("versioned leaderboard snapshots against SQLite", () => {
     await expect(getLeaderboardSnapshot({}, db, kv)).rejects.toThrow("Leaderboard query failed");
     expect(kv.put).not.toHaveBeenCalled();
   });
+
+  it("uses covering session index and pushes public-user filter into all-time usage totals after migration 031", async () => {
+    for (const name of [
+      "009-device-aliases",
+      "030-device-revocations",
+      "031-d1-pressure-optimization",
+    ]) {
+      sqlite.exec(readFileSync(`scripts/migrations/${name}.sql`, "utf8"));
+    }
+
+    const result = await getLeaderboardSnapshot({}, db, kv);
+    expect(result.rows.map((r) => r.user_id)).toEqual(["a", "b"]);
+
+    const usageQuery = queries.find(({ sql }) => sql.includes("WITH totals AS"));
+    expect(usageQuery).toBeDefined();
+    const usagePlan = sqlite
+      .prepare(`EXPLAIN QUERY PLAN ${usageQuery!.sql}`)
+      .all(...usageQuery!.params)
+      .map((row) => row.detail)
+      .join("\n");
+    expect(usagePlan).toContain("SEARCH usage_records USING INDEX idx_usage_user_time (user_id=?)");
+    expect(usagePlan).toContain(
+      "SEARCH usage_evidence USING INDEX idx_evidence_user_time (user_id=?)",
+    );
+
+    const sessionQuery = queries.find(({ sql }) => sql.includes("FROM session_records sr"));
+    expect(sessionQuery).toBeDefined();
+    const sessionPlan = sqlite
+      .prepare(`EXPLAIN QUERY PLAN ${sessionQuery!.sql}`)
+      .all(...sessionQuery!.params)
+      .map((row) => row.detail)
+      .join("\n");
+    expect(sessionPlan).toContain(
+      "SEARCH sr USING COVERING INDEX idx_session_user_time_duration (user_id=?)",
+    );
+  });
 });

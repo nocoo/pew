@@ -175,7 +175,7 @@ async function handleRpc(body: unknown, env: Env): Promise<Response> {
 
     switch (domain) {
       case "users":
-        return handleUsersRpc(body as UsersRpcRequest, env.DB);
+        return handleUsersRpc(body as UsersRpcRequest, env.DB, env.CACHE);
       case "teams":
         return handleTeamsRpc(body as TeamsRpcRequest, env.DB);
       case "seasons":

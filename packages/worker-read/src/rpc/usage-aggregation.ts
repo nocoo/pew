@@ -176,7 +176,9 @@ function compactAccountingGroups(groups: AccountingGroup[]): AccountingGroup[] {
   return [...byKey.values()];
 }
 
-function compactAccountingAnnotations(annotations: AccountingAnnotation[]): AccountingAnnotation[] {
+export function compactAccountingAnnotations(
+  annotations: AccountingAnnotation[],
+): AccountingAnnotation[] {
   const byStatus = new Map<AccountingAnnotation["status"], AccountingAnnotation>();
   for (const annotation of annotations) {
     const previous = byStatus.get(annotation.status);
@@ -196,7 +198,7 @@ function compactAccountingAnnotations(annotations: AccountingAnnotation[]): Acco
   return [...byStatus.values()];
 }
 
-function projectDisplayCounters(
+export function projectDisplayCounters(
   row: PartialRow,
   annotations: AccountingAnnotation[],
 ): LegacyTokenCounts | undefined {

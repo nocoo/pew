@@ -1,5 +1,6 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
+  clearApiKeyCache,
   handleUsersRpc,
   type GetUserByIdRequest,
   type GetUserBySlugRequest,
@@ -44,7 +45,12 @@ describe("Users RPC handlers", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    clearApiKeyCache();
     db = createMockDB();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   // -------------------------------------------------------------------------
@@ -227,6 +233,84 @@ describe("Users RPC handlers", () => {
       const response = await handleUsersRpc(request, db);
 
       expect(response.status).toBe(400);
+    });
+
+    it("caches positive API key lookups in-isolate and in KV with hashed keys, without caching misses", async () => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-12-13T00:00:00Z"));
+      const kvStore = new Map<string, string>();
+      const kv = {
+        get: vi.fn(async (k: string) => kvStore.get(k) ?? null),
+        put: vi.fn(async (k: string, v: string) => {
+          kvStore.set(k, v);
+        }),
+      } as unknown as KVNamespace;
+
+      const mockUser = { id: "usr_123", email: "test@example.com" };
+      const firstFn = vi.fn().mockResolvedValue(mockUser);
+      db.bind.mockReturnValue({ first: firstFn });
+
+      const req: GetUserByApiKeyRequest = {
+        method: "users.getByApiKey",
+        apiKey: "pk_secret_value",
+      };
+      const r1 = await handleUsersRpc(req, db, kv);
+      expect(await r1.json()).toEqual({ result: mockUser });
+      expect(firstFn).toHaveBeenCalledTimes(1);
+      expect(kv.put).toHaveBeenCalledTimes(1);
+      const writtenKey = vi.mocked(kv.put).mock.calls[0]?.[0] as string;
+      expect(writtenKey).toMatch(/^apikey:v1:[a-f0-9]{64}$/);
+      expect(writtenKey).not.toContain("pk_secret_value");
+
+      // Second call within isolate TTL skips both KV and D1
+      const r2 = await handleUsersRpc(req, db, kv);
+      expect(await r2.json()).toEqual({ result: mockUser });
+      expect(firstFn).toHaveBeenCalledTimes(1);
+      expect(kv.get).toHaveBeenCalledTimes(1);
+
+      // After isolate TTL expires, hits KV without hitting D1
+      vi.advanceTimersByTime(60_001);
+      const r3 = await handleUsersRpc(req, db, kv);
+      expect(await r3.json()).toEqual({ result: mockUser });
+      expect(firstFn).toHaveBeenCalledTimes(1);
+      expect(kv.get).toHaveBeenCalledTimes(2);
+
+      // Corrupt KV entry and KV errors gracefully fall through to D1
+      clearApiKeyCache();
+      kvStore.set(writtenKey, "{bad json");
+      const r4 = await handleUsersRpc(req, db, kv);
+      expect(await r4.json()).toEqual({ result: mockUser });
+      expect(firstFn).toHaveBeenCalledTimes(2);
+
+      clearApiKeyCache();
+      vi.mocked(kv.get).mockRejectedValueOnce(new Error("KV down"));
+      vi.mocked(kv.put).mockRejectedValueOnce(new Error("KV down"));
+      const r5 = await handleUsersRpc(req, db, kv);
+      expect(await r5.json()).toEqual({ result: mockUser });
+      expect(firstFn).toHaveBeenCalledTimes(3);
+
+      // Misses are never cached in isolate or KV
+      const missFn = vi.fn().mockResolvedValue(null);
+      db.bind.mockReturnValue({ first: missFn });
+      const missReq: GetUserByApiKeyRequest = { method: "users.getByApiKey", apiKey: "pk_missing" };
+      expect(await (await handleUsersRpc(missReq, db, kv)).json()).toEqual({ result: null });
+      expect(await (await handleUsersRpc(missReq, db, kv)).json()).toEqual({ result: null });
+      expect(missFn).toHaveBeenCalledTimes(2);
+    });
+
+    it("bounds the in-isolate API key cache size", async () => {
+      db.bind.mockReturnValue({
+        first: vi.fn().mockResolvedValue({ id: "u", email: "u@example.com" }),
+      });
+      for (let i = 0; i < 502; i++) {
+        const res = await handleUsersRpc({ method: "users.getByApiKey", apiKey: `pk_${i}` }, db);
+        expect(res.status).toBe(200);
+      }
+      // First key (pk_0) was evicted after >500 entries, so calling it again hits D1
+      const probe = vi.fn().mockResolvedValue({ id: "u", email: "u@example.com" });
+      db.bind.mockReturnValue({ first: probe });
+      await handleUsersRpc({ method: "users.getByApiKey", apiKey: "pk_0" }, db);
+      expect(probe).toHaveBeenCalledTimes(1);
     });
   });
 

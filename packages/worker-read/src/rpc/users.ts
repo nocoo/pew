@@ -5,7 +5,7 @@
  * replacing raw SQL queries with named endpoints.
  */
 
-import type { D1Database } from "@cloudflare/workers-types";
+import type { D1Database, KVNamespace } from "@cloudflare/workers-types";
 import type {
   CheckSharedSeasonRequest,
   CheckSharedTeamRequest,
@@ -32,11 +32,62 @@ import type {
 } from "./users-types";
 export type * from "./users-types";
 
+const API_KEY_ISOLATE_TTL_MS = 60_000;
+const API_KEY_KV_TTL_SECONDS = 300;
+const API_KEY_ISOLATE_MAX_ENTRIES = 500;
+
+interface ApiKeyCacheEntry {
+  value: UserApiKeyAuth;
+  expiresAt: number;
+}
+
+const apiKeyIsolateCache = new Map<string, ApiKeyCacheEntry>();
+
+export function clearApiKeyCache(): void {
+  apiKeyIsolateCache.clear();
+}
+
+async function apiKeyCacheKey(apiKey: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(apiKey));
+  const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+  return `apikey:v1:${hex}`;
+}
+
+function parseCachedApiKeyAuth(raw: string): UserApiKeyAuth | null {
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (
+      parsed &&
+      typeof parsed === "object" &&
+      typeof (parsed as UserApiKeyAuth).id === "string" &&
+      (parsed as UserApiKeyAuth).id.length > 0 &&
+      typeof (parsed as UserApiKeyAuth).email === "string"
+    ) {
+      return { id: (parsed as UserApiKeyAuth).id, email: (parsed as UserApiKeyAuth).email };
+    }
+  } catch {
+    // Ignore malformed cache entries and fall through to D1.
+  }
+  return null;
+}
+
+function setApiKeyIsolateCache(cacheKey: string, value: UserApiKeyAuth): void {
+  if (apiKeyIsolateCache.size >= API_KEY_ISOLATE_MAX_ENTRIES && !apiKeyIsolateCache.has(cacheKey)) {
+    const oldestKey = apiKeyIsolateCache.keys().next().value;
+    if (oldestKey !== undefined) apiKeyIsolateCache.delete(oldestKey);
+  }
+  apiKeyIsolateCache.set(cacheKey, { value, expiresAt: Date.now() + API_KEY_ISOLATE_TTL_MS });
+}
+
 // ---------------------------------------------------------------------------
 // Handler
 // ---------------------------------------------------------------------------
 
-export async function handleUsersRpc(request: UsersRpcRequest, db: D1Database): Promise<Response> {
+export async function handleUsersRpc(
+  request: UsersRpcRequest,
+  db: D1Database,
+  kv?: KVNamespace,
+): Promise<Response> {
   switch (request.method) {
     case "users.getById":
       return handleGetUserById(request, db);
@@ -45,7 +96,7 @@ export async function handleUsersRpc(request: UsersRpcRequest, db: D1Database): 
     case "users.getByEmail":
       return handleGetUserByEmail(request, db);
     case "users.getByApiKey":
-      return handleGetUserByApiKey(request, db);
+      return handleGetUserByApiKey(request, db, kv);
     case "users.getByOAuthAccount":
       return handleGetUserByOAuthAccount(request, db);
     case "users.checkSlugExists":
@@ -128,9 +179,34 @@ async function handleGetUserByEmail(req: GetUserByEmailRequest, db: D1Database):
 async function handleGetUserByApiKey(
   req: GetUserByApiKeyRequest,
   db: D1Database,
+  kv?: KVNamespace,
 ): Promise<Response> {
   if (!req.apiKey) {
     return Response.json({ error: "Missing apiKey" }, { status: 400 });
+  }
+
+  const cacheKey = await apiKeyCacheKey(req.apiKey);
+  const cached = apiKeyIsolateCache.get(cacheKey);
+  if (cached) {
+    if (cached.expiresAt > Date.now()) {
+      return Response.json({ result: cached.value });
+    }
+    apiKeyIsolateCache.delete(cacheKey);
+  }
+
+  if (kv) {
+    try {
+      const raw = await kv.get(cacheKey, "text");
+      if (raw) {
+        const parsed = parseCachedApiKeyAuth(raw);
+        if (parsed) {
+          setApiKeyIsolateCache(cacheKey, parsed);
+          return Response.json({ result: parsed });
+        }
+      }
+    } catch {
+      // Fall through to D1 when KV read fails.
+    }
   }
 
   const row = await db
@@ -138,7 +214,20 @@ async function handleGetUserByApiKey(
     .bind(req.apiKey)
     .first<UserApiKeyAuth>();
 
-  return Response.json({ result: row ?? null });
+  if (row) {
+    const auth: UserApiKeyAuth = { id: row.id, email: row.email };
+    setApiKeyIsolateCache(cacheKey, auth);
+    if (kv) {
+      try {
+        await kv.put(cacheKey, JSON.stringify(auth), { expirationTtl: API_KEY_KV_TTL_SECONDS });
+      } catch {
+        // Best-effort KV backfill; auth still succeeds.
+      }
+    }
+    return Response.json({ result: auth });
+  }
+
+  return Response.json({ result: null });
 }
 
 async function handleGetUserByOAuthAccount(

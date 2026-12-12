@@ -188,12 +188,28 @@ describe("D1 read queries against real SQLite", () => {
           expect(annotations).toEqual([]);
         }
       }
-      const { sql, params } = queries[0];
-      const plan = JSON.stringify(
-        sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(...(params as never[])),
+      const recordQuery = queries.find((q) => q.sql.includes("FROM usage_records"));
+      const evidenceQuery = queries.find((q) => q.sql.includes("FROM usage_evidence"));
+      expect(recordQuery).toBeDefined();
+      expect(evidenceQuery).toBeDefined();
+      const recordPlan = JSON.stringify(
+        sqlite
+          .prepare(`EXPLAIN QUERY PLAN ${recordQuery!.sql}`)
+          .all(...(recordQuery!.params as never[])),
       );
-      expect(plan).toContain("SEARCH usage_records USING INDEX idx_usage_user_time");
-      expect(plan).toContain("SEARCH usage_evidence USING INDEX idx_evidence_user_time");
+      const evidencePlan = JSON.stringify(
+        sqlite
+          .prepare(`EXPLAIN QUERY PLAN ${evidenceQuery!.sql}`)
+          .all(...(evidenceQuery!.params as never[])),
+      );
+      expect(recordPlan).toContain("SEARCH r USING INDEX idx_usage_user_time");
+      expect(recordPlan).not.toContain("TEMP B-TREE");
+      expect(evidencePlan).toContain("SEARCH e USING INDEX idx_evidence_user_time");
+      expect(evidencePlan).not.toContain("TEMP B-TREE");
+      if (options.method === "usage.getDeviceUsageBundle") {
+        expect(queries.filter((q) => q.sql.includes("FROM usage_records"))).toHaveLength(1);
+        expect(queries.filter((q) => q.sql.includes("FROM usage_evidence"))).toHaveLength(1);
+      }
     },
   );
 

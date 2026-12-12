@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   handleUsageRpc,
+  USAGE_SCAN_PAGE_SIZE,
   type GetUsageRequest,
   type GetDeviceUsageBundleRequest,
   type GetHourlyProfileRequest,
@@ -13,20 +14,87 @@ import type { D1Database } from "@cloudflare/workers-types";
 // ---------------------------------------------------------------------------
 
 function createMockDb() {
-  return {
-    prepare: vi.fn().mockReturnThis(),
-    bind: vi.fn().mockReturnThis(),
-    first: vi.fn(),
-    all: vi.fn(),
-    batch: vi.fn(),
-  } as unknown as D1Database & {
-    prepare: ReturnType<typeof vi.fn>;
-    bind: ReturnType<typeof vi.fn>;
-    first: ReturnType<typeof vi.fn>;
+  const calls: Array<{ sql: string; params: unknown[] }> = [];
+  const allImpl = vi.fn().mockResolvedValue({ results: [] });
+  const batchImpl = vi.fn().mockResolvedValue([]);
+
+  const db = {
+    calls,
+    all: allImpl,
+    batch: batchImpl,
+    prepare: vi.fn((sql: string) => ({
+      bind: vi.fn((...params: unknown[]) => {
+        calls.push({ sql, params });
+        return {
+          all: () => allImpl(sql, params),
+        };
+      }),
+    })),
+  };
+
+  return db as unknown as D1Database & {
+    calls: Array<{ sql: string; params: unknown[] }>;
     all: ReturnType<typeof vi.fn>;
     batch: ReturnType<typeof vi.fn>;
+    prepare: ReturnType<typeof vi.fn>;
   };
 }
+
+function rawRow(overrides: Record<string, unknown> = {}) {
+  return {
+    cursor_id: 1,
+    device_id: "d1",
+    source: "claude-code",
+    model: "claude-sonnet-4",
+    hour_start: "2026-04-01T10:00:00.000Z",
+    input_tokens: 1000,
+    cached_input_tokens: 100,
+    output_tokens: 500,
+    reasoning_output_tokens: 0,
+    total_tokens: 1600,
+    evidence_tokens: 0,
+    approximate_tokens: 0,
+    acc_status: null,
+    acc_groups: null,
+    acc_input: null,
+    acc_cached: null,
+    acc_output: null,
+    acc_reasoning: null,
+    acc_total: null,
+    ...overrides,
+  };
+}
+
+const SAMPLE_GROUP = {
+  origin: "codex-session",
+  model: "claude-sonnet-4",
+  provider: "anthropic",
+  route: "direct",
+  service_tier: null,
+  quality: "exact",
+  context_tokens_min: 1000,
+  context_tokens_max: 1000,
+  request_count: 1,
+  basis: {
+    input_tokens: 1000,
+    cached_input_tokens: 100,
+    output_tokens: 500,
+    reasoning_output_tokens: 0,
+    total_tokens: 1600,
+  },
+  counts: null,
+  diagnostics: [],
+  reported_costs: [
+    {
+      source: "provider",
+      status: "exact",
+      currency: "USD",
+      scale: 6,
+      kind: "total",
+      units: "4200",
+    },
+  ],
+};
 
 describe("usage RPC handlers", () => {
   let db: ReturnType<typeof createMockDb>;
@@ -40,20 +108,25 @@ describe("usage RPC handlers", () => {
   // -------------------------------------------------------------------------
 
   describe("usage.get", () => {
-    it("should return usage records", async () => {
-      const mockRecords = [
-        {
-          source: "claude-code",
-          model: "claude-sonnet-4",
-          hour_start: "2026-04-01T10:00:00.000Z",
-          input_tokens: 1000,
-          cached_input_tokens: 100,
-          output_tokens: 500,
-          reasoning_output_tokens: 0,
-          total_tokens: 1500,
-        },
-      ];
-      db.all.mockResolvedValue({ results: mockRecords });
+    it("should return aggregated usage records across usage_records and usage_evidence", async () => {
+      db.all.mockImplementation(async (sql: string) => {
+        if (sql.includes("FROM usage_records")) {
+          return { results: [rawRow()] };
+        }
+        return {
+          results: [
+            rawRow({
+              cursor_id: 2,
+              input_tokens: 200,
+              cached_input_tokens: 0,
+              output_tokens: 50,
+              total_tokens: 250,
+              evidence_tokens: 250,
+              approximate_tokens: 250,
+            }),
+          ],
+        };
+      });
 
       const request: GetUsageRequest = {
         method: "usage.get",
@@ -65,71 +138,220 @@ describe("usage RPC handlers", () => {
       const body = await response.json();
 
       expect(response.status).toBe(200);
-      expect(body).toEqual({ result: mockRecords });
+      expect(body).toEqual({
+        result: [
+          {
+            source: "claude-code",
+            model: "claude-sonnet-4",
+            hour_start: "2026-04-01T10:00:00.000Z",
+            input_tokens: 1200,
+            cached_input_tokens: 100,
+            output_tokens: 550,
+            reasoning_output_tokens: 0,
+            total_tokens: 1850,
+            evidence_tokens: 250,
+            approximate_tokens: 250,
+          },
+        ],
+      });
     });
 
-    it("should support day granularity", async () => {
-      db.all.mockResolvedValue({ results: [] });
+    it("supports day granularity with UTC and non-zero tzOffset (including space-separated timestamps)", async () => {
+      db.all.mockImplementation(async (sql: string) => {
+        if (sql.includes("FROM usage_records")) {
+          return {
+            results: [
+              rawRow({ hour_start: "2026-04-01T16:30:00.000Z", model: "m-b" }),
+              rawRow({ cursor_id: 2, hour_start: "2026-04-01 15:00:00", model: "m-a" }),
+            ],
+          };
+        }
+        return { results: [] };
+      });
 
-      const request: GetUsageRequest = {
-        method: "usage.get",
-        userId: "u1",
-        fromDate: "2026-04-01T00:00:00.000Z",
-        toDate: "2026-04-02T00:00:00.000Z",
-        granularity: "day",
-      };
-      const response = await handleUsageRpc(request, db);
+      const utcRes = await handleUsageRpc(
+        {
+          method: "usage.get",
+          userId: "u1",
+          fromDate: "2026-04-01T00:00:00.000Z",
+          toDate: "2026-04-02T00:00:00.000Z",
+          granularity: "day",
+        },
+        db,
+      );
+      expect(utcRes.status).toBe(200);
+      expect(
+        ((await utcRes.json()) as { result: Array<{ hour_start: string }> }).result.map(
+          (r) => r.hour_start,
+        ),
+      ).toEqual(["2026-04-01", "2026-04-01"]);
 
-      expect(response.status).toBe(200);
+      const tzRes = await handleUsageRpc(
+        {
+          method: "usage.get",
+          userId: "u1",
+          fromDate: "2026-04-01T00:00:00.000Z",
+          toDate: "2026-04-02T00:00:00.000Z",
+          granularity: "day",
+          tzOffset: -480, // UTC+8: 16:30Z -> 2026-04-02, 15:00Z -> 2026-04-01
+        },
+        db,
+      );
+      expect(tzRes.status).toBe(200);
+      expect(
+        (
+          (await tzRes.json()) as { result: Array<{ hour_start: string; model: string }> }
+        ).result.map((r) => `${r.hour_start}:${r.model}`),
+      ).toEqual(["2026-04-01:m-a", "2026-04-02:m-b"]);
     });
 
-    it("day granularity + non-zero tzOffset inlines offset literal into GROUP BY", async () => {
+    it("pushes source and deviceId filters directly into table WHERE clauses", async () => {
       db.all.mockResolvedValue({ results: [] });
-      const request: GetUsageRequest = {
-        method: "usage.get",
-        userId: "u1",
-        fromDate: "2026-04-01T00:00:00.000Z",
-        toDate: "2026-04-02T00:00:00.000Z",
-        granularity: "day",
-        tzOffset: -480,
-      };
-      await handleUsageRpc(request, db);
-      const sqlCall = db.prepare.mock.calls.at(-1)?.[0] as string;
-      expect(sqlCall).toContain("480 minutes");
-      const bindArgs = db.bind.mock.calls.at(-1) as unknown[];
-      expect(bindArgs[0]).toBe("480");
+      await handleUsageRpc(
+        {
+          method: "usage.get",
+          userId: "u1",
+          fromDate: "2026-04-01T00:00:00.000Z",
+          toDate: "2026-04-02T00:00:00.000Z",
+          source: "claude-code",
+          deviceId: "dev-1",
+        },
+        db,
+      );
+      expect(db.calls).toHaveLength(2);
+      for (const call of db.calls) {
+        expect(call.sql).toContain(".source = ?");
+        expect(call.sql).toContain(".device_id = ?");
+        expect(call.params).toContain("claude-code");
+        expect(call.params).toContain("dev-1");
+      }
     });
 
-    it("filters by source when provided", async () => {
-      db.all.mockResolvedValue({ results: [] });
-      const request: GetUsageRequest = {
-        method: "usage.get",
-        userId: "u1",
-        fromDate: "2026-04-01T00:00:00.000Z",
-        toDate: "2026-04-02T00:00:00.000Z",
-        source: "claude-code",
+    it("handles matched and pending accounting annotations, includeReportedCosts, and rejects corrupt annotations", async () => {
+      db.all.mockImplementation(async (sql: string) => {
+        if (sql.includes("FROM usage_records")) {
+          return {
+            results: [
+              rawRow({
+                cursor_id: 1,
+                acc_status: "matched",
+                acc_groups: JSON.stringify([SAMPLE_GROUP]),
+              }),
+              rawRow({
+                cursor_id: 2,
+                acc_status: "pending",
+                acc_input: 500,
+                acc_cached: 0,
+                acc_output: 100,
+                acc_reasoning: 0,
+                acc_total: 600,
+              }),
+            ],
+          };
+        }
+        return { results: [] };
+      });
+
+      const privateRes = await handleUsageRpc(
+        {
+          method: "usage.get",
+          userId: "u1",
+          fromDate: "2026-04-01T00:00:00.000Z",
+          toDate: "2026-04-02T00:00:00.000Z",
+          includeReportedCosts: true,
+        },
+        db,
+      );
+      const privateBody = (await privateRes.json()) as {
+        result: Array<{
+          accounting?: Array<{ status: string; groups: Array<{ reported_costs: unknown[] }> }>;
+        }>;
       };
-      await handleUsageRpc(request, db);
-      const sqlCall = db.prepare.mock.calls.at(-1)?.[0] as string;
-      expect(sqlCall).toContain("source = ?");
-      const bindArgs = db.bind.mock.calls.at(-1) as unknown[];
-      expect(bindArgs).toContain("claude-code");
+      expect(privateBody.result[0]?.accounting).toHaveLength(2);
+      expect(privateBody.result[0]?.accounting?.[0]?.groups[0]?.reported_costs).toHaveLength(1);
+
+      const publicRes = await handleUsageRpc(
+        {
+          method: "usage.get",
+          userId: "u1",
+          fromDate: "2026-04-01T00:00:00.000Z",
+          toDate: "2026-04-02T00:00:00.000Z",
+        },
+        db,
+      );
+      const publicBody = (await publicRes.json()) as {
+        result: Array<{ accounting?: Array<{ groups: Array<{ reported_costs: unknown[] }> }> }>;
+      };
+      expect(publicBody.result[0]?.accounting?.[0]?.groups[0]?.reported_costs).toEqual([]);
+
+      db.all.mockResolvedValue({
+        results: [rawRow({ acc_status: "matched", acc_groups: "{}" })],
+      });
+      await expect(
+        handleUsageRpc(
+          {
+            method: "usage.get",
+            userId: "u1",
+            fromDate: "2026-04-01T00:00:00.000Z",
+            toDate: "2026-04-02T00:00:00.000Z",
+          },
+          db,
+        ),
+      ).rejects.toThrow("Invalid accounting annotation");
     });
 
-    it("filters by deviceId when provided", async () => {
-      db.all.mockResolvedValue({ results: [] });
-      const request: GetUsageRequest = {
-        method: "usage.get",
-        userId: "u1",
-        fromDate: "2026-04-01T00:00:00.000Z",
-        toDate: "2026-04-02T00:00:00.000Z",
-        deviceId: "dev-1",
-      };
-      await handleUsageRpc(request, db);
-      const sqlCall = db.prepare.mock.calls.at(-1)?.[0] as string;
-      expect(sqlCall).toContain("device_id = ?");
-      const bindArgs = db.bind.mock.calls.at(-1) as unknown[];
-      expect(bindArgs).toContain("dev-1");
+    it("keyset-paginates when a table page reaches USAGE_SCAN_PAGE_SIZE", async () => {
+      let recordPage = 0;
+      db.all.mockImplementation(async (sql: string) => {
+        if (sql.includes("FROM usage_records")) {
+          recordPage++;
+          if (recordPage === 1) {
+            return {
+              results: Array.from({ length: USAGE_SCAN_PAGE_SIZE }, (_, i) =>
+                rawRow({
+                  cursor_id: i + 1,
+                  input_tokens: 1,
+                  cached_input_tokens: 0,
+                  output_tokens: 0,
+                  total_tokens: 1,
+                }),
+              ),
+            };
+          }
+          return {
+            results: [
+              rawRow({
+                cursor_id: USAGE_SCAN_PAGE_SIZE + 1,
+                input_tokens: 5,
+                cached_input_tokens: 0,
+                output_tokens: 0,
+                total_tokens: 5,
+              }),
+            ],
+          };
+        }
+        return { results: [] };
+      });
+
+      const res = await handleUsageRpc(
+        {
+          method: "usage.get",
+          userId: "u1",
+          fromDate: "2026-04-01T00:00:00.000Z",
+          toDate: "2026-04-02T00:00:00.000Z",
+        },
+        db,
+      );
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as { result: Array<{ total_tokens: number }> };
+      expect(body.result[0]?.total_tokens).toBe(USAGE_SCAN_PAGE_SIZE + 5);
+      // 2 pages for usage_records + 1 page for usage_evidence
+      expect(db.calls).toHaveLength(3);
+      expect(db.calls[2]?.sql).toContain("(r.hour_start, r.rowid) > (?, ?)");
+      expect(db.calls[2]?.params.slice(1, 3)).toEqual([
+        "2026-04-01T10:00:00.000Z",
+        USAGE_SCAN_PAGE_SIZE,
+      ]);
     });
 
     it("should return 400 when params missing", async () => {
@@ -150,107 +372,124 @@ describe("usage RPC handlers", () => {
   // -------------------------------------------------------------------------
 
   describe("usage.getDeviceUsageBundle", () => {
-    it("should return bundled device summary, costDetails, and timeline in one batch", async () => {
-      const mockSummary = [
-        {
-          device_id: "d2",
-          alias: null,
-          first_seen: "2026-04-01T10:00:00.000Z",
-          last_seen: "2026-04-01T12:00:00.000Z",
-          total_tokens: 2000,
-          input_tokens: 1200,
-          output_tokens: 800,
-          cached_input_tokens: 0,
-          reasoning_output_tokens: 0,
-          sources: "codex",
-          models: "gpt-4o",
-        },
-        {
-          device_id: "d1",
-          alias: "MacBook Pro",
-          first_seen: "2026-04-01T10:00:00.000Z",
-          last_seen: "2026-04-01T18:00:00.000Z",
-          total_tokens: 10000,
-          input_tokens: 6000,
-          output_tokens: 4000,
-          cached_input_tokens: 1000,
-          reasoning_output_tokens: 0,
-          sources: "claude-code,codex",
-          models: "claude-sonnet-4,gpt-4o",
-        },
-      ];
-      const mockDetails = [
-        {
-          device_id: "d1",
-          source: "claude-code",
-          model: "claude-sonnet-4",
-          input_tokens: 6000,
-          output_tokens: 4000,
-          cached_input_tokens: 1000,
-          reasoning_output_tokens: 50,
-        },
-      ];
-      const mockTimeline = [
-        {
-          date: "2026-04-02",
-          device_id: "d1",
-          total_tokens: 3000,
-          input_tokens: 2000,
-          output_tokens: 1000,
-          cached_input_tokens: 200,
-        },
-        {
-          date: "2026-04-01",
-          device_id: "d2",
-          total_tokens: 1000,
-          input_tokens: 600,
-          output_tokens: 400,
-          cached_input_tokens: 0,
-        },
-        {
-          date: "2026-04-01",
-          device_id: "d1",
-          total_tokens: 5000,
-          input_tokens: 3000,
-          output_tokens: 2000,
-          cached_input_tokens: 500,
-        },
-      ];
-      db.batch.mockResolvedValue([
-        { results: mockSummary },
-        { results: mockDetails },
-        { results: mockTimeline },
-      ]);
+    it("scans usage tables once to build summary, costDetails, and timeline", async () => {
+      db.all.mockImplementation(async (sql: string) => {
+        if (sql.includes("FROM device_aliases")) {
+          return { results: [{ device_id: "d1", alias: "MacBook Pro" }] };
+        }
+        if (sql.includes("FROM usage_records")) {
+          return {
+            results: [
+              rawRow({
+                cursor_id: 1,
+                device_id: "d2",
+                source: "codex",
+                model: "gpt-4o",
+                hour_start: "2026-04-01T12:00:00.000Z",
+                input_tokens: 1200,
+                cached_input_tokens: 0,
+                output_tokens: 800,
+                reasoning_output_tokens: 0,
+                total_tokens: 2000,
+              }),
+              rawRow({
+                cursor_id: 2,
+                device_id: "d1",
+                source: "claude-code",
+                model: "claude-sonnet-4",
+                hour_start: "2026-04-01T18:00:00.000Z",
+                input_tokens: 3000,
+                cached_input_tokens: 500,
+                output_tokens: 2000,
+                reasoning_output_tokens: 25,
+                total_tokens: 5525,
+                acc_status: "matched",
+                acc_groups: JSON.stringify([SAMPLE_GROUP]),
+              }),
+              rawRow({
+                cursor_id: 3,
+                device_id: "d1",
+                source: "claude-code",
+                model: "claude-sonnet-4",
+                hour_start: "2026-04-01T10:00:00.000Z",
+                input_tokens: 3000,
+                cached_input_tokens: 500,
+                output_tokens: 2000,
+                reasoning_output_tokens: 25,
+                total_tokens: 5525,
+                acc_status: "matched",
+                acc_groups: JSON.stringify([SAMPLE_GROUP]),
+              }),
+              rawRow({
+                cursor_id: 4,
+                device_id: "d1",
+                source: "codex",
+                model: "gpt-4o",
+                hour_start: "2026-04-02T01:00:00.000Z",
+                input_tokens: 2000,
+                cached_input_tokens: 200,
+                output_tokens: 1000,
+                reasoning_output_tokens: 0,
+                total_tokens: 3200,
+              }),
+            ],
+          };
+        }
+        return { results: [] };
+      });
 
-      const request: GetDeviceUsageBundleRequest = {
-        method: "usage.getDeviceUsageBundle",
-        userId: "u1",
-        fromDate: "2026-04-01T00:00:00.000Z",
-        toDate: "2026-04-03T00:00:00.000Z",
-      };
-      const response = await handleUsageRpc(request, db);
+      const response = await handleUsageRpc(
+        {
+          method: "usage.getDeviceUsageBundle",
+          userId: "u1",
+          fromDate: "2026-04-01T00:00:00.000Z",
+          toDate: "2026-04-03T00:00:00.000Z",
+        },
+        db,
+      );
       const body = (await response.json()) as {
         result: {
-          summary: Array<{ device_id: string }>;
-          costDetails: Array<{ reasoning_output_tokens: number }>;
-          timeline: Array<{ date: string; device_id: string }>;
+          summary: Array<{
+            device_id: string;
+            alias: string | null;
+            first_seen: string;
+            last_seen: string;
+            sources: string;
+            models: string;
+          }>;
+          costDetails: Array<{
+            device_id: string;
+            source: string;
+            reasoning_output_tokens: number;
+            accounting?: Array<{ groups: Array<{ reported_costs: unknown[] }> }>;
+          }>;
+          timeline: Array<{ date: string; device_id: string; total_tokens: number }>;
         };
       };
 
       expect(response.status).toBe(200);
-      expect(db.batch).toHaveBeenCalledTimes(1);
-      expect(db.batch.mock.calls[0]?.[0]).toHaveLength(3);
-      // Summary sorted by total_tokens desc, timeline sorted by date asc then device_id asc
+      // Exactly 1 aliases query + 1 usage_records scan + 1 usage_evidence scan (not 3x scans)
+      expect(db.calls).toHaveLength(3);
       expect(body.result.summary.map((r) => r.device_id)).toEqual(["d1", "d2"]);
-      expect(body.result.costDetails[0]?.reasoning_output_tokens).toBe(50);
+      expect(body.result.summary[0]).toMatchObject({
+        device_id: "d1",
+        alias: "MacBook Pro",
+        first_seen: "2026-04-01T10:00:00.000Z",
+        last_seen: "2026-04-02T01:00:00.000Z",
+        sources: "claude-code,codex",
+        models: "claude-sonnet-4,gpt-4o",
+      });
+      const d1ClaudeCost = body.result.costDetails.find(
+        (c) => c.device_id === "d1" && c.source === "claude-code",
+      );
+      expect(d1ClaudeCost?.reasoning_output_tokens).toBe(50);
+      // Private reported_costs stripped on device bundle
+      expect(d1ClaudeCost?.accounting?.[0]?.groups[0]?.reported_costs).toEqual([]);
       expect(body.result.timeline.map((r) => `${r.date}:${r.device_id}`)).toEqual([
         "2026-04-01:d1",
         "2026-04-01:d2",
         "2026-04-02:d1",
       ]);
-      // Cost detail SQL must SUM reasoning so pin-test fails if the column is dropped
-      const costSql = String(db.prepare.mock.calls[1]?.[0] ?? "");
-      expect(costSql).toContain("reasoning_output_tokens");
     });
 
     it("should return 400 when params missing", async () => {
@@ -265,29 +504,33 @@ describe("usage RPC handlers", () => {
       expect(response.status).toBe(400);
     });
 
-    it("applies a non-zero tzOffset to daily timeline aggregation (inlines offset into GROUP BY)", async () => {
-      db.batch.mockResolvedValue([{ results: [] }, { results: [] }, { results: [] }]);
-      const request: GetDeviceUsageBundleRequest = {
-        method: "usage.getDeviceUsageBundle",
-        userId: "u1",
-        fromDate: "2026-04-01T00:00:00.000Z",
-        toDate: "2026-04-02T00:00:00.000Z",
-        tzOffset: -480, // UTC-8
-      };
-      const response = await handleUsageRpc(request, db);
-      expect(response.status).toBe(200);
-      const timelineSql = db.prepare.mock.calls.at(-1)?.[0] as string;
-      expect(timelineSql).toContain("480 minutes");
-      const bindArgs = db.bind.mock.calls.at(-1) as unknown[];
-      expect(bindArgs[0]).toBe("480");
-      expect(bindArgs[1]).toBe("u1");
-    });
+    it("applies non-zero tzOffset, clamps invalid tzOffset, and supports half-hour granularity", async () => {
+      db.all.mockImplementation(async (sql: string) => {
+        if (sql.includes("FROM usage_records")) {
+          return {
+            results: [rawRow({ hour_start: "2026-04-01T18:00:00.000Z" })],
+          };
+        }
+        return { results: [] };
+      });
 
-    it("clamps invalid tzOffset (NaN) and out-of-range tzOffset (|tz| > 840) to 0", async () => {
+      const tzRes = await handleUsageRpc(
+        {
+          method: "usage.getDeviceUsageBundle",
+          userId: "u1",
+          fromDate: "2026-04-01T00:00:00.000Z",
+          toDate: "2026-04-02T00:00:00.000Z",
+          tzOffset: -480,
+        },
+        db,
+      );
+      expect(
+        ((await tzRes.json()) as { result: { timeline: Array<{ date: string }> } }).result
+          .timeline[0]?.date,
+      ).toBe("2026-04-02");
+
       for (const tzOffset of [Number.NaN, 9999]) {
-        db.prepare.mockClear();
-        db.batch.mockResolvedValue([{ results: [] }, { results: [] }, { results: [] }]);
-        const response = await handleUsageRpc(
+        const clamped = await handleUsageRpc(
           {
             method: "usage.getDeviceUsageBundle",
             userId: "u1",
@@ -297,26 +540,26 @@ describe("usage RPC handlers", () => {
           },
           db,
         );
-        expect(response.status).toBe(200);
-        const timelineSql = db.prepare.mock.calls.at(-1)?.[0] as string;
-        expect(timelineSql).not.toContain("minutes");
+        expect(
+          ((await clamped.json()) as { result: { timeline: Array<{ date: string }> } }).result
+            .timeline[0]?.date,
+        ).toBe("2026-04-01");
       }
-    });
 
-    it("supports half-hour granularity (no date() wrapping)", async () => {
-      db.batch.mockResolvedValue([{ results: [] }, { results: [] }, { results: [] }]);
-      const request: GetDeviceUsageBundleRequest = {
-        method: "usage.getDeviceUsageBundle",
-        userId: "u1",
-        fromDate: "2026-04-01T00:00:00.000Z",
-        toDate: "2026-04-02T00:00:00.000Z",
-        granularity: "half-hour",
-      };
-      const response = await handleUsageRpc(request, db);
-      expect(response.status).toBe(200);
-      const timelineSql = db.prepare.mock.calls.at(-1)?.[0] as string;
-      expect(timelineSql).toMatch(/ur\.hour_start\s+AS date/);
-      expect(timelineSql).not.toContain("date(ur.hour_start)");
+      const halfHour = await handleUsageRpc(
+        {
+          method: "usage.getDeviceUsageBundle",
+          userId: "u1",
+          fromDate: "2026-04-01T00:00:00.000Z",
+          toDate: "2026-04-02T00:00:00.000Z",
+          granularity: "half-hour",
+        },
+        db,
+      );
+      expect(
+        ((await halfHour.json()) as { result: { timeline: Array<{ date: string }> } }).result
+          .timeline[0]?.date,
+      ).toBe("2026-04-01T18:00:00.000Z");
     });
   });
 
@@ -354,12 +597,11 @@ describe("usage RPC handlers", () => {
       };
       const response = await handleUsageRpc(request, db);
       expect(response.status).toBe(200);
-      const sqlCall = db.prepare.mock.calls.at(-1)?.[0] as string;
-      expect(sqlCall).toContain("480 minutes");
-      expect(sqlCall).toContain("source = ?");
-      expect(sqlCall).toContain("device_id = ?");
-      const bindArgs = db.bind.mock.calls.at(-1) as unknown[];
-      expect(bindArgs).toEqual([
+      const lastCall = db.calls.at(-1);
+      expect(lastCall?.sql).toContain("480 minutes");
+      expect(lastCall?.sql).toContain("source = ?");
+      expect(lastCall?.sql).toContain("device_id = ?");
+      expect(lastCall?.params).toEqual([
         "u1",
         "2026-04-01T00:00:00.000Z",
         "2026-04-02T00:00:00.000Z",
@@ -382,8 +624,7 @@ describe("usage RPC handlers", () => {
           db,
         );
         expect(response.status).toBe(200);
-        const sqlCall = db.prepare.mock.calls.at(-1)?.[0] as string;
-        expect(sqlCall).not.toContain("minutes");
+        expect(db.calls.at(-1)?.sql).not.toContain("minutes");
       }
     });
 
@@ -406,32 +647,29 @@ describe("usage RPC handlers", () => {
   // -------------------------------------------------------------------------
 
   describe("usage.get includeAccounting: false", () => {
-    it("omits per-row accounting when includeAccounting is false", async () => {
-      db.all.mockResolvedValue({
-        results: [
-          {
-            source: "claude-code",
-            model: "claude-sonnet-4",
-            hour_start: "2026-04-01",
-            input_tokens: 100,
-            cached_input_tokens: 0,
-            output_tokens: 50,
-            reasoning_output_tokens: 0,
-            total_tokens: 150,
-            accounting_json: JSON.stringify({
-              status: "pending",
-              basis: {
+    it("omits per-row accounting and projects display counters when includeAccounting is false", async () => {
+      db.all.mockImplementation(async (sql: string) => {
+        if (sql.includes("FROM usage_records")) {
+          return {
+            results: [
+              rawRow({
+                hour_start: "2026-04-01T00:00:00.000Z",
                 input_tokens: 100,
                 cached_input_tokens: 0,
                 output_tokens: 50,
                 reasoning_output_tokens: 0,
                 total_tokens: 150,
-              },
-              groups: [],
-            }),
-            accounting_count: 1,
-          },
-        ],
+                acc_status: "pending",
+                acc_input: 100,
+                acc_cached: 0,
+                acc_output: 50,
+                acc_reasoning: 0,
+                acc_total: 150,
+              }),
+            ],
+          };
+        }
+        return { results: [] };
       });
       const response = await handleUsageRpc(
         {

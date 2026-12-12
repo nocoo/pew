@@ -1,19 +1,29 @@
 /**
  * Usage domain RPC handlers for worker-read.
  *
- * Handles all usage-related read queries with typed interfaces.
+ * Scans usage_records and usage_evidence directly with keyset pagination
+ * so individual D1 responses stay well below the 50 MB cap and device bundles
+ * never scan the same history three times.
  */
 
 import type { D1Database } from "@cloudflare/workers-types";
-import { ACCOUNTED_USAGE_SQL } from "./accounting";
-import { mergeUsageRows } from "./usage-aggregation";
+import {
+  sumCounts,
+  type AccountingAnnotation,
+  type AccountingGroup,
+  type LegacyTokenCounts,
+} from "@pew/core";
+import { compactAccountingAnnotations, projectDisplayCounters } from "./usage-aggregation";
+
+export const USAGE_SCAN_PAGE_SIZE = 2000;
 
 // ---------------------------------------------------------------------------
 // Response Types
 // ---------------------------------------------------------------------------
 
-interface UsageRow {
-  accounting_json?: string;
+interface RawUsageRow {
+  cursor_id: number;
+  device_id: string;
   source: string;
   model: string;
   hour_start: string;
@@ -22,12 +32,33 @@ interface UsageRow {
   output_tokens: number;
   reasoning_output_tokens: number;
   total_tokens: number;
-  evidence_tokens?: number;
-  approximate_tokens?: number;
+  evidence_tokens: number;
+  approximate_tokens: number;
+  acc_status: "matched" | "pending" | null;
+  acc_groups: string | null;
+  acc_input: number | null;
+  acc_cached: number | null;
+  acc_output: number | null;
+  acc_reasoning: number | null;
+  acc_total: number | null;
+}
+
+interface UsageRow {
+  source: string;
+  model: string;
+  hour_start: string;
+  input_tokens: number;
+  cached_input_tokens: number;
+  output_tokens: number;
+  reasoning_output_tokens: number;
+  total_tokens: number;
+  evidence_tokens: number;
+  approximate_tokens: number;
+  accounting?: AccountingAnnotation[];
+  display?: LegacyTokenCounts;
 }
 
 interface DeviceSummaryRow {
-  accounting_json?: string;
   device_id: string;
   alias: string | null;
   first_seen: string;
@@ -39,10 +70,10 @@ interface DeviceSummaryRow {
   reasoning_output_tokens: number;
   sources: string;
   models: string;
+  display?: LegacyTokenCounts;
 }
 
 interface CostDetailRow {
-  accounting_json?: string;
   device_id: string;
   source: string;
   model: string;
@@ -50,10 +81,10 @@ interface CostDetailRow {
   output_tokens: number;
   cached_input_tokens: number;
   reasoning_output_tokens: number;
+  accounting?: AccountingAnnotation[];
 }
 
 interface TimelineRow {
-  accounting_json?: string;
   date: string;
   device_id: string;
   total_tokens: number;
@@ -61,6 +92,8 @@ interface TimelineRow {
   output_tokens: number;
   cached_input_tokens: number;
   reasoning_output_tokens: number;
+  accounting?: AccountingAnnotation[];
+  display?: LegacyTokenCounts;
 }
 
 interface HourlyProfileRow {
@@ -85,6 +118,18 @@ interface SessionUsageSlotRow {
   total_tokens: number;
 }
 
+interface DeviceAliasRow {
+  device_id: string;
+  alias: string;
+}
+
+interface PageCursor {
+  hourStart: string;
+  rowId: number;
+}
+
+// ---------------------------------------------------------------------------
+// Request Types
 // ---------------------------------------------------------------------------
 
 export interface GetUsageRequest {
@@ -134,6 +179,226 @@ export type UsageRpcRequest =
   | GetSessionUsageProfileRequest;
 
 // ---------------------------------------------------------------------------
+// Paginated Accounted Scan
+// ---------------------------------------------------------------------------
+
+function normalizeTzOffset(rawTz: number | undefined): number {
+  const raw = rawTz ?? 0;
+  return Number.isFinite(raw) && Math.abs(raw) <= 840 ? raw : 0;
+}
+
+function toLocalDay(hourStart: string, tzOffset: number): string {
+  if (tzOffset === 0) return hourStart.slice(0, 10);
+  const iso = hourStart.includes("T") ? hourStart : hourStart.replace(" ", "T");
+  const normalized = /[Zz]|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : `${iso}Z`;
+  return new Date(Date.parse(normalized) - tzOffset * 60_000).toISOString().slice(0, 10);
+}
+
+function rowAccounting(
+  row: RawUsageRow,
+  includeReportedCosts: boolean,
+): AccountingAnnotation | undefined {
+  if (!row.acc_status) return undefined;
+  if (row.acc_status === "pending") {
+    return {
+      status: "pending",
+      basis: {
+        input_tokens: Number(row.acc_input),
+        cached_input_tokens: Number(row.acc_cached),
+        output_tokens: Number(row.acc_output),
+        reasoning_output_tokens: Number(row.acc_reasoning),
+        total_tokens: Number(row.acc_total),
+      },
+      groups: [],
+    };
+  }
+  if (row.acc_status === "matched" && typeof row.acc_groups === "string") {
+    const parsed: unknown = JSON.parse(row.acc_groups);
+    if (Array.isArray(parsed)) {
+      return {
+        status: "matched",
+        basis: {
+          input_tokens: row.input_tokens,
+          cached_input_tokens: row.cached_input_tokens,
+          output_tokens: row.output_tokens,
+          reasoning_output_tokens: row.reasoning_output_tokens,
+          total_tokens: row.total_tokens,
+        },
+        groups: (parsed as AccountingGroup[]).map((g) => ({
+          ...g,
+          reported_costs: includeReportedCosts ? g.reported_costs : [],
+        })),
+      };
+    }
+  }
+  throw new Error("Invalid accounting annotation");
+}
+
+function buildTablePageQuery(
+  kind: "records" | "evidence",
+  opts: {
+    userId: string;
+    fromDate: string;
+    toDate: string;
+    source?: string;
+    deviceId?: string;
+  },
+  cursor: PageCursor | null,
+): { sql: string; params: unknown[] } {
+  const isEvidence = kind === "evidence";
+  const alias = isEvidence ? "e" : "r";
+  const table = isEvidence ? "usage_evidence" : "usage_records";
+  const eventJoin = isEvidence ? "d.event_id = e.event_id" : "d.event_id = ''";
+  const snapshotMatch = isEvidence
+    ? "e.snapshot_seq IS d.evidence_snapshot_seq"
+    : "d.evidence_snapshot_seq IS NULL";
+  const matchedExpr = `${alias}.input_tokens = d.input_tokens AND ${alias}.cached_input_tokens = d.cached_input_tokens
+    AND ${alias}.output_tokens = d.output_tokens AND ${alias}.reasoning_output_tokens = d.reasoning_output_tokens
+    AND ${alias}.total_tokens = d.total_tokens AND ${snapshotMatch}`;
+
+  const conditions = [`${alias}.user_id = ?`];
+  const params: unknown[] = [opts.userId];
+  if (cursor) {
+    // Omitting hour_start >= fromDate lets SQLite seek directly to (user_id, hour_start, rowid).
+    conditions.push(`(${alias}.hour_start, ${alias}.rowid) > (?, ?)`, `${alias}.hour_start < ?`);
+    params.push(cursor.hourStart, cursor.rowId, opts.toDate);
+  } else {
+    conditions.push(`${alias}.hour_start >= ?`, `${alias}.hour_start < ?`);
+    params.push(opts.fromDate, opts.toDate);
+  }
+  if (isEvidence) {
+    conditions.push("e.total_tokens > 0");
+  }
+  if (opts.source) {
+    conditions.push(`${alias}.source = ?`);
+    params.push(opts.source);
+  }
+  if (opts.deviceId) {
+    conditions.push(`${alias}.device_id = ?`);
+    params.push(opts.deviceId);
+  }
+  params.push(USAGE_SCAN_PAGE_SIZE);
+
+  const evidenceExpr = isEvidence ? "e.total_tokens" : "0";
+  const approxExpr = isEvidence
+    ? "CASE WHEN e.time_precision = 'exact' THEN 0 ELSE e.total_tokens END"
+    : "0";
+
+  const sql = `
+    SELECT
+      ${alias}.rowid AS cursor_id,
+      ${alias}.device_id,
+      ${alias}.source,
+      ${alias}.model,
+      ${alias}.hour_start,
+      ${alias}.input_tokens,
+      ${alias}.cached_input_tokens,
+      ${alias}.output_tokens,
+      ${alias}.reasoning_output_tokens,
+      ${alias}.total_tokens,
+      ${evidenceExpr} AS evidence_tokens,
+      ${approxExpr} AS approximate_tokens,
+      CASE WHEN d.user_id IS NULL THEN NULL WHEN ${matchedExpr} THEN 'matched' ELSE 'pending' END AS acc_status,
+      CASE WHEN d.user_id IS NOT NULL AND ${matchedExpr} THEN d.groups_json ELSE NULL END AS acc_groups,
+      CASE WHEN d.user_id IS NOT NULL AND NOT (${matchedExpr}) THEN d.input_tokens ELSE NULL END AS acc_input,
+      CASE WHEN d.user_id IS NOT NULL AND NOT (${matchedExpr}) THEN d.cached_input_tokens ELSE NULL END AS acc_cached,
+      CASE WHEN d.user_id IS NOT NULL AND NOT (${matchedExpr}) THEN d.output_tokens ELSE NULL END AS acc_output,
+      CASE WHEN d.user_id IS NOT NULL AND NOT (${matchedExpr}) THEN d.reasoning_output_tokens ELSE NULL END AS acc_reasoning,
+      CASE WHEN d.user_id IS NOT NULL AND NOT (${matchedExpr}) THEN d.total_tokens ELSE NULL END AS acc_total
+    FROM ${table} ${alias}
+    LEFT JOIN usage_details d
+      ON d.user_id = ${alias}.user_id
+      AND d.device_id = ${alias}.device_id
+      AND d.source = ${alias}.source
+      AND d.model = ${alias}.model
+      AND d.hour_start = ${alias}.hour_start
+      AND ${eventJoin}
+    WHERE ${conditions.join(" AND ")}
+    ORDER BY ${alias}.hour_start ASC, ${alias}.rowid ASC
+    LIMIT ?
+  `;
+  return { sql, params };
+}
+
+async function fetchTablePage(
+  db: D1Database,
+  kind: "records" | "evidence",
+  opts: {
+    userId: string;
+    fromDate: string;
+    toDate: string;
+    source?: string;
+    deviceId?: string;
+  },
+  cursor: PageCursor | null,
+): Promise<RawUsageRow[]> {
+  const { sql, params } = buildTablePageQuery(kind, opts, cursor);
+  const { results } = await db
+    .prepare(sql)
+    .bind(...params)
+    .all<RawUsageRow>();
+  return results;
+}
+
+function nextCursor(rows: RawUsageRow[]): PageCursor | null {
+  if (rows.length < USAGE_SCAN_PAGE_SIZE) return null;
+  const last = rows[rows.length - 1];
+  return { hourStart: last.hour_start, rowId: last.cursor_id };
+}
+
+async function scanAccountedUsage(
+  db: D1Database,
+  opts: {
+    userId: string;
+    fromDate: string;
+    toDate: string;
+    source?: string;
+    deviceId?: string;
+  },
+  onPage: (rows: RawUsageRow[]) => void,
+  initialPages?: [RawUsageRow[], RawUsageRow[]],
+): Promise<void> {
+  let [recordsPage, evidencePage] =
+    initialPages ??
+    (await Promise.all([
+      fetchTablePage(db, "records", opts, null),
+      fetchTablePage(db, "evidence", opts, null),
+    ]));
+
+  for (;;) {
+    if (recordsPage.length > 0) onPage(recordsPage);
+    if (evidencePage.length > 0) onPage(evidencePage);
+
+    const recordsCursor = nextCursor(recordsPage);
+    const evidenceCursor = nextCursor(evidencePage);
+    if (!recordsCursor && !evidenceCursor) break;
+
+    [recordsPage, evidencePage] = await Promise.all([
+      recordsCursor ? fetchTablePage(db, "records", opts, recordsCursor) : Promise.resolve([]),
+      evidenceCursor ? fetchTablePage(db, "evidence", opts, evidenceCursor) : Promise.resolve([]),
+    ]);
+  }
+}
+
+function compactBucketMap<T extends { accounting?: AccountingAnnotation[] }>(
+  map: Map<string, T>,
+): void {
+  for (const entry of map.values()) {
+    if (entry.accounting && entry.accounting.length > 1) {
+      entry.accounting = compactAccountingAnnotations(entry.accounting);
+    }
+  }
+}
+
+function toDisplayOnly<T extends Record<string, unknown> & { accounting?: AccountingAnnotation[] }>(
+  entry: T,
+): Omit<T, "accounting"> & { display?: LegacyTokenCounts } {
+  const { accounting, ...rest } = entry;
+  const display = accounting ? projectDisplayCounters(rest, accounting) : undefined;
+  return display ? { ...rest, display } : rest;
+}
+
+// ---------------------------------------------------------------------------
 // Handlers
 // ---------------------------------------------------------------------------
 
@@ -143,70 +408,79 @@ async function handleGetUsage(req: GetUsageRequest, db: D1Database): Promise<Res
   }
 
   const granularity = req.granularity ?? "half-hour";
-  const rawTz = req.tzOffset ?? 0;
-  const tzOffset = Number.isFinite(rawTz) && Math.abs(rawTz) <= 840 ? rawTz : 0;
+  const tzOffset = normalizeTzOffset(req.tzOffset);
+  const includeReportedCosts = req.includeReportedCosts === true;
+  const displayOnly = req.includeAccounting === false;
+  const buckets = new Map<string, UsageRow>();
 
-  let timeColumn: string;
-  let groupBy: string;
-  const prependParams: unknown[] = [];
-
-  if (granularity === "day") {
-    if (tzOffset !== 0) {
-      const offsetStr = String(-tzOffset);
-      // Note: GROUP BY doesn't support parameterized ?, so we inline the offset
-      // The offset is validated (integer, abs <= 840) so this is safe
-      timeColumn = "date(datetime(hour_start, ? || ' minutes')) AS hour_start";
-      groupBy = `date(datetime(hour_start, '${offsetStr} minutes')), source, model`;
-      prependParams.push(offsetStr);
-    } else {
-      timeColumn = "date(hour_start) AS hour_start";
-      groupBy = "date(hour_start), source, model";
-    }
-  } else {
-    timeColumn = "hour_start";
-    groupBy = "hour_start, source, model";
-  }
-
-  const conditions: string[] = [];
-  const params: unknown[] = [req.userId, req.fromDate, req.toDate];
-
-  if (req.source) {
-    conditions.push("source = ?");
-    params.push(req.source);
-  }
-
-  if (req.deviceId) {
-    conditions.push("device_id = ?");
-    params.push(req.deviceId);
-  }
-
-  const sql = `
-    SELECT
-      source,
-      model,
-      ${timeColumn},
-      SUM(input_tokens) AS input_tokens,
-      SUM(cached_input_tokens) AS cached_input_tokens,
-      SUM(output_tokens) AS output_tokens,
-      SUM(reasoning_output_tokens) AS reasoning_output_tokens,
-      SUM(total_tokens) AS total_tokens,
-      SUM(evidence_tokens) AS evidence_tokens,
-      SUM(approximate_tokens) AS approximate_tokens,
-      accounting_json, COUNT(*) AS accounting_count
-    FROM (${ACCOUNTED_USAGE_SQL})
-    ${conditions.length ? `WHERE ${conditions.join(" AND ")}` : ""}
-    GROUP BY ${groupBy}, accounting_json
-  `;
-
-  const stmt = db.prepare(sql);
-  const results = await stmt.bind(...prependParams, ...params).all<UsageRow>();
-
-  const rows = mergeUsageRows(
-    results.results,
-    ["hour_start", "source", "model"],
-    req.includeReportedCosts === true,
-    req.includeAccounting === false ? "display-only" : "compact",
+  await scanAccountedUsage(
+    db,
+    {
+      userId: req.userId,
+      fromDate: req.fromDate,
+      toDate: req.toDate,
+      source: req.source,
+      deviceId: req.deviceId,
+    },
+    (page) => {
+      for (const row of page) {
+        const bucketTime =
+          granularity === "day" ? toLocalDay(row.hour_start, tzOffset) : row.hour_start;
+        const key = `${bucketTime}\0${row.source}\0${row.model}`;
+        const annotation = rowAccounting(row, includeReportedCosts);
+        const existing = buckets.get(key);
+        if (!existing) {
+          buckets.set(key, {
+            source: row.source,
+            model: row.model,
+            hour_start: bucketTime,
+            input_tokens: row.input_tokens,
+            cached_input_tokens: row.cached_input_tokens,
+            output_tokens: row.output_tokens,
+            reasoning_output_tokens: row.reasoning_output_tokens,
+            total_tokens: row.total_tokens,
+            evidence_tokens: row.evidence_tokens ?? 0,
+            approximate_tokens: row.approximate_tokens ?? 0,
+            ...(annotation ? { accounting: [annotation] } : {}),
+          });
+        } else {
+          existing.input_tokens = sumCounts(existing.input_tokens, row.input_tokens);
+          existing.cached_input_tokens = sumCounts(
+            existing.cached_input_tokens,
+            row.cached_input_tokens,
+          );
+          existing.output_tokens = sumCounts(existing.output_tokens, row.output_tokens);
+          existing.reasoning_output_tokens = sumCounts(
+            existing.reasoning_output_tokens,
+            row.reasoning_output_tokens,
+          );
+          existing.total_tokens = sumCounts(existing.total_tokens, row.total_tokens);
+          existing.evidence_tokens = sumCounts(existing.evidence_tokens, row.evidence_tokens ?? 0);
+          existing.approximate_tokens = sumCounts(
+            existing.approximate_tokens,
+            row.approximate_tokens ?? 0,
+          );
+          if (annotation) {
+            existing.accounting ??= [];
+            existing.accounting.push(annotation);
+          }
+        }
+      }
+      compactBucketMap(buckets);
+    },
   );
+
+  const rows: UsageRow[] = [...buckets.values()].map((row) => {
+    if (displayOnly) {
+      return toDisplayOnly(
+        row as unknown as Record<string, unknown> & { accounting?: AccountingAnnotation[] },
+      ) as unknown as UsageRow;
+    }
+    if (row.accounting) {
+      row.accounting = compactAccountingAnnotations(row.accounting);
+    }
+    return row;
+  });
   rows.sort(
     (a, b) =>
       a.hour_start.localeCompare(b.hour_start) ||
@@ -214,6 +488,23 @@ async function handleGetUsage(req: GetUsageRequest, db: D1Database): Promise<Res
       a.model.localeCompare(b.model),
   );
   return Response.json({ result: rows });
+}
+
+interface DeviceSummaryAccumulator {
+  device_id: string;
+  alias: string | null;
+  first_seen: string;
+  first_seen_ms: number;
+  last_seen: string;
+  last_seen_ms: number;
+  total_tokens: number;
+  input_tokens: number;
+  output_tokens: number;
+  cached_input_tokens: number;
+  reasoning_output_tokens: number;
+  sources: Set<string>;
+  models: Set<string>;
+  accounting?: AccountingAnnotation[];
 }
 
 async function handleGetDeviceUsageBundle(
@@ -225,101 +516,178 @@ async function handleGetDeviceUsageBundle(
   }
 
   const granularity = req.granularity ?? "day";
-  const rawTz = req.tzOffset ?? 0;
-  const tzOffset = Number.isFinite(rawTz) && Math.abs(rawTz) <= 840 ? rawTz : 0;
+  const tzOffset = normalizeTzOffset(req.tzOffset);
+  const scanOpts = { userId: req.userId, fromDate: req.fromDate, toDate: req.toDate };
 
-  let dateExpr: string;
-  let groupBy: string;
-  const tzParams: unknown[] = [];
+  const [aliasesRes, recordsPage1, evidencePage1] = await Promise.all([
+    db
+      .prepare("SELECT device_id, alias FROM device_aliases WHERE user_id = ?")
+      .bind(req.userId)
+      .all<DeviceAliasRow>(),
+    fetchTablePage(db, "records", scanOpts, null),
+    fetchTablePage(db, "evidence", scanOpts, null),
+  ]);
 
-  if (granularity === "day") {
-    if (tzOffset !== 0) {
-      const offsetStr = String(-tzOffset);
-      // GROUP BY cannot take a parameterized ?, so inline the bounded integer offset.
-      dateExpr = "date(datetime(ur.hour_start, ? || ' minutes'))";
-      groupBy = `date(datetime(ur.hour_start, '${offsetStr} minutes')), ur.device_id`;
-      tzParams.push(offsetStr);
-    } else {
-      dateExpr = "date(ur.hour_start)";
-      groupBy = "date(ur.hour_start), ur.device_id";
-    }
-  } else {
-    dateExpr = "ur.hour_start";
-    groupBy = "ur.hour_start, ur.device_id";
-  }
+  const aliasMap = new Map(aliasesRes.results.map((a) => [a.device_id, a.alias]));
+  const summaryMap = new Map<string, DeviceSummaryAccumulator>();
+  const costMap = new Map<string, CostDetailRow>();
+  const timelineMap = new Map<string, TimelineRow>();
 
-  const summaryStmt = db
-    .prepare(
-      `SELECT
-        ur.device_id,
-        da.alias,
-        MIN(ur.hour_start) AS first_seen,
-        MAX(ur.hour_start) AS last_seen,
-        SUM(ur.total_tokens) AS total_tokens,
-        SUM(ur.input_tokens) AS input_tokens,
-        SUM(ur.output_tokens) AS output_tokens,
-        SUM(ur.cached_input_tokens) AS cached_input_tokens,
-        SUM(ur.reasoning_output_tokens) AS reasoning_output_tokens,
-        ur.accounting_json, COUNT(*) AS accounting_count,
-        GROUP_CONCAT(DISTINCT ur.source) AS sources,
-        GROUP_CONCAT(DISTINCT ur.model) AS models
-      FROM (${ACCOUNTED_USAGE_SQL}) ur
-      LEFT JOIN device_aliases da
-        ON da.user_id = ur.user_id AND da.device_id = ur.device_id
-      GROUP BY ur.device_id, ur.accounting_json`,
-    )
-    .bind(req.userId, req.fromDate, req.toDate);
+  await scanAccountedUsage(
+    db,
+    scanOpts,
+    (page) => {
+      for (const row of page) {
+        const annotation = rowAccounting(row, false);
+        const rowMs = Date.parse(row.hour_start);
 
-  const costDetailsStmt = db
-    .prepare(
-      `SELECT
-        ur.device_id,
-        ur.source,
-        ur.model,
-        SUM(ur.input_tokens) AS input_tokens,
-        SUM(ur.output_tokens) AS output_tokens,
-        SUM(ur.cached_input_tokens) AS cached_input_tokens,
-        SUM(ur.reasoning_output_tokens) AS reasoning_output_tokens,
-        ur.accounting_json, COUNT(*) AS accounting_count
-      FROM (${ACCOUNTED_USAGE_SQL}) ur
-      GROUP BY ur.device_id, ur.source, ur.model, ur.accounting_json`,
-    )
-    .bind(req.userId, req.fromDate, req.toDate);
+        const summary = summaryMap.get(row.device_id);
+        if (!summary) {
+          summaryMap.set(row.device_id, {
+            device_id: row.device_id,
+            alias: aliasMap.get(row.device_id) ?? null,
+            first_seen: row.hour_start,
+            first_seen_ms: rowMs,
+            last_seen: row.hour_start,
+            last_seen_ms: rowMs,
+            total_tokens: row.total_tokens,
+            input_tokens: row.input_tokens,
+            output_tokens: row.output_tokens,
+            cached_input_tokens: row.cached_input_tokens,
+            reasoning_output_tokens: row.reasoning_output_tokens,
+            sources: new Set([row.source]),
+            models: new Set([row.model]),
+            ...(annotation ? { accounting: [annotation] } : {}),
+          });
+        } else {
+          if (rowMs < summary.first_seen_ms) {
+            summary.first_seen = row.hour_start;
+            summary.first_seen_ms = rowMs;
+          }
+          if (rowMs > summary.last_seen_ms) {
+            summary.last_seen = row.hour_start;
+            summary.last_seen_ms = rowMs;
+          }
+          summary.total_tokens = sumCounts(summary.total_tokens, row.total_tokens);
+          summary.input_tokens = sumCounts(summary.input_tokens, row.input_tokens);
+          summary.output_tokens = sumCounts(summary.output_tokens, row.output_tokens);
+          summary.cached_input_tokens = sumCounts(
+            summary.cached_input_tokens,
+            row.cached_input_tokens,
+          );
+          summary.reasoning_output_tokens = sumCounts(
+            summary.reasoning_output_tokens,
+            row.reasoning_output_tokens,
+          );
+          summary.sources.add(row.source);
+          summary.models.add(row.model);
+          if (annotation) {
+            summary.accounting ??= [];
+            summary.accounting.push(annotation);
+          }
+        }
 
-  const timelineStmt = db
-    .prepare(
-      `SELECT
-        ${dateExpr} AS date,
-        ur.device_id,
-        SUM(ur.total_tokens) AS total_tokens,
-        SUM(ur.input_tokens) AS input_tokens,
-        SUM(ur.output_tokens) AS output_tokens,
-        SUM(ur.cached_input_tokens) AS cached_input_tokens,
-        SUM(ur.reasoning_output_tokens) AS reasoning_output_tokens,
-        ur.accounting_json, COUNT(*) AS accounting_count
-      FROM (${ACCOUNTED_USAGE_SQL}) ur
-      GROUP BY ${groupBy}, ur.accounting_json`,
-    )
-    .bind(...tzParams, req.userId, req.fromDate, req.toDate);
+        const costKey = `${row.device_id}\0${row.source}\0${row.model}`;
+        const cost = costMap.get(costKey);
+        if (!cost) {
+          costMap.set(costKey, {
+            device_id: row.device_id,
+            source: row.source,
+            model: row.model,
+            input_tokens: row.input_tokens,
+            output_tokens: row.output_tokens,
+            cached_input_tokens: row.cached_input_tokens,
+            reasoning_output_tokens: row.reasoning_output_tokens,
+            ...(annotation ? { accounting: [annotation] } : {}),
+          });
+        } else {
+          cost.input_tokens = sumCounts(cost.input_tokens, row.input_tokens);
+          cost.output_tokens = sumCounts(cost.output_tokens, row.output_tokens);
+          cost.cached_input_tokens = sumCounts(cost.cached_input_tokens, row.cached_input_tokens);
+          cost.reasoning_output_tokens = sumCounts(
+            cost.reasoning_output_tokens,
+            row.reasoning_output_tokens,
+          );
+          if (annotation) {
+            cost.accounting ??= [];
+            cost.accounting.push(annotation);
+          }
+        }
 
-  const [summaryRes, costDetailsRes, timelineRes] = (await db.batch([
-    summaryStmt,
-    costDetailsStmt,
-    timelineStmt,
-  ])) as [D1Result<DeviceSummaryRow>, D1Result<CostDetailRow>, D1Result<TimelineRow>];
-
-  const summary = mergeUsageRows(summaryRes.results, ["device_id"], false, "display-only").sort(
-    (a, b) => b.total_tokens - a.total_tokens,
+        const date = granularity === "day" ? toLocalDay(row.hour_start, tzOffset) : row.hour_start;
+        const timelineKey = `${date}\0${row.device_id}`;
+        const tl = timelineMap.get(timelineKey);
+        if (!tl) {
+          timelineMap.set(timelineKey, {
+            date,
+            device_id: row.device_id,
+            total_tokens: row.total_tokens,
+            input_tokens: row.input_tokens,
+            output_tokens: row.output_tokens,
+            cached_input_tokens: row.cached_input_tokens,
+            reasoning_output_tokens: row.reasoning_output_tokens,
+            ...(annotation ? { accounting: [annotation] } : {}),
+          });
+        } else {
+          tl.total_tokens = sumCounts(tl.total_tokens, row.total_tokens);
+          tl.input_tokens = sumCounts(tl.input_tokens, row.input_tokens);
+          tl.output_tokens = sumCounts(tl.output_tokens, row.output_tokens);
+          tl.cached_input_tokens = sumCounts(tl.cached_input_tokens, row.cached_input_tokens);
+          tl.reasoning_output_tokens = sumCounts(
+            tl.reasoning_output_tokens,
+            row.reasoning_output_tokens,
+          );
+          if (annotation) {
+            tl.accounting ??= [];
+            tl.accounting.push(annotation);
+          }
+        }
+      }
+      compactBucketMap(summaryMap);
+      compactBucketMap(costMap);
+      compactBucketMap(timelineMap);
+    },
+    [recordsPage1, evidencePage1],
   );
-  const costDetails = mergeUsageRows(costDetailsRes.results, ["device_id", "source", "model"]);
-  const timeline = mergeUsageRows(
-    timelineRes.results,
-    ["date", "device_id"],
-    false,
-    "display-only",
-  ).sort(
-    (a, b) => Date.parse(a.date) - Date.parse(b.date) || a.device_id.localeCompare(b.device_id),
+
+  const summary: DeviceSummaryRow[] = [...summaryMap.values()]
+    .map((entry) => {
+      const base: DeviceSummaryRow = {
+        device_id: entry.device_id,
+        alias: entry.alias,
+        first_seen: entry.first_seen,
+        last_seen: entry.last_seen,
+        total_tokens: entry.total_tokens,
+        input_tokens: entry.input_tokens,
+        output_tokens: entry.output_tokens,
+        cached_input_tokens: entry.cached_input_tokens,
+        reasoning_output_tokens: entry.reasoning_output_tokens,
+        sources: [...entry.sources].join(","),
+        models: [...entry.models].join(","),
+      };
+      const display = entry.accounting
+        ? projectDisplayCounters(base as unknown as Record<string, unknown>, entry.accounting)
+        : undefined;
+      return display ? { ...base, display } : base;
+    })
+    .sort((a, b) => b.total_tokens - a.total_tokens);
+
+  const costDetails = [...costMap.values()].map((entry) =>
+    entry.accounting
+      ? { ...entry, accounting: compactAccountingAnnotations(entry.accounting) }
+      : entry,
   );
+
+  const timeline = [...timelineMap.values()]
+    .map(
+      (entry) =>
+        toDisplayOnly(
+          entry as unknown as Record<string, unknown> & { accounting?: AccountingAnnotation[] },
+        ) as unknown as TimelineRow,
+    )
+    .sort(
+      (a, b) => Date.parse(a.date) - Date.parse(b.date) || a.device_id.localeCompare(b.device_id),
+    );
 
   return Response.json({ result: { summary, costDetails, timeline } });
 }
