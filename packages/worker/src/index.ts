@@ -82,7 +82,12 @@ ON CONFLICT (user_id, device_id, source, model, hour_start) DO UPDATE SET
    cached_input_tokens = excluded.cached_input_tokens,
    output_tokens = excluded.output_tokens,
    reasoning_output_tokens = excluded.reasoning_output_tokens,
-   total_tokens = excluded.total_tokens`;
+   total_tokens = excluded.total_tokens
+WHERE excluded.input_tokens != usage_records.input_tokens
+   OR excluded.cached_input_tokens != usage_records.cached_input_tokens
+   OR excluded.output_tokens != usage_records.output_tokens
+   OR excluded.reasoning_output_tokens != usage_records.reasoning_output_tokens
+   OR excluded.total_tokens != usage_records.total_tokens`;
 
 const DEVICE_TOKEN_UPSERT_SQL = `INSERT INTO usage_records
   (user_id, device_id, source, model, hour_start,
@@ -97,7 +102,12 @@ ON CONFLICT (user_id, device_id, source, model, hour_start) DO UPDATE SET
    cached_input_tokens = excluded.cached_input_tokens,
    output_tokens = excluded.output_tokens,
    reasoning_output_tokens = excluded.reasoning_output_tokens,
-   total_tokens = excluded.total_tokens`;
+   total_tokens = excluded.total_tokens
+WHERE excluded.input_tokens != usage_records.input_tokens
+   OR excluded.cached_input_tokens != usage_records.cached_input_tokens
+   OR excluded.output_tokens != usage_records.output_tokens
+   OR excluded.reasoning_output_tokens != usage_records.reasoning_output_tokens
+   OR excluded.total_tokens != usage_records.total_tokens`;
 
 const SESSION_UPSERT_SQL = `INSERT INTO session_records
   (user_id, session_key, source, kind, started_at, last_message_at,
@@ -118,7 +128,18 @@ ON CONFLICT (user_id, session_key) DO UPDATE SET
   snapshot_at = excluded.snapshot_at,
   updated_at = datetime('now')
 WHERE excluded.snapshot_at >= session_records.snapshot_at
-  AND excluded.source = session_records.source`;
+  AND excluded.source = session_records.source
+  AND (
+    excluded.kind != session_records.kind
+    OR excluded.started_at != session_records.started_at
+    OR excluded.last_message_at != session_records.last_message_at
+    OR excluded.duration_seconds != session_records.duration_seconds
+    OR excluded.user_messages != session_records.user_messages
+    OR excluded.assistant_messages != session_records.assistant_messages
+    OR excluded.total_messages != session_records.total_messages
+    OR excluded.project_ref IS NOT session_records.project_ref
+    OR excluded.model IS NOT session_records.model
+  )`;
 
 // ---------------------------------------------------------------------------
 // Request envelope validation (userId + records array)

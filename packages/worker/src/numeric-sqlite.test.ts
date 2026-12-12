@@ -8,6 +8,7 @@ import { accountingFixture } from "../../core/src/__test-helpers__/accounting";
 
 let sqlite: DatabaseSync;
 let env: Env;
+let batchCallSizes: number[];
 const record = {
   source: "codex",
   model: "test",
@@ -20,6 +21,7 @@ const record = {
 };
 
 beforeEach(() => {
+  batchCallSizes = [];
   sqlite = new DatabaseSync(":memory:");
   for (const file of [
     "001-init.sql",
@@ -27,6 +29,7 @@ beforeEach(() => {
     "022-usage-evidence.sql",
     "026-usage-accounting.sql",
     "030-device-revocations.sql",
+    "031-d1-pressure-optimization.sql",
   ]) {
     sqlite.exec(readFileSync(`scripts/migrations/${file}`, "utf8"));
   }
@@ -38,6 +41,7 @@ beforeEach(() => {
         return { bind: (...params: SQLInputValue[]) => ({ sql, params }) };
       },
       async batch(statements: { sql: string; params: SQLInputValue[] }[]) {
+        batchCallSizes.push(statements.length);
         sqlite.exec("BEGIN");
         try {
           const result = statements.map(({ sql, params }) => ({
@@ -512,5 +516,145 @@ describe("numeric validation through SQLite integer affinity", () => {
     );
     expect(response.status).toBe(500);
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM aggregate_fixture").get()?.n).toBe(2);
+  });
+
+  it("performs zero SQLite writes on unchanged token and session re-uploads while re-registering deleted devices", async () => {
+    const totalChanges = () => Number(sqlite.prepare("SELECT total_changes() AS n").get()?.n ?? 0);
+
+    const tokenRow = { ...record, device_id: "steady-device" };
+    expect((await ingest("tokens", [tokenRow])).status).toBe(200);
+    const afterFirstToken = totalChanges();
+    expect(afterFirstToken).toBeGreaterThan(0);
+
+    // Identical re-upload for an already-registered device writes zero rows (neither usage_records nor device_records).
+    expect((await ingest("tokens", [tokenRow])).status).toBe(200);
+    expect(totalChanges()).toBe(afterFirstToken);
+
+    // Untagged identical re-upload also writes zero rows after initial insert.
+    expect((await ingest("tokens", [record])).status).toBe(200);
+    const afterFirstLegacy = totalChanges();
+    expect((await ingest("tokens", [record])).status).toBe(200);
+    expect(totalChanges()).toBe(afterFirstLegacy);
+
+    // Deleting device_records and re-uploading an identical unrevoked token row re-registers device_records.
+    sqlite.exec("DELETE FROM device_records WHERE user_id='u' AND device_id='steady-device'");
+    expect((await ingest("tokens", [tokenRow])).status).toBe(200);
+    expect(
+      sqlite
+        .prepare("SELECT COUNT(*) AS n FROM device_records WHERE device_id='steady-device'")
+        .get()?.n,
+    ).toBe(1);
+
+    // Changed token counts still update usage_records without touching device_records.
+    const beforeTokenUpdate = totalChanges();
+    expect(
+      (
+        await ingest("tokens", [
+          { ...tokenRow, input_tokens: 999_999_000, output_tokens: 42, total_tokens: 999_999_042 },
+        ])
+      ).status,
+    ).toBe(200);
+    expect(totalChanges() - beforeTokenUpdate).toBe(1);
+    expect(
+      sqlite
+        .prepare("SELECT output_tokens FROM usage_records WHERE device_id='steady-device'")
+        .get()?.output_tokens,
+    ).toBe(42);
+
+    // Session re-upload with advancing snapshot_at but identical payload writes zero rows.
+    const session = {
+      session_key: "ag:steady",
+      source: "antigravity",
+      kind: "human",
+      started_at: "2026-09-01T00:00:00.000Z",
+      last_message_at: "2026-09-01T00:05:00.000Z",
+      duration_seconds: 300,
+      user_messages: 2,
+      assistant_messages: 2,
+      total_messages: 4,
+      project_ref: null as string | null,
+      model: "gemini-3-pro",
+      snapshot_at: "2026-09-01T00:05:00.000Z",
+    };
+    expect((await ingest("sessions", [session])).status).toBe(200);
+    const afterFirstSession = totalChanges();
+    expect(
+      (await ingest("sessions", [{ ...session, snapshot_at: "2026-09-01T01:00:00.000Z" }])).status,
+    ).toBe(200);
+    expect(totalChanges()).toBe(afterFirstSession);
+
+    // Changing a nullable field (project_ref null -> value) applies the update.
+    expect(
+      (
+        await ingest("sessions", [
+          { ...session, project_ref: "proj-hash", snapshot_at: "2026-09-01T02:00:00.000Z" },
+        ])
+      ).status,
+    ).toBe(200);
+    expect(totalChanges() - afterFirstSession).toBe(1);
+    expect(
+      sqlite.prepare("SELECT project_ref FROM session_records WHERE session_key='ag:steady'").get()
+        ?.project_ref,
+    ).toBe("proj-hash");
+  });
+
+  it("skips STATE batch completely when all accounting details apply and queries STATE only for no-ops", async () => {
+    const a1 = accountingFixture();
+    const a2 = { ...accountingFixture(), hour_start: "2026-09-01T01:00:00.000Z" };
+    for (const a of [a1, a2]) {
+      sqlite
+        .prepare(`INSERT INTO usage_records
+        (user_id,device_id,source,model,hour_start,input_tokens,cached_input_tokens,output_tokens,reasoning_output_tokens,total_tokens)
+        VALUES ('u',?,?,?,?,?,?,?,?,?)`)
+        .run(
+          a.device_id,
+          a.source,
+          a.model,
+          a.hour_start,
+          a.basis.input_tokens,
+          a.basis.cached_input_tokens,
+          a.basis.output_tokens,
+          a.basis.reasoning_output_tokens,
+          a.basis.total_tokens,
+        );
+    }
+
+    batchCallSizes = [];
+    const first = await ingest("details", [a1, a2]);
+    expect(first.status).toBe(200);
+    expect(
+      ((await first.json()) as { acknowledgments: Array<{ status: string }> }).acknowledgments.map(
+        (x) => x.status,
+      ),
+    ).toEqual(["applied", "applied"]);
+    // Only 1 batch (the 2 UPSERT statements); zero STATE reads.
+    expect(batchCallSizes).toEqual([2]);
+
+    // Mixed batch: a1 is duplicate (no-op), a2 bumps detail_revision (applied), a3 has no base (base_mismatch).
+    const a3 = { ...accountingFixture(), hour_start: "2026-09-01T02:00:00.000Z" };
+    batchCallSizes = [];
+    const mixed = await ingest("details", [a1, { ...a2, detail_revision: 2 }, a3]);
+    expect(mixed.status).toBe(200);
+    expect(
+      ((await mixed.json()) as { acknowledgments: Array<{ status: string }> }).acknowledgments.map(
+        (x) => x.status,
+      ),
+    ).toEqual(["duplicate", "applied", "base_mismatch"]);
+    // Batch 1 = 3 UPSERTs, Batch 2 = 2 STATE queries (only for a1 & a3, NOT a2!).
+    expect(batchCallSizes).toEqual([3, 2]);
+  });
+
+  it("drops redundant indexes and creates covering session index in migration 031", () => {
+    const indexes = new Set(
+      (
+        sqlite.prepare("SELECT name FROM sqlite_master WHERE type='index'").all() as Array<{
+          name: string;
+        }>
+      ).map((r) => r.name),
+    );
+    expect(indexes.has("idx_session_user_time_duration")).toBe(true);
+    expect(indexes.has("idx_session_user_time")).toBe(false);
+    expect(indexes.has("idx_usage_device")).toBe(false);
+    expect(indexes.has("idx_invite_code")).toBe(false);
   });
 });

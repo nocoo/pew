@@ -24,8 +24,8 @@ WHERE excluded.parser_revision >= usage_details.parser_revision AND
      AND excluded.total_tokens = usage_details.total_tokens AND excluded.evidence_snapshot_seq IS usage_details.evidence_snapshot_seq))
 RETURNING source_revision`;
 
-// Read every no-op inside the same native batch transaction. SQL success alone
-// cannot acknowledge a conflicting, stale or mismatched annotation.
+// Only inspect stored state for rows where UPSERT RETURNING produced no row.
+// When RETURNING yields a row, base_matches was true and the device was not revoked.
 const STATE = `SELECT d.*, EXISTS(SELECT 1 FROM usage_bases WHERE ${BASE_MATCH}) AS base_matches,
   EXISTS(SELECT 1 FROM device_revocations WHERE user_id = ? AND device_id = ?) AS device_revoked
 FROM (SELECT 1) LEFT JOIN usage_details d ON ${ID_MATCH.split(" AND ")
@@ -61,51 +61,74 @@ export async function ingestAccounting(
     ];
     return { base, ids, groups: canonical(r.groups) };
   });
-  const results = await db.batch(
-    records.flatMap((r, i) => {
+
+  const upsertResults = await db.batch(
+    records.map((r, i) => {
       const p = payloads[i];
-      return [
-        db
-          .prepare(UPSERT)
-          .bind(
-            ...p.base,
-            r.details_version,
-            r.source_revision,
-            r.parser_revision,
-            r.detail_revision,
-            p.groups,
-            ...p.base,
-          ),
-        db.prepare(STATE).bind(...p.base, userId, r.device_id, ...p.ids),
-      ];
+      return db
+        .prepare(UPSERT)
+        .bind(
+          ...p.base,
+          r.details_version,
+          r.source_revision,
+          r.parser_revision,
+          r.detail_revision,
+          p.groups,
+          ...p.base,
+        );
     }),
   );
+
+  const noOpIndices: number[] = [];
+  for (let i = 0; i < records.length; i++) {
+    if (upsertResults[i].results.length === 0) {
+      noOpIndices.push(i);
+    }
+  }
+
+  const stateByIndex = new Map<number, Record<string, unknown>>();
+  if (noOpIndices.length > 0) {
+    const stateResults = await db.batch(
+      noOpIndices.map((i) => {
+        const r = records[i];
+        const p = payloads[i];
+        return db.prepare(STATE).bind(...p.base, userId, r.device_id, ...p.ids);
+      }),
+    );
+    for (let j = 0; j < noOpIndices.length; j++) {
+      stateByIndex.set(noOpIndices[j], stateResults[j].results[0] as Record<string, unknown>);
+    }
+  }
+
   return records.map((r, i) => {
-    const state = results[i * 2 + 1].results[0] as Record<string, unknown>;
     let status: AccountingAck["status"];
-    const storedMatches =
-      Object.entries(r.basis).every(([k, v]) => state[k] === v) &&
-      state.evidence_snapshot_seq === r.evidence_snapshot_seq;
-    if (state.device_revoked) status = "superseded";
-    else if (!state.base_matches) status = "base_mismatch";
-    else if (results[i * 2].results.length > 0) status = "applied";
-    else if (
-      storedMatches &&
-      state.source_revision === r.source_revision &&
-      state.parser_revision === r.parser_revision &&
-      state.detail_revision === r.detail_revision &&
-      state.groups_json === payloads[i].groups
-    )
-      status = "duplicate";
-    else if (
-      storedMatches &&
-      (Number(state.source_revision) > r.source_revision ||
-        (state.source_revision === r.source_revision &&
-          Number(state.detail_revision) > r.detail_revision) ||
-        Number(state.parser_revision) > r.parser_revision)
-    )
-      status = "superseded";
-    else status = "conflict";
+    if (upsertResults[i].results.length > 0) {
+      status = "applied";
+    } else {
+      const state = stateByIndex.get(i) as Record<string, unknown>;
+      const storedMatches =
+        Object.entries(r.basis).every(([k, v]) => state[k] === v) &&
+        state.evidence_snapshot_seq === r.evidence_snapshot_seq;
+      if (state.device_revoked) status = "superseded";
+      else if (!state.base_matches) status = "base_mismatch";
+      else if (
+        storedMatches &&
+        state.source_revision === r.source_revision &&
+        state.parser_revision === r.parser_revision &&
+        state.detail_revision === r.detail_revision &&
+        state.groups_json === payloads[i].groups
+      )
+        status = "duplicate";
+      else if (
+        storedMatches &&
+        (Number(state.source_revision) > r.source_revision ||
+          (state.source_revision === r.source_revision &&
+            Number(state.detail_revision) > r.detail_revision) ||
+          Number(state.parser_revision) > r.parser_revision)
+      )
+        status = "superseded";
+      else status = "conflict";
+    }
     return {
       key: JSON.stringify([r.device_id, r.source, r.model, r.hour_start, r.event_id]),
       source_revision: r.source_revision,

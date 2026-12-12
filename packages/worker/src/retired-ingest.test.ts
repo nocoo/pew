@@ -195,11 +195,6 @@ describe("Worker retired source defense", () => {
     const last = { ...active, source: "omp" };
     vi.mocked(e.DB.batch).mockResolvedValueOnce([
       { results: [{ source_revision: 1 }], success: true, meta: {} },
-      {
-        results: [{ ...active.basis, evidence_snapshot_seq: null, base_matches: 1 }],
-        success: true,
-        meta: {},
-      },
     ] as D1Result[]);
     const response = await worker.fetch(request("/ingest/details", [first, active, last]), e);
     expect(await response.json()).toEqual({
@@ -208,7 +203,8 @@ describe("Worker retired source defense", () => {
       ingested: 1,
       ignored: 2,
     });
-    expect(e.DB.prepare).toHaveBeenCalledTimes(2);
+    expect(e.DB.prepare).toHaveBeenCalledTimes(1);
+    expect(e.DB.batch).toHaveBeenCalledTimes(1);
   });
 
   it("returns no success receipt if the mixed accounting transaction fails", async () => {
