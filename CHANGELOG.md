@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## v3.7.3 / @nocoo/pew@3.5.0
+
+### Fixed
+
+- Stop Hermes (`model_ledger`) and Grok `detail_revision` +2 ping-pong by planning high-fidelity accounting snapshots before session deltas and skipping already-verified keys.
+- Diff automatic full rescans (inode change, cursor loss, schema upgrade) against existing queue baselines so unchanged buckets, evidence, and accounting details are not re-marked dirty, while preserving full replay on explicit `pew reset && pew sync`.
+- Flush completed `dirtyKeys` every 10 batches and on mid-upload failure in `upload-engine` so partial failures never replay already-uploaded batches.
+- Fingerprint Antigravity session snapshots (excluding `snapshotAt`) in `session-cursors.json` so unchanged sessions are skipped instead of re-uploaded on every sync.
+- Map concurrent `idx_device_alias_unique` violations on `PUT /api/devices` to HTTP `409` instead of `500`, and render `MIN_CLIENT_VERSION` dynamically in `CliUpgradeNotice`.
+
+### Changed
+
+- Raise `MIN_CLIENT_VERSION` to `3.5.0` across all four ingest routes (`/api/ingest`, `/api/ingest/sessions`, `/api/ingest/evidence`, `/api/ingest/details`) to block legacy CLI versions (`<= 3.4.1`) that amplified D1 write volume.
+- Add D1 migration `031-d1-pressure-optimization.sql`: zero-write `BEFORE INSERT` device registration triggers when already registered, drop 8 redundant indexes, and replace `idx_session_user_time` with covering index `idx_session_user_time_duration(user_id, started_at, duration_seconds)`.
+- Add change-detection `WHERE` guards on token and session upserts in `@pew/worker`, and skip `STATE` reads in `ingestAccounting` for rows applied by `UPSERT ... RETURNING`.
+- Replace `GROUP BY ..., accounting_json` and triple-scan `usage.getDeviceUsageBundle` in `@pew/worker-read` with single-scan keyset-paginated `usage_records`/`usage_evidence` queries (`PAGE_SIZE = 2000`, zero `TEMP B-TREE`), push `is_public = 1` into all-time leaderboard totals, and add SHA-256 isolate + KV caching for `users.getByApiKey`.
+
+### Operations
+
+- Migration `031-d1-pressure-optimization.sql` applied to `pew-db`, `@pew/worker` bumped to `3.3.5`, `@pew/worker-read` bumped to `3.4.2`, `@nocoo/pew` CLI and `@pew/core` bumped to `3.5.0`, and root/`@pew/web` bumped to `3.7.3`.
+
 ## @nocoo/pew@3.4.1
 
 ### Fixed
