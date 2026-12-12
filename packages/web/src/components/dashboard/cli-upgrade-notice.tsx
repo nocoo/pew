@@ -90,7 +90,7 @@ function UpgradeDialog() {
         </div>
         <DialogHeader>
           <DialogTitle ref={titleRef} tabIndex={-1} className="text-xl outline-none sm:text-2xl">
-            升级 Pew CLI 至 3.0
+            升级 Pew CLI 至 {MIN_CLIENT_VERSION}
           </DialogTitle>
           <DialogDescription className="pt-1 text-sm leading-relaxed">
             低于 {MIN_CLIENT_VERSION} 的版本将无法上传用量。请在每台运行 Pew 同步的设备上升级，确保

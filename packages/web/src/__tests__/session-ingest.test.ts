@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { MIN_CLIENT_VERSION } from "@pew/core";
 import { loadMockedAuthHelpers } from "./test-utils";
 
 // Mock resolveUser from auth-helpers
@@ -45,7 +46,7 @@ const VALID_SESSION = {
 };
 
 /** Version that satisfies the server-side MIN_CLIENT_VERSION gate */
-const VALID_VERSION = "3.0.0";
+const VALID_VERSION = MIN_CLIENT_VERSION;
 
 function stubWorkerOk(ingested = 1) {
   mockFetch.mockResolvedValueOnce(new Response(JSON.stringify({ ingested }), { status: 200 }));

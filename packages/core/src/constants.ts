@@ -74,4 +74,4 @@ export const MAX_SESSION_DURATION_SECONDS = 315_576_000;
  * The server rejects uploads from versions below this threshold with
  * an actionable upgrade message.
  */
-export const MIN_CLIENT_VERSION = "3.0.0";
+export const MIN_CLIENT_VERSION = "3.5.0";

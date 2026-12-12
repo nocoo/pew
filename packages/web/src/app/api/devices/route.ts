@@ -115,6 +115,15 @@ export async function PUT(request: Request) {
 
     return NextResponse.json({ success: true });
   } catch (err) {
+    if (
+      err instanceof Error &&
+      /UNIQUE constraint failed|SQLITE_CONSTRAINT_UNIQUE|idx_device_alias_unique/i.test(err.message)
+    ) {
+      return NextResponse.json(
+        { error: "Alias already in use by another device" },
+        { status: 409 },
+      );
+    }
     console.error("Failed to update device alias:", err);
     return NextResponse.json({ error: "Failed to update device alias" }, { status: 500 });
   }

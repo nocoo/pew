@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { MIN_CLIENT_VERSION } from "@pew/core";
 import { POST } from "@/app/api/ingest/details/route";
 import { inMemoryRateLimiter } from "@/lib/rate-limit";
 import { resolveUser } from "@/lib/auth-helpers";
@@ -9,7 +10,7 @@ const r = accountingFixture();
 const request = () =>
   new Request("https://synthetic.invalid/api/ingest/details", {
     method: "POST",
-    headers: { "X-Pew-Client-Version": "3.0.0" },
+    headers: { "X-Pew-Client-Version": MIN_CLIENT_VERSION },
     body: JSON.stringify([r]),
   });
 beforeEach(() => {

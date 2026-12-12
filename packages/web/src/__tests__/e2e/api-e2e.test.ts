@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect, beforeAll, afterAll } from "bun:test";
-import type { ByDeviceResponse } from "@pew/core";
+import { MIN_CLIENT_VERSION, type ByDeviceResponse } from "@pew/core";
 import { D1Client } from "../../lib/d1";
 
 // ---------------------------------------------------------------------------
@@ -32,7 +32,7 @@ const TEST_USER_SLUG = `e2e-user-${RUN_SUFFIX}`;
 /** Headers for ingest requests — includes version gate header */
 const INGEST_HEADERS = {
   "Content-Type": "application/json",
-  "X-Pew-Client-Version": "3.0.0",
+  "X-Pew-Client-Version": MIN_CLIENT_VERSION,
 };
 
 // D1 client for direct DB access (seed/cleanup)
@@ -123,19 +123,21 @@ afterAll(async () => {
 // ===========================================================================
 
 describe("POST /api/ingest", () => {
-  it("blocks 2.x clients and explains the supported version and upgrade commands", async () => {
-    const res = await fetch(`${BASE_URL}/api/ingest`, {
-      method: "POST",
-      headers: { ...INGEST_HEADERS, "X-Pew-Client-Version": "2.29.2" },
-      body: JSON.stringify([makeRecord()]),
-    });
-    expect(res.status).toBe(400);
-    const { error } = await res.json();
-    expect(error).toContain("2.29.2");
-    expect(error).toContain("3.0.0");
-    expect(error).toContain("npm install -g @nocoo/pew@latest");
-    expect(error).toContain("bun add -g @nocoo/pew@latest");
-    expect(error).not.toContain("pew reset");
+  it("blocks outdated CLI clients and explains the supported version and upgrade commands", async () => {
+    for (const oldVersion of ["2.29.2", "3.4.0", "3.4.1"]) {
+      const res = await fetch(`${BASE_URL}/api/ingest`, {
+        method: "POST",
+        headers: { ...INGEST_HEADERS, "X-Pew-Client-Version": oldVersion },
+        body: JSON.stringify([makeRecord()]),
+      });
+      expect(res.status).toBe(400);
+      const { error } = await res.json();
+      expect(error).toContain(oldVersion);
+      expect(error).toContain(MIN_CLIENT_VERSION);
+      expect(error).toContain("npm install -g @nocoo/pew@latest");
+      expect(error).toContain("bun add -g @nocoo/pew@latest");
+      expect(error).not.toContain("pew reset");
+    }
   });
 
   it("should reject requests without client version header", async () => {

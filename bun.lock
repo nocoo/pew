@@ -20,7 +20,7 @@
     },
     "packages/cli": {
       "name": "@nocoo/pew",
-      "version": "3.4.1",
+      "version": "3.5.0",
       "bin": {
         "pew": "dist/bin.js",
       },

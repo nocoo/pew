@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
+import { MIN_CLIENT_VERSION } from "@pew/core";
 import { POST } from "@/app/api/ingest/route";
 import { loadMockedAuthHelpers } from "./test-utils";
 import { inMemoryRateLimiter } from "@/lib/rate-limit";
@@ -43,7 +44,7 @@ const VALID_RECORD = {
 };
 
 /** Version that satisfies the server-side MIN_CLIENT_VERSION gate */
-const VALID_VERSION = "3.0.0";
+const VALID_VERSION = MIN_CLIENT_VERSION;
 
 /** Stub a successful Worker response */
 function stubWorkerOk(ingested = 1) {
@@ -285,7 +286,7 @@ describe("POST /api/ingest", () => {
       expect(res.status).toBe(400);
       const body = await res.json();
       expect(body.error).toContain("Client version too old");
-      expect(body.error).toContain("3.0.0");
+      expect(body.error).toContain(MIN_CLIENT_VERSION);
       expect(body.error).toContain("npm install -g @nocoo/pew@latest");
       expect(body.error).toContain("bun add -g @nocoo/pew@latest");
       expect(body.error).toContain("pew sync");
@@ -293,7 +294,7 @@ describe("POST /api/ingest", () => {
       expect(mockFetch).not.toHaveBeenCalled();
     });
 
-    it.each(["1.5.1", "1.6.0", "2.28.1", "2.29.2", "2.29.5"])(
+    it.each(["1.5.1", "1.6.0", "2.28.1", "2.29.2", "3.0.0", "3.4.0", "3.4.1"])(
       "rejects CLI %s before forwarding any data",
       async (version) => {
         const res = await POST(makeRequest([VALID_RECORD], undefined, version));
@@ -302,7 +303,7 @@ describe("POST /api/ingest", () => {
         const body = await res.json();
         expect(body.error).toContain("Client version too old");
         expect(body.error).toContain(version);
-        expect(body.error).toContain("3.0.0");
+        expect(body.error).toContain(MIN_CLIENT_VERSION);
         expect(mockFetch).not.toHaveBeenCalled();
       },
     );
@@ -310,7 +311,7 @@ describe("POST /api/ingest", () => {
     it("should accept requests with version equal to MIN_CLIENT_VERSION", async () => {
       stubWorkerOk();
 
-      const res = await POST(makeRequest([VALID_RECORD], undefined, "3.0.0"));
+      const res = await POST(makeRequest([VALID_RECORD], undefined, MIN_CLIENT_VERSION));
 
       expect(res.status).toBe(200);
     });
@@ -318,7 +319,7 @@ describe("POST /api/ingest", () => {
     it("should accept requests with version above MIN_CLIENT_VERSION", async () => {
       stubWorkerOk();
 
-      const res = await POST(makeRequest([VALID_RECORD], undefined, "3.0.1"));
+      const res = await POST(makeRequest([VALID_RECORD], undefined, "3.5.1"));
 
       expect(res.status).toBe(200);
     });

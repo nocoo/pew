@@ -299,6 +299,25 @@ describe("PUT /api/devices", () => {
     expect(body.error).toMatch(/already in use/i);
   });
 
+  it("maps concurrent idx_device_alias_unique constraint violation to 409 instead of 500", async () => {
+    vi.mocked(resolveUser).mockResolvedValueOnce({
+      userId: "u1",
+      email: "test@example.com",
+    });
+
+    mockDbRead.checkDeviceExists.mockResolvedValueOnce(true);
+    mockDbRead.checkDuplicateDeviceAlias.mockResolvedValueOnce(false);
+    mockDbWrite.execute.mockRejectedValueOnce(
+      new Error("UNIQUE constraint failed: index 'idx_device_alias_unique'"),
+    );
+
+    const res = await PUT(makePutRequest({ device_id: "bbbb-2222", alias: "MacBook" }));
+
+    expect(res.status).toBe(409);
+    const body = await res.json();
+    expect(body.error).toMatch(/already in use/i);
+  });
+
   it("should allow same alias for same device (self-update)", async () => {
     vi.mocked(resolveUser).mockResolvedValueOnce({
       userId: "u1",
