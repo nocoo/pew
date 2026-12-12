@@ -461,6 +461,8 @@ export interface SessionCursorState {
   files: Record<string, SessionFileCursor>;
   /** OpenCode SQLite session cursor (separate from per-file cursors) */
   openCodeSqlite?: OpenCodeSqliteSessionCursor;
+  /** Last synced Antigravity session content fingerprint keyed by sessionKey (ignores snapshotAt) */
+  antigravityFingerprints?: Record<string, string>;
   /** ISO 8601 timestamp of last update */
   updatedAt: string | null;
 }

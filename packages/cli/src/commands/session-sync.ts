@@ -128,6 +128,22 @@ export interface SessionSyncResult {
 // Helpers
 // ---------------------------------------------------------------------------
 
+/** Content fingerprint excluding snapshotAt so unchanged Antigravity sessions are skipped. */
+function sessionSnapshotFingerprint(s: SessionSnapshot): string {
+  return JSON.stringify([
+    s.source,
+    s.kind,
+    s.startedAt,
+    s.lastMessageAt,
+    s.durationSeconds,
+    s.userMessages,
+    s.assistantMessages,
+    s.totalMessages,
+    s.projectRef,
+    s.model,
+  ]);
+}
+
 /** Convert camelCase SessionSnapshot to snake_case SessionQueueRecord.
  *
  * Defense-in-depth: validates that project_ref is either null or a
@@ -206,8 +222,26 @@ async function sessionSyncLocked(opts: SessionSyncOptions): Promise<SessionSyncR
       for (const message of snapshot.warnings) {
         onProgress?.({ source: "antigravity", phase: "warn", message });
       }
-      allSnapshots.push(...snapshot.snapshots);
-      sourceCounts.antigravity = snapshot.snapshots.length;
+      const latestByKey = new Map<string, SessionSnapshot>();
+      for (const s of snapshot.snapshots) {
+        const existing = latestByKey.get(s.sessionKey);
+        if (!existing || s.snapshotAt >= existing.snapshotAt) {
+          latestByKey.set(s.sessionKey, s);
+        }
+      }
+      const prevFingerprints = cursors.antigravityFingerprints ?? {};
+      const nextFingerprints: Record<string, string> = { ...prevFingerprints };
+      const changedSnapshots: SessionSnapshot[] = [];
+      for (const [sessionKey, s] of latestByKey) {
+        const fp = sessionSnapshotFingerprint(s);
+        if (prevFingerprints[sessionKey] !== fp) {
+          changedSnapshots.push(s);
+          nextFingerprints[sessionKey] = fp;
+        }
+      }
+      cursors.antigravityFingerprints = nextFingerprints;
+      allSnapshots.push(...changedSnapshots);
+      sourceCounts.antigravity = changedSnapshots.length;
       filesScanned.antigravity = snapshot.dbCount;
       dbsScanned.antigravity = snapshot.dbCount;
     } catch (error) {

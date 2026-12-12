@@ -442,27 +442,78 @@ describe("Antigravity source-isolated sync", () => {
     );
   });
 
-  it("full-scans sessions and never stamps a failed source read", async () => {
-    const snapshot = {
-      sessionKey: "antigravity:synthetic",
+  it("skips unchanged Antigravity sessions across syncs, emits only modified ones, and resets cleanly", async () => {
+    const s1 = {
+      sessionKey: "antigravity:s1",
       source: "antigravity" as const,
       kind: "human" as const,
       startedAt: time,
       lastMessageAt: time,
-      durationSeconds: 0,
+      durationSeconds: 60,
       userMessages: 1,
       assistantMessages: 1,
       totalMessages: 2,
       projectRef: null,
-      model: "test-model",
-      snapshotAt: time,
+      model: "gemini-3.1-pro",
+      snapshotAt: "2026-10-01T00:00:00.000Z",
     };
-    reader.mockResolvedValue(sourceSnapshot({ deltas: [], snapshots: [snapshot] }));
+    const s2 = {
+      ...s1,
+      sessionKey: "antigravity:s2",
+      model: "gemini-3.8-flash",
+    };
     const opts = { stateDir: dir, antigravityDirs: ["/synthetic"] };
+
+    // Run 1: both sessions are new and emitted
+    reader.mockResolvedValue(sourceSnapshot({ deltas: [], snapshots: [s1, s2] }));
+    expect((await executeSessionSync(opts)).sources.antigravity).toBe(2);
+    const afterRun1 = await readFile(join(dir, "session-queue.jsonl"), "utf8");
+
+    // Run 2: only snapshotAt advances — zero sessions re-emitted or appended
+    reader.mockResolvedValue(
+      sourceSnapshot({
+        deltas: [],
+        snapshots: [
+          { ...s1, snapshotAt: "2026-10-01T01:00:00.000Z" },
+          { ...s2, snapshotAt: "2026-10-01T01:00:00.000Z" },
+        ],
+      }),
+    );
+    expect((await executeSessionSync(opts)).sources.antigravity).toBe(0);
+    expect(await readFile(join(dir, "session-queue.jsonl"), "utf8")).toBe(afterRun1);
+
+    // Run 3: only s2 gains a message — only s2 is emitted
+    const s2Updated = {
+      ...s2,
+      durationSeconds: 120,
+      userMessages: 2,
+      assistantMessages: 2,
+      totalMessages: 4,
+      snapshotAt: "2026-10-01T02:00:00.000Z",
+    };
+    reader.mockResolvedValue(
+      sourceSnapshot({
+        deltas: [],
+        snapshots: [{ ...s1, snapshotAt: "2026-10-01T02:00:00.000Z" }, s2Updated],
+      }),
+    );
     expect((await executeSessionSync(opts)).sources.antigravity).toBe(1);
-    const content = await readFile(join(dir, "session-queue.jsonl"), "utf8");
+    const lines = (await readFile(join(dir, "session-queue.jsonl"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((l) => JSON.parse(l) as { session_key: string; total_messages: number });
+    expect(lines).toHaveLength(3);
+    expect(lines[2]).toMatchObject({ session_key: "antigravity:s2", total_messages: 4 });
+
+    // Run 4: failed source read preserves stored fingerprints and queue
+    const beforeFail = await readFile(join(dir, "session-queue.jsonl"), "utf8");
     reader.mockRejectedValue(new Error("failed"));
     expect((await executeSessionSync(opts)).sources.antigravity).toBe(0);
-    expect(await readFile(join(dir, "session-queue.jsonl"), "utf8")).toBe(content);
+    expect(await readFile(join(dir, "session-queue.jsonl"), "utf8")).toBe(beforeFail);
+
+    // Run 5: after explicit `pew reset`, fingerprints are cleared and all sessions emit again
+    await executeReset({ stateDir: dir });
+    reader.mockResolvedValue(sourceSnapshot({ deltas: [], snapshots: [s1, s2Updated] }));
+    expect((await executeSessionSync(opts)).sources.antigravity).toBe(2);
   });
 });
