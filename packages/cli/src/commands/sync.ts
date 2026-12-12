@@ -1,5 +1,6 @@
 import { stat } from "node:fs/promises";
 import type {
+  AccountingRecord,
   CodexScopeState,
   ContinuityAnchor,
   CursorState,
@@ -24,8 +25,8 @@ import { EvidenceQueue } from "../storage/evidence-queue.js";
 import {
   AccountingQueue,
   accountingJson,
-  accountingKey,
   planAccountingUpdates,
+  sameBasis,
 } from "../storage/accounting-queue.js";
 import { commitSync, recoverSyncCommit } from "../storage/sync-commit.js";
 import { withStateLock } from "../storage/state-lock.js";
@@ -121,6 +122,8 @@ interface InternalSyncOptions extends SyncOptions {
    * produces.
    */
   reconcilePreviousQueueRecords?: QueueRecord[];
+  /** True when restarted internally from a non-empty cursor state (inode change / cursor loss / upgrade). */
+  automaticRescan?: boolean;
 }
 
 /** Progress event for UI display */
@@ -398,6 +401,7 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
     return executeSyncInternal({
       ...opts,
       reconcilePreviousQueueRecords: previousQueueRecords,
+      automaticRescan: true,
     });
   }
 
@@ -417,7 +421,7 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
       files: {},
       updatedAt: null,
     });
-    return executeSyncInternal(opts);
+    return executeSyncInternal({ ...opts, automaticRescan: true });
   }
 
   // Backfill knownDbSources for cursors created between v1.6.0 (added
@@ -453,7 +457,7 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
         files: {},
         updatedAt: null,
       });
-      return executeSyncInternal(opts);
+      return executeSyncInternal({ ...opts, automaticRescan: true });
     } else {
       cursors.knownDbSources = {};
     }
@@ -934,7 +938,7 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
       files: {},
       updatedAt: null,
     });
-    return executeSyncInternal(opts);
+    return executeSyncInternal({ ...opts, automaticRescan: true });
   }
 
   // ---------- Phase 2: DB-based drivers ----------
@@ -1089,7 +1093,7 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
         files: {},
         updatedAt: null,
       });
-      return executeSyncInternal(opts);
+      return executeSyncInternal({ ...opts, automaticRescan: true });
     }
 
     let result: Awaited<ReturnType<typeof driver.run>>;
@@ -1135,7 +1139,7 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
         files: {},
         updatedAt: null,
       });
-      return executeSyncInternal(opts);
+      return executeSyncInternal({ ...opts, automaticRescan: true });
     }
 
     // Write cursor back to the correct field
@@ -1404,33 +1408,40 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
     verifiedAccountingKeys.add(key);
   };
   const onAccountingWarning = (source: string) => accountingWarnings.add(source);
-  const accounting = planAccountingUpdates({
-    previous: priorAccounting,
-    before: oldRecords,
-    after: finalRecords ?? oldRecords,
-    deltas: allDeltas,
-    replay: initialCursorEmpty,
-    deviceId: opts.deviceId,
-    onWarning: onAccountingWarning,
-    onVerified,
-  });
+  const accounting: AccountingRecord[] = [];
+  const snapshotVerifiedKeys = new Set<string>();
+  // Run higher-fidelity snapshot sources (Hermes model_ledger, Grok sessions) first so
+  // lower-fidelity session deltas never ping-pong detail_revision on repeated syncs.
   if (ctx.accountingSnapshots?.length) {
-    const current = [
-      ...new Map([...priorAccounting, ...accounting].map((r) => [accountingKey(r), r])).values(),
-    ];
     accounting.push(
       ...planAccountingUpdates({
-        previous: current,
+        previous: priorAccounting,
         before: [],
         after: finalRecords ?? oldRecords,
         deltas: ctx.accountingSnapshots,
         replay: true,
         deviceId: opts.deviceId,
         onWarning: onAccountingWarning,
-        onVerified,
+        onVerified: (key) => {
+          snapshotVerifiedKeys.add(key);
+          verifiedAccountingKeys.add(key);
+        },
       }),
     );
   }
+  accounting.push(
+    ...planAccountingUpdates({
+      previous: priorAccounting,
+      before: oldRecords,
+      after: finalRecords ?? oldRecords,
+      deltas: allDeltas,
+      replay: initialCursorEmpty,
+      deviceId: opts.deviceId,
+      onWarning: onAccountingWarning,
+      onVerified,
+      skipKeys: snapshotVerifiedKeys,
+    }),
+  );
   if (opts.antigravitySnapshot) {
     const tombstoneDeltas: ParsedDelta[] = antigravity.tombstones.map((r) => {
       const tokens = emptyTokenDelta();
@@ -1486,21 +1497,36 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
   // Dirty-key tracking: each branch saves the set of bucket keys that were
   // modified in this sync cycle. The upload engine uses dirtyKeys to filter
   // which records actually need sending, avoiding full re-upload on every sync.
+  const savedDirty = await queue.loadDirtyKeys();
   let dirtyKeys: string[] | undefined;
   if (initialCursorEmpty) {
-    // All records are dirty (fresh full scan)
-    const newKeys = records.map((r) => `${r.source}|${r.model}|${r.hour_start}|${r.device_id}`);
-    dirtyKeys = [...new Set(newKeys)];
+    if (opts.automaticRescan && savedDirty !== undefined) {
+      // Automatic rescan (inode/cursor recovery): only mark buckets dirty when their
+      // token totals actually changed or were already pending upload.
+      const oldByKey = new Map(aggregateRecords(oldRecords).map((r) => [tokenRecordKey(r), r]));
+      const changedKeys = records
+        .filter((r) => {
+          const prev = oldByKey.get(tokenRecordKey(r));
+          return !prev || !sameBasis(prev, r);
+        })
+        .map(tokenRecordKey);
+      const finalKeySet = new Set((finalRecords ?? records).map(tokenRecordKey));
+      const keptPending = savedDirty.filter((key) => finalKeySet.has(key));
+      dirtyKeys = [...new Set([...keptPending, ...changedKeys])];
+    } else {
+      // Fresh first sync or explicit `pew reset`: mark all scanned buckets dirty.
+      const newKeys = records.map(tokenRecordKey);
+      dirtyKeys = [...new Set(newKeys)];
+    }
   } else if (records.length > 0) {
     // Incremental with new data: SUM with existing queue records
     // Union new bucket keys into existing dirtyKeys
-    const newKeys = records.map((r) => `${r.source}|${r.model}|${r.hour_start}|${r.device_id}`);
-    const existingDirty = (await queue.loadDirtyKeys()) ?? [];
+    const newKeys = records.map(tokenRecordKey);
+    const existingDirty = savedDirty ?? [];
     const unionSet = new Set([...existingDirty, ...newKeys]);
     dirtyKeys = [...unionSet];
   }
   if (finalRecords) {
-    const savedDirty = await queue.loadDirtyKeys();
     const previousDirty =
       savedDirty ??
       (await queue.readFromOffset(await queue.loadOffset())).records.map(tokenRecordKey);
@@ -1509,9 +1535,10 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
     );
     const retainedDirty = previousDirty.filter((key) => antigravityKeys.has(key));
     const finalKeys = new Set(finalRecords.map(tokenRecordKey));
-    const pending = initialCursorEmpty
-      ? retainedDirty
-      : previousDirty.filter((key) => finalKeys.has(key));
+    const pending =
+      initialCursorEmpty && !opts.automaticRescan
+        ? retainedDirty
+        : previousDirty.filter((key) => finalKeys.has(key));
     dirtyKeys = [
       ...new Set([...(dirtyKeys ?? previousDirty), ...pending, ...antigravity.changedKeys]),
     ];
@@ -1537,7 +1564,7 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
     dirtyKeys,
     evidence: evidenceRecords,
     accounting,
-    replay: initialCursorEmpty,
+    replay: initialCursorEmpty && !opts.automaticRescan,
     preserveAccountingSources: ["antigravity", ...RETIRED_SOURCES],
     cursors,
   });

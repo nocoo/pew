@@ -206,6 +206,8 @@ export function createUploadEngine<T>(config: UploadEngineConfig<T>) {
     const fullEndpoint = `${apiUrl}${endpoint}`;
     let totalUploaded = 0;
     let batchesCompleted = 0;
+    const remainingDirty = useDirtyKeys ? new Set(dirtyKeys) : null;
+    const DIRTY_FLUSH_INTERVAL = 10;
 
     for (let batchIdx = 0; batchIdx < batches.length; batchIdx++) {
       const batch = batches[batchIdx];
@@ -230,6 +232,9 @@ export function createUploadEngine<T>(config: UploadEngineConfig<T>) {
       });
 
       if (!result.ok) {
+        if (remainingDirty && batchesCompleted > 0) {
+          await queue.saveDirtyKeys([...remainingDirty]);
+        }
         return {
           success: false,
           uploaded: totalUploaded,
@@ -240,6 +245,14 @@ export function createUploadEngine<T>(config: UploadEngineConfig<T>) {
 
       totalUploaded += batch.length;
       batchesCompleted++;
+      if (remainingDirty && recordKey) {
+        for (const rec of batch) {
+          remainingDirty.delete(recordKey(rec));
+        }
+        if (batchesCompleted % DIRTY_FLUSH_INTERVAL === 0) {
+          await queue.saveDirtyKeys([...remainingDirty]);
+        }
+      }
     }
 
     // 5. All batches succeeded — save state

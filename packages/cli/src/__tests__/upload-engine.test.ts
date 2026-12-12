@@ -385,5 +385,41 @@ describe("upload-engine", () => {
       ).toBe(false);
       expect(await queue.loadDirtyKeys()).toEqual(["key-1", "key-2"]);
     });
+
+    it("flushes completed batch keys on mid-upload failure and every 10 completed batches", async () => {
+      const { queue, config } = dirtyEngine();
+      await seedToken(dir);
+      const keys: string[] = [];
+      for (let i = 1; i <= 12; i++) {
+        await queue.append(makeRecord(i));
+        keys.push(`key-${i}`);
+      }
+      await queue.saveDirtyKeys(keys);
+
+      const saveSpy = vi.spyOn(queue, "saveDirtyKeys");
+      // First 11 batches succeed, batch 12 fails with 400
+      const responses = [
+        ...Array.from({ length: 11 }, () => ({ status: 200, body: { ingested: 1 } })),
+        { status: 400, body: { error: "Bad batch 12" } },
+      ];
+      const mock = createMockFetch(responses);
+      const engine = createUploadEngine(config);
+
+      const res = await engine.execute({
+        stateDir: dir,
+        apiUrl: DEFAULT_HOST,
+        fetch: mock.fetchFn,
+        batchSize: 1,
+        maxRetries: 0,
+        retryDelayMs: 0,
+      });
+
+      expect(res.success).toBe(false);
+      expect(res.uploaded).toBe(11);
+      expect(res.batches).toBe(11);
+      // Periodic flush after batch 10 left 2 keys; failure flush after batch 11 left only key-12
+      expect(saveSpy).toHaveBeenCalledWith(["key-11", "key-12"]);
+      expect(await queue.loadDirtyKeys()).toEqual(["key-12"]);
+    });
   });
 });

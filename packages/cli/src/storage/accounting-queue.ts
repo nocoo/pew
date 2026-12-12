@@ -308,6 +308,8 @@ export function planAccountingUpdates(opts: {
   onWarning?: (source: string) => void;
   /** Exact replays can verify a previously saved annotation without changing it. */
   onVerified?: (key: string) => void;
+  /** Keys already verified by a higher-fidelity snapshot pass (e.g. Hermes model_ledger). */
+  skipKeys?: ReadonlySet<string>;
 }): AccountingRecord[] {
   // Old programmatic callers can omit a device ID at runtime. Their legacy
   // queue contract still works; annotations require explicit ownership.
@@ -339,6 +341,7 @@ export function planAccountingUpdates(opts: {
       evidence_snapshot_seq: d.evidence?.snapshotSeq ?? null,
     };
     const key = accountingKey(ref);
+    if (opts.skipKeys?.has(key)) continue;
     const old = incoming.get(key);
     const g = d.accounting ?? unknownAccounting(legacyCounts(d.tokens), d.model);
     if (d.evidence) {

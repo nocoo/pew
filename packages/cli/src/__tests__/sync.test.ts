@@ -14,7 +14,10 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { executeSync, type SyncProgressEvent } from "../commands/sync.js";
+import { executeReset } from "../commands/reset.js";
+import { AccountingQueue } from "../storage/accounting-queue.js";
 import { CursorStore } from "../storage/cursor-store.js";
+import { EvidenceQueue } from "../storage/evidence-queue.js";
 import { LocalQueue } from "../storage/local-queue.js";
 import type { QueueRecord } from "@pew/core";
 
@@ -1545,6 +1548,169 @@ describe("executeSync", () => {
       const res2 = await executeSync({ stateDir, deviceId: "dev-711", claudeDir });
       expect(res2.parseFailures).toBe(0);
       expect(res2.sources.claude).toBe(1);
+    });
+  });
+
+  describe("Hermes detail_revision stability and automatic rescan diffing", () => {
+    it("keeps Hermes model_ledger at detail_revision=1 and zero dirty keys across repeated automatic rescans", async () => {
+      const hermesDbPath = await writeFileEnsured(join(dataDir, "hermes/state.db"), "dummy");
+      const claudeDir = join(dataDir, ".claude");
+      const claudeFile = await writeFileEnsured(
+        join(claudeDir, "projects/p1/session.jsonl"),
+        `${claudeLine("2026-06-01T10:05:00.000Z", 500, 100, "msg_1")}\n`,
+      );
+      const startedAt = Date.parse("2026-06-01T10:15:00.000Z") / 1000;
+      let sessionInput = 1000;
+
+      const openHermesDb = () => ({
+        querySessions: () => [
+          {
+            id: "hermes-ses-1",
+            model: "gpt-5.4",
+            input_tokens: sessionInput,
+            output_tokens: 200,
+            cache_read_tokens: 100,
+            cache_write_tokens: 0,
+            reasoning_tokens: 0,
+            started_at: startedAt,
+            billing_provider: "openai",
+            cost_status: "estimated",
+            cost_source: "pricing",
+            estimated_cost_usd: 0.015,
+            has_cache_read: true,
+            has_cache_write: true,
+            has_reasoning: true,
+          },
+        ],
+        queryMainModelUsage: () => [
+          {
+            session_id: "hermes-ses-1",
+            model: "gpt-5.4",
+            billing_provider: "openai",
+            route_key: "a".repeat(64),
+            task: "",
+            input_tokens: sessionInput,
+            output_tokens: 200,
+            cache_read_tokens: 100,
+            cache_write_tokens: 0,
+            reasoning_tokens: 0,
+            api_call_count: 2,
+            first_seen: startedAt,
+            last_seen: startedAt + 60,
+            started_at: startedAt,
+            source: "cli",
+            cost_status: "estimated",
+            cost_source: "pricing",
+            estimated_cost_usd: 0.015,
+            has_cache_read: true,
+            has_cache_write: true,
+            has_reasoning: true,
+          },
+        ],
+        close: () => {},
+      });
+
+      const opts = {
+        stateDir,
+        deviceId: "dev-hermes",
+        claudeDir,
+        hermesDbPath,
+        openHermesDb,
+      };
+
+      const queue = new LocalQueue(stateDir);
+      const accountingQueue = new AccountingQueue(stateDir);
+      const evidenceQueue = new EvidenceQueue(stateDir);
+      const cursorStore = new CursorStore(stateDir);
+
+      // 1. Initial sync produces Hermes model_ledger at detail_revision=1 (never bumped to 2).
+      await executeSync(opts);
+      const initialDetails = (await accountingQueue.readFromOffset(0)).records.filter(
+        (r) => r.source === "hermes",
+      );
+      expect(initialDetails).toHaveLength(1);
+      expect(initialDetails[0]).toMatchObject({
+        source_revision: 1,
+        detail_revision: 1,
+        groups: [{ origin: "hermes:model_ledger", quality: "reported" }],
+      });
+
+      // Simulate successful upload clearing all dirty keys.
+      await queue.saveDirtyKeys([]);
+      await accountingQueue.saveDirtyKeys([]);
+      await evidenceQueue.saveDirtyKeys([]);
+
+      // 2. Repeated automatic rescans (simulating inode change on an unrelated file) must NOT
+      //    bump detail_revision or re-mark unchanged buckets/accounting/evidence dirty.
+      for (let cycle = 0; cycle < 3; cycle++) {
+        const cur = await cursorStore.load();
+        if (cur.files[claudeFile]) {
+          cur.files[claudeFile] = {
+            ...cur.files[claudeFile],
+            inode: cur.files[claudeFile].inode + 1,
+          };
+        }
+        await cursorStore.save(cur);
+
+        await executeSync(opts);
+
+        const afterDetails = (await accountingQueue.readFromOffset(0)).records.filter(
+          (r) => r.source === "hermes",
+        );
+        expect(afterDetails).toHaveLength(1);
+        expect(afterDetails[0]?.detail_revision).toBe(1);
+        expect(await queue.loadDirtyKeys()).toEqual([]);
+        expect(await accountingQueue.loadDirtyKeys()).toEqual([]);
+        expect(await evidenceQueue.loadDirtyKeys()).toEqual([]);
+      }
+
+      // 3. When Hermes actually changes during an automatic rescan, ONLY the changed bucket is dirty.
+      sessionInput = 1500;
+      const curBeforeChange = await cursorStore.load();
+      if (curBeforeChange.files[claudeFile]) {
+        curBeforeChange.files[claudeFile] = {
+          ...curBeforeChange.files[claudeFile],
+          inode: curBeforeChange.files[claudeFile].inode + 1,
+        };
+      }
+      await cursorStore.save(curBeforeChange);
+
+      await executeSync(opts);
+      expect(await queue.loadDirtyKeys()).toEqual([
+        "hermes|gpt-5.4|2026-06-01T10:00:00.000Z|dev-hermes",
+      ]);
+      const changedDetails = (await accountingQueue.readFromOffset(0)).records.filter(
+        (r) => r.source === "hermes",
+      );
+      expect(changedDetails[0]).toMatchObject({
+        source_revision: 2,
+        detail_revision: 1,
+        basis: {
+          input_tokens: 1500,
+          cached_input_tokens: 100,
+          output_tokens: 200,
+          total_tokens: 1800,
+        },
+        groups: [
+          {
+            origin: "hermes:model_ledger",
+            quality: "reported",
+            reported_costs: [expect.objectContaining({ kind: "estimate", status: "complete" })],
+          },
+        ],
+      });
+      expect(await accountingQueue.loadDirtyKeys()).toHaveLength(1);
+
+      // 4. Explicit `pew reset && pew sync` still marks all buckets and accounting dirty for full repair.
+      await queue.saveDirtyKeys([]);
+      await accountingQueue.saveDirtyKeys([]);
+      await executeReset({ stateDir });
+      await executeSync(opts);
+      expect((await queue.loadDirtyKeys())?.sort()).toEqual([
+        "claude-code|glm-5|2026-06-01T10:00:00.000Z|dev-hermes",
+        "hermes|gpt-5.4|2026-06-01T10:00:00.000Z|dev-hermes",
+      ]);
+      expect(await accountingQueue.loadDirtyKeys()).toHaveLength(2);
     });
   });
 });
