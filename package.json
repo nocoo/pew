@@ -34,7 +34,7 @@
     "cf": "1.1.0",
     "husky": "^9.1.7",
     "lint-staged": "17.7.0",
-    "miniflare": "5.20261207.0",
+    "miniflare": "5.20261208.1",
     "oxc-parser": "0.162.0",
     "typescript": "^7.0.2",
     "vitest": "5.1.2"
