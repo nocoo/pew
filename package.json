@@ -31,7 +31,7 @@
     "@playwright/test": "1.65.2",
     "@types/bun": "1.4.5",
     "@vitest/coverage-v8": "5.1.2",
-    "cf": "1.0.0",
+    "cf": "1.1.0",
     "husky": "^9.1.7",
     "lint-staged": "17.7.0",
     "miniflare": "5.20261207.0",
