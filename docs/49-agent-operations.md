@@ -73,7 +73,7 @@ Authorized operation only — never a per-edit step; a Web-only release does not
 ### Web Docker CD (jp2) and Railway recovery
 
 - Successful `main` push CI (`quality / Z1: Gate`) triggers `.github/workflows/release.yml` (pinned Docker CD), publishing `ghcr.io/nocoo/pew` and deploying one immutable-digest container (`pew-app`) to `/opt/pew` on jp2.
-- All Git hooks remain enabled; never use `railway up` or manual image rebuilds to bypass the proven-source CI/CD chain. Preserve pinned Bun (`1.4.0`), pinned Node (`26.13.1`), standalone `public`/`.next/static` assets, and `scripts/fix-standalone-swc-helpers.ts`.
+- All Git hooks remain enabled; never use `railway up` or manual image rebuilds to bypass the proven-source CI/CD chain. Preserve pinned Bun (`1.4.0`), pinned Node (`26.15.1`), standalone `public`/`.next/static` assets, and `scripts/fix-standalone-swc-helpers.ts`.
 - Public `pew.md` runs on jp2 with Full (strict) TLS, shared AOP, and `DEPLOY_PHASE=production` (temporary internal listener removed). Shared Caddy uses validated `SIGUSR1` hot reload, never a proxy restart.
 - Railway's runtime is stopped and its `main` trigger is removed, while its project, service, variables, and old deployment record remain for recovery — do not delete those resources.
 - An authorized Railway recovery must reuse the recorded old image in [docs/52-jp2-migration.md](52-jp2-migration.md), verify its running instance, digest, and health before routing back, and restore `DEPLOY_PHASE=precutover` before later releases. An image-only rollback on jp2 retains `DEPLOY_PHASE=production`.

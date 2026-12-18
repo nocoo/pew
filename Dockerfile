@@ -1,5 +1,5 @@
-ARG NODE_VERSION=26.13.1
-FROM node:${NODE_VERSION}-slim AS base
+ARG NODE_VERSION=26.15.1
+FROM node:${NODE_VERSION}-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS base
 
 # Keep Bun for workspace installs/build scripts while pinning every Node.js
 # execution in the build and runtime stages to the same supported major.
@@ -41,7 +41,7 @@ RUN bun run --filter @pew/core build \
   && bun run scripts/fix-standalone-swc-helpers.ts --required
 
 # --- Production image ---
-FROM node:${NODE_VERSION}-slim AS runner
+FROM node:${NODE_VERSION}-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1

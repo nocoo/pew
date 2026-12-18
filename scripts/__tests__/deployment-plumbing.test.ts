@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const source = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
-const revision = "88a1b548af2b2243e4e5a6b0e9f083868a2f746f";
+const revision = "a8a318475855b73cf5bdb642ddacb6d5dad5670c";
 const pipeline = source(".github/workflows/pipeline.yml");
 const slots = source(".github/workflows/quality-slots.yml");
 const compose = source("deploy/compose.yaml");
