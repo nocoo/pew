@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## v3.7.4
+
+### Changed
+
+- Adopt `@nocoo/basalt` (`^3.6.5`) `LoginBadge` component in `packages/web` login page and brand badge card.
+- Upgrade dependencies (`#822`): `next` (`16.5.1`), `@playwright/test` (`1.66.0`), `miniflare` (`5.20261208.1`), `cf` (`1.1.0`), `@cloudflare/vite-plugin` (`2.0.3`), `vite` (`8.4.2`), `@aws-sdk/client-s3` (`3.1189.0`), `@types/node` (`26.6.12`), `oxc-parser` (`0.162.0`), and `lint-staged` (`17.7.0`).
+
+### Operations
+
+- Scoped Web release: root and `@pew/web` bumped to `3.7.4`. `@nocoo/pew` CLI (`3.5.0`), `@pew/core` (`3.5.0`), `@pew/worker` (`3.3.5`), and `@pew/worker-read` (`3.4.2`) remain unchanged.
+
 ## v3.7.3 / @nocoo/pew@3.5.0
 
 ### Fixed
