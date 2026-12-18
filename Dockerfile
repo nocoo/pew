@@ -28,7 +28,7 @@ WORKDIR /app
 # resolver cannot load sharp's @img/sharp-linux-x64 native binding from inside
 # Next.js's Turbopack page-data collection workers under bun's isolated install
 # layout. The base image pins Node.js to the same supported major as the runner.
-RUN node --version | grep -Eq '^v26\.13\.1$'
+RUN node --version | grep -Eq '^v26\.15\.1$'
 
 COPY --from=deps /app ./
 COPY . .

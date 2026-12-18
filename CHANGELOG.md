@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v3.7.7
+
+### Fixed
+
+- Update Docker builder `node --version` assertion to `^v26\.15\.1$`.
+
+### Operations
+
+- Scoped Web release: root and `@pew/web` bumped to `3.7.7`. `@nocoo/pew` CLI (`3.5.0`), `@pew/core` (`3.5.0`), `@pew/worker` (`3.3.5`), and `@pew/worker-read` (`3.4.2`) remain unchanged.
+
 ## v3.7.6
 
 ### Changed
