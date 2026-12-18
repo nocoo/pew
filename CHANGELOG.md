@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v3.7.6
+
+### Changed
+
+- Bump Node.js to `26.15.1` (CVE-2026-143945) and `base-ci` to `v2026.27`.
+
+### Operations
+
+- Scoped Web release: root and `@pew/web` bumped to `3.7.6`. `@nocoo/pew` CLI (`3.5.0`), `@pew/core` (`3.5.0`), `@pew/worker` (`3.3.5`), and `@pew/worker-read` (`3.4.2`) remain unchanged.
+
 ## v3.7.5
 
 ### Changed
