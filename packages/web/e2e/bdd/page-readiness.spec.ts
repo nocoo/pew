@@ -72,10 +72,6 @@ const checks: Record<(typeof READINESS_PAGES)[number]["check"], (page: Page) => 
   },
   login: async (page) => {
     await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeEnabled();
-    await expect(page.getByRole("link", { name: "privacy policy", exact: true })).toHaveAttribute(
-      "href",
-      "/privacy",
-    );
   },
   privacy: async (page) => {
     await expect(

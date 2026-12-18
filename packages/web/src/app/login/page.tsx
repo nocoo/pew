@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Suspense, useState } from "react";
@@ -11,7 +10,6 @@ import { LoadingScreen } from "@nocoo/basalt/components/loading-screen";
 import { LoginBadge, LoginProviderButton, LoginScreen } from "@nocoo/basalt/components/login-badge";
 import { Github } from "@/components/icons/github";
 import { HeaderTooltip, HexlyLink } from "@/components/layout/hexly-link";
-import { SiteFooter } from "@/components/layout/site-footer";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { chromeIconClassName } from "@/lib/ghost-icon";
 
@@ -83,7 +81,6 @@ function LoginContent() {
           <ThemeToggle />
         </>
       }
-      footer={<SiteFooter />}
     >
       <LoginBadge
         brandName="pew"
@@ -104,12 +101,12 @@ function LoginContent() {
         title="Show your tokens"
         subtitle="Sign in to view your dashboard"
         error={badgeError}
-        status="Secure Auth"
+        status="Google OAuth"
       >
         {isInviteRequired ? (
           <>
             <p className="text-center text-xs text-basalt-muted-foreground">
-              An invite code is required to create your account.
+              Invite code required.
             </p>
             <Input
               type="text"
@@ -137,16 +134,6 @@ function LoginContent() {
         ) : (
           <LoginProviderButton provider="google" variant="secondary" onClick={handleGoogleLogin} />
         )}
-
-        <p className="text-center text-[10px] leading-relaxed text-basalt-muted-foreground/60">
-          By signing in you agree to our{" "}
-          <Link
-            href="/privacy"
-            className="underline transition-colors hover:text-basalt-muted-foreground"
-          >
-            privacy policy
-          </Link>
-        </p>
       </LoginBadge>
     </LoginScreen>
   );
