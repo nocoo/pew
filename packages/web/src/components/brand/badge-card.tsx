@@ -1,8 +1,7 @@
-import type { ReactNode } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-/** Multi-layer elevation used by login + landing badge cards */
+/** Multi-layer elevation used by landing badge card */
 export const BADGE_CARD_SHADOW = [
   "0 1px 2px rgba(0,0,0,0.06)",
   "0 4px 8px rgba(0,0,0,0.04)",
@@ -26,16 +25,6 @@ export function Barcode() {
       ))}
     </div>
   );
-}
-
-export interface BadgeCardProps {
-  children: ReactNode;
-  /** Small uppercase label in the primary header (e.g. DEV, CLI) */
-  badge?: string;
-  /** Optional footer content inside the status strip */
-  footer?: ReactNode;
-  className?: string;
-  contentClassName?: string;
 }
 
 export function PunchHole({ className }: { className?: string }) {
@@ -132,61 +121,6 @@ export function PassHeader({
   );
 }
 
-/**
- * Vertical work-badge chrome (login). Punch hole + barcode strip —
- * employee ID / bank badge metaphor.
- */
-export function BadgeCard({
-  children,
-  badge = "DEV",
-  footer,
-  className,
-  contentClassName,
-}: BadgeCardProps) {
-  return (
-    <div
-      data-basalt-surface-root=""
-      className={cn(
-        "relative flex flex-col overflow-hidden rounded-2xl bg-basalt-card",
-        "ring-1 ring-black/[0.08] dark:ring-white/[0.06]",
-        className,
-      )}
-      style={{ boxShadow: BADGE_CARD_SHADOW }}
-    >
-      <div className="bg-basalt-primary px-5 py-4">
-        <div className="flex items-center justify-between">
-          <PunchHole />
-          <div className="flex items-center gap-2">
-            <Image src="/logo-80.png" alt="" width={16} height={16} aria-hidden="true" />
-            <span className="font-handwriting text-sm font-semibold text-basalt-primary-foreground">
-              pew
-            </span>
-          </div>
-          <span className="text-[10px] font-medium uppercase tracking-widest text-basalt-primary-foreground/60">
-            {badge}
-          </span>
-        </div>
-        <div className="mt-3 flex items-center justify-between">
-          <span className="font-mono text-[9px] tracking-wider text-basalt-primary-foreground/40">
-            {credentialId()}
-          </span>
-          <div className="h-6" aria-hidden="true">
-            <Barcode />
-          </div>
-        </div>
-      </div>
-
-      <div className={cn("flex flex-1 flex-col", contentClassName)}>{children}</div>
-
-      {footer != null && (
-        <div className="mt-auto flex items-center justify-center border-t border-basalt-border bg-basalt-secondary/50 py-2.5">
-          {footer}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /** Tear line between boarding-pass coupons (vertical desktop / horizontal mobile). */
 export function PassPerforation({
   orientation = "vertical",
@@ -217,7 +151,7 @@ export function PassPerforation({
   );
 }
 
-/** Soft centered radial wash used behind public badge cards (login / landing). */
+/** Soft centered radial wash used behind the public landing card. */
 export function BadgeAmbientGlow() {
   return (
     <div
