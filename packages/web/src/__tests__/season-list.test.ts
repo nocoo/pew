@@ -1,4 +1,4 @@
-import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
+import { afterEach, describe, it, expect, vi, beforeEach } from "bun:test";
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -82,7 +82,7 @@ describe("GET /api/seasons", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     mockDbRead = createMockDbRead();
-    vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead as any);
+    vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead);
   });
 
   afterEach(() => {

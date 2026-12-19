@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import type { D1Database } from "@cloudflare/workers-types";
 
 import { memoryKv } from "../__test-helpers__/memory-kv";

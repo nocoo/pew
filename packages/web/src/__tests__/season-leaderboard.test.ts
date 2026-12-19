@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 
 // ---------------------------------------------------------------------------
 // Mocks
@@ -64,7 +64,7 @@ describe("GET /api/seasons/[seasonId]/leaderboard", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockDbRead = createMockDbRead();
-    vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead as any);
+    vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead);
   });
 
   it("should return teams ranked by total_tokens", async () => {
@@ -424,7 +424,7 @@ describe("GET /api/seasons/[seasonId]/leaderboard", () => {
 
       vi.clearAllMocks();
       mockDbRead = createMockDbRead();
-      vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead as any);
+      vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead);
 
       // Slug lookup — same mock data
       mockDbRead.getSeasonBySlug.mockResolvedValueOnce(ACTIVE_SEASON);

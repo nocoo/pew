@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "bun:test";
 
 // Mock auth and db modules to avoid next-auth import chain
 vi.mock("@/auth", () => ({

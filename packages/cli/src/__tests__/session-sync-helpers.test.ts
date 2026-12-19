@@ -6,7 +6,7 @@
  *   - toQueueRecord: rejection when a parser supplies a malformed project hash
  *   - sourceKey: every Source enum value (mapped + null + exhaustiveness throw)
  */
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import { toQueueRecord, sourceKey } from "../commands/session-sync.js";
 import type { SessionSnapshot, Source } from "@pew/core";
 

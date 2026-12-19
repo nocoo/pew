@@ -1,5 +1,5 @@
 import { MAX_RECORD_TOKENS, MAX_SESSION_DURATION_SECONDS } from "../constants.js";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import {
   validateIngestRecord,
   validateSessionIngestRecord,

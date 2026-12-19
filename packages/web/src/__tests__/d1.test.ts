@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { D1Client, D1Error, getD1Client, resetD1Client, localD1BaseUrl } from "../lib/d1";
 
 // Mock global fetch
@@ -265,9 +265,8 @@ describe("D1Client", () => {
       expect(mockFetch).toHaveBeenCalledTimes(1);
     });
 
-    it.each([undefined, [], [{ success: false }]])(
-      "rejects incomplete or failed batch results (%j)",
-      async (result) => {
+    for (const result of [undefined, [], [{ success: false }]]) {
+      it(`rejects incomplete or failed batch results (${JSON.stringify(result)})`, async () => {
         mockFetch.mockResolvedValueOnce({
           ok: true,
           json: async () => ({ success: true, result }),
@@ -275,8 +274,8 @@ describe("D1Client", () => {
         await expect(client.batch([{ sql: "SELECT 1" }])).rejects.toThrow(
           "Invalid D1 batch result",
         );
-      },
-    );
+      });
+    }
 
     it("should return empty array for empty batch", async () => {
       const results = await client.batch([]);

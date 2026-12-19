@@ -42,7 +42,7 @@ async function requireSettledState(stateDir: string): Promise<void> {
     await access(join(stateDir, "sync-commit.json"));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
-    throw new Error("Cannot read Pew state");
+    throw new Error("Cannot read Pew state", { cause: error });
   }
   throw new Error("Recover the pending sync before enriching details; no state was changed");
 }

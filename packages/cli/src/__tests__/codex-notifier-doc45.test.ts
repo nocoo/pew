@@ -8,7 +8,7 @@
  *   - status recognises both legacy /usr/bin/env node and the new
  *     runtime command variants as Pew-owned
  */
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

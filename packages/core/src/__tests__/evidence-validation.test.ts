@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { validateEvidenceRecord } from "../evidence-validation.js";
 import type { EvidenceRecord } from "../types.js";
 
@@ -36,7 +36,7 @@ describe("usage evidence trust boundary", () => {
     ).toBe(true);
   });
 
-  it.each([
+  const invalidCases = [
     null,
     [],
     1,
@@ -70,8 +70,11 @@ describe("usage evidence trust boundary", () => {
       { callType: "compaction" },
       { origin: "pi-session" },
     ].map((evidence) => ({ ...good, evidence: { ...good.evidence, ...evidence } })),
-  ])("rejects untrusted shape, numbers or provenance without echoing input (#%#)", (value) => {
-    const result = validateEvidenceRecord(value, 4);
-    expect(result).toEqual({ valid: false, error: "record[4]: invalid usage evidence" });
-  });
+  ];
+  for (const [index, value] of invalidCases.entries()) {
+    it(`rejects untrusted shape, numbers or provenance without echoing input (#${index})`, () => {
+      const result = validateEvidenceRecord(value, 4);
+      expect(result).toEqual({ valid: false, error: "record[4]: invalid usage evidence" });
+    });
+  }
 });

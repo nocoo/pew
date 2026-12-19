@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import { writeFile, rm, mkdtemp, rename } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";

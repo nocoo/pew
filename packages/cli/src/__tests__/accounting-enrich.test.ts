@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { executeEnrich, type EnrichOptions } from "../commands/enrich.js";
 import { AccountingQueue } from "../storage/accounting-queue.js";
 import * as syncCommands from "../commands/sync.js";

@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { expect, it } from "vitest";
+import { expect, it } from "bun:test";
 import { READINESS_PAGES, READINESS_REDIRECTS } from "../../packages/web/e2e/bdd/readiness-cases";
 import { seedReadiness } from "../readiness-seed";
 
@@ -15,7 +15,7 @@ it("maps every page to populated readiness or an explicit redirect", () => {
           .replace(/^\//, "")}`,
     )
     .sort();
-  const covered = [
+  const covered: string[] = [
     ...READINESS_PAGES.map((entry) => entry.route),
     ...READINESS_REDIRECTS.filter((entry) => entry.page).map((entry) => entry.from),
   ];

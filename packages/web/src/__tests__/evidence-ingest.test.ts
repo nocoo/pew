@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { MIN_CLIENT_VERSION } from "@pew/core";
 import { POST } from "@/app/api/ingest/evidence/route";
 import { resolveUser } from "@/lib/auth-helpers";

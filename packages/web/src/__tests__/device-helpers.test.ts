@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import type { AccountingRecord, ByDeviceResponse, DeviceCostDetail } from "@pew/core";
 import { accountingFixture } from "../../../core/src/__test-helpers__/accounting";
 import {

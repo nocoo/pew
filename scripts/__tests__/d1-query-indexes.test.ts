@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { memoryKv } from "../../packages/worker-read/src/__test-helpers__/memory-kv";
 import { handleLeaderboardRpc } from "../../packages/worker-read/src/rpc/leaderboard";
 import { handleUsersRpc } from "../../packages/worker-read/src/rpc/users";
@@ -70,8 +70,10 @@ describe("D1 query indexes against native SQLite", () => {
     source = "codex",
   ) {
     sqlite
-      .prepare(`INSERT INTO usage_records(user_id,device_id,source,model,hour_start,input_tokens,total_tokens)
-      VALUES (?,?,?,'m',?,?,?)`)
+      .prepare(
+        `INSERT INTO usage_records(user_id,device_id,source,model,hour_start,input_tokens,total_tokens)
+      VALUES (?,?,?,'m',?,?,?)`,
+      )
       .run(userId, deviceId, source, time, tokens, tokens);
   }
 
@@ -83,10 +85,12 @@ describe("D1 query indexes against native SQLite", () => {
     source = "codex",
   ) {
     sqlite
-      .prepare(`INSERT INTO usage_evidence(user_id,device_id,event_id,group_id,source,model,hour_start,
+      .prepare(
+        `INSERT INTO usage_evidence(user_id,device_id,event_id,group_id,source,model,hour_start,
       timestamp,call_type,origin,provider,granularity,time_precision,snapshot_seq,
       input_tokens,cached_input_tokens,output_tokens,reasoning_output_tokens,total_tokens)
-      VALUES (?,'d1',?,'g',?,'m',?,?,'request','test','test','operation','exact',1,?,0,0,0,?)`)
+      VALUES (?,'d1',?,'g',?,'m',?,?,'request','test','test','operation','exact',1,?,0,0,0,?)`,
+      )
       .run(userId, eventId, source, time, time, tokens, tokens);
   }
 

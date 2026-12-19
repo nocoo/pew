@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 
 const source = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
-const revision = "a8a318475855b73cf5bdb642ddacb6d5dad5670c";
+const revision = "75d55d94f2e58d570dac29bcda444b4ffa7b6efd";
 const pipeline = source(".github/workflows/pipeline.yml");
 const slots = source(".github/workflows/quality-slots.yml");
 const compose = source("deploy/compose.yaml");
@@ -10,9 +10,9 @@ const compose = source("deploy/compose.yaml");
 describe("Docker CD contract", () => {
   it("retains quality, API and browser lanes and adds a clean Linux image smoke", () => {
     for (const command of [
-      "bun run typecheck",
-      "bun run lint",
-      "bun run test:coverage",
+      `nocoo/base-ci/.github/actions/bun-check@${revision}`,
+      `nocoo/base-ci/.github/actions/bun-lint-fmt@${revision}`,
+      `nocoo/base-ci/.github/actions/bun-test@${revision}`,
       "bun run test:e2e",
       "bun run test:e2e:ui",
     ]) {

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "bun:test";
 
 describe("version", () => {
   const origEnv = process.env.NEXT_PUBLIC_APP_VERSION;

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import type { UsageRow } from "./usage-transforms";
 import { toDeviceDisplayData } from "./device-helpers";
 import { toUsageBreakdown } from "./usage-breakdown";

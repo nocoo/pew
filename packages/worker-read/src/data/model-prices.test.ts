@@ -7,7 +7,7 @@
  * regression floor independent of any other source.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import baseline from "./model-prices.json";
 import type { DynamicPricingEntry } from "../sync/types";
 

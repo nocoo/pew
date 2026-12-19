@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 
 const workflow = readFileSync(
   new URL("../../.github/workflows/pipeline.yml", import.meta.url),

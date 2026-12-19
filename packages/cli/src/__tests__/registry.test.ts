@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -89,31 +89,35 @@ describe("notifier registry", () => {
     expect(statuses["claude-code"]).toBe("not-installed");
   });
 
-  it("installAll catches driver.install errors and returns skip result", {
-    timeout: 15_000,
-  }, async () => {
-    // Mock the claude-hook install to throw
-    const claudeHook = await import("../notifier/claude-hook.js");
-    const spy = vi
-      .spyOn(claudeHook, "installClaudeHook")
-      .mockRejectedValue(new Error("Claude install boom"));
+  it(
+    "installAll catches driver.install errors and returns skip result",
+    {
+      timeout: 15_000,
+    },
+    async () => {
+      // Mock the claude-hook install to throw
+      const claudeHook = await import("../notifier/claude-hook.js");
+      const spy = vi
+        .spyOn(claudeHook, "installClaudeHook")
+        .mockRejectedValue(new Error("Claude install boom"));
 
-    try {
-      const results = await installAll(paths);
-      const claudeResult = results.find((r) => r.source === "claude-code");
+      try {
+        const results = await installAll(paths);
+        const claudeResult = results.find((r) => r.source === "claude-code");
 
-      expect(claudeResult).toBeDefined();
-      expect(claudeResult!.action).toBe("skip");
-      expect(claudeResult!.changed).toBe(false);
-      expect(claudeResult!.detail).toBe("Claude install boom");
-      expect(claudeResult!.warnings).toContain("Driver install failed");
+        expect(claudeResult).toBeDefined();
+        expect(claudeResult!.action).toBe("skip");
+        expect(claudeResult!.changed).toBe(false);
+        expect(claudeResult!.detail).toBe("Claude install boom");
+        expect(claudeResult!.warnings).toContain("Driver install failed");
 
-      // Other drivers should still have completed
-      expect(results).toHaveLength(5);
-    } finally {
-      spy.mockRestore();
-    }
-  });
+        // Other drivers should still have completed
+        expect(results).toHaveLength(5);
+      } finally {
+        spy.mockRestore();
+      }
+    },
+  );
 
   it("uninstallAll catches driver.uninstall errors and returns skip result", async () => {
     // First install so there's something to uninstall

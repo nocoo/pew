@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { accountingFixture } from "../../../core/src/__test-helpers__/accounting";
 import { mergeUsageRows } from "./usage-aggregation";
 

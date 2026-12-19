@@ -39,11 +39,11 @@ jobs:
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: "1.4.0"
+          bun-version: "1.5.0"
 
       - run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Run admission primitive test only
         # Focused invocation: only this one file. We do not run full L1
         # on Windows/macOS matrix (see workflow header for rationale).
-        run: bunx vitest run packages/cli/src/__tests__/admission-primitive.test.ts
+        run: bun test packages/cli/src/__tests__/admission-primitive.test.ts

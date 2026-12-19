@@ -9,8 +9,7 @@
  * declare its own `vi.mock("@/lib/db", ...)` etc.
  */
 
-import { vi } from "vitest";
-import type { MockedFunction } from "vitest";
+import { vi, type Mock } from "bun:test";
 import type { DbRead, DbWrite } from "@/lib/db";
 import type { resolveUser as ResolveUserFn } from "@/lib/auth-helpers";
 
@@ -21,7 +20,7 @@ import type { resolveUser as ResolveUserFn } from "@/lib/auth-helpers";
 /**
  * Typed accessor for the hoisted `vi.mock("@/lib/auth-helpers", ...)` that
  * each route test sets up locally. The `vi.mock(...)` call MUST stay in each
- * test file (Vitest hoisting); this helper only centralizes the post-hoist
+ * test file (hoisting); this helper only centralizes the post-hoist
  * dynamic import + cast and provides a sharper type than
  * `ReturnType<typeof vi.fn>` so that `mockResolvedValue` is type-checked.
  *
@@ -30,10 +29,10 @@ import type { resolveUser as ResolveUserFn } from "@/lib/auth-helpers";
  *   const { resolveUser } = await loadMockedAuthHelpers();
  */
 export async function loadMockedAuthHelpers(): Promise<{
-  resolveUser: MockedFunction<typeof ResolveUserFn>;
+  resolveUser: Mock<typeof ResolveUserFn>;
 }> {
   const mod = (await import("@/lib/auth-helpers")) as unknown as {
-    resolveUser: MockedFunction<typeof ResolveUserFn>;
+    resolveUser: Mock<typeof ResolveUserFn>;
   };
   return { resolveUser: mod.resolveUser };
 }

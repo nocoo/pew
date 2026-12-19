@@ -1,5 +1,5 @@
 import type { LeaderboardSnapshot, LeaderboardSnapshotRow } from "@pew/core";
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "bun:test";
 import { GET } from "@/app/api/leaderboard/route";
 import * as dbModule from "@/lib/db";
 import { isAdminUser } from "@/lib/admin";

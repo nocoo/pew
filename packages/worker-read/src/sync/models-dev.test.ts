@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import sample from "./__fixtures__/models-dev.sample.json";
 import { parseModelsDev } from "./models-dev";
 

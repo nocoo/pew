@@ -51,7 +51,7 @@ export class EvidenceQueue extends BaseQueue<EvidenceRecord> {
       raw = await readFile(this.queuePath);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return { records: [], newOffset: 0 };
-      throw new Error("Invalid usage evidence ledger");
+      throw new Error("Invalid usage evidence ledger", { cause: error });
     }
     try {
       const records = raw

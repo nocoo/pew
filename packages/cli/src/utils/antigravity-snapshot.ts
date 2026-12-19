@@ -17,7 +17,7 @@ export async function readAntigravityBaseline(
     raw = await readFile(join(stateDir, "queue.jsonl"), "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw new Error("Cannot verify previous usage queue");
+    throw new Error("Cannot verify previous usage queue", { cause: error });
   }
   try {
     const rows = raw

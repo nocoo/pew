@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { DELETE } from "./route";
 import { createMockDbRead, createMockDbWrite, loadMockedAuthHelpers } from "@/__tests__/test-utils";
 import * as dbModule from "@/lib/db";

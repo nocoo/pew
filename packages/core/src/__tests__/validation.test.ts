@@ -4,7 +4,7 @@
  * Covers primitive validators, ingest record validation,
  * and session record validation with edge cases.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { MAX_STRING_LENGTH } from "../constants.js";
 import {
   isRetiredSourceRecord,

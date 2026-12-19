@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -116,7 +116,9 @@ describe("real D1 lifecycle", () => {
       stderr: new Response("synthetic migration failure").body,
       exited: Promise.resolve(1),
     }));
-    vi.stubGlobal("Bun", { spawn });
+    const spawnSpy = vi
+      .spyOn(Bun, "spawn")
+      .mockImplementation(spawn as unknown as typeof Bun.spawn);
     try {
       await expect(localIsolatedEnv()).rejects.toThrow("synthetic migration failure");
       expect(spawn).toHaveBeenCalledWith(
@@ -128,6 +130,7 @@ describe("real D1 lifecycle", () => {
         }),
       );
     } finally {
+      spawnSpy.mockRestore();
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
     }

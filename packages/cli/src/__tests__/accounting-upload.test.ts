@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import type { AccountingRecord } from "@pew/core";
 import { AccountingQueue, accountingKey } from "../storage/accounting-queue.js";
 import { LocalQueue } from "../storage/local-queue.js";

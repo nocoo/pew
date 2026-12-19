@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { handleSessionsRpc } from "../../packages/worker-read/src/rpc/sessions";
 
 const migration = (name: string) => readFileSync(resolve("scripts/migrations", name), "utf8");

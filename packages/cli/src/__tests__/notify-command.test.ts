@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
+import { describe, expect, it, vi, beforeEach, afterEach } from "bun:test";
 import type { CoordinatorRunResult, SyncCycleResult, SyncTrigger } from "@pew/core";
 
 // Mock the real sync modules so the default executeSyncFn can be tested
@@ -122,22 +122,20 @@ describe("executeNotify", () => {
   });
 
   it("custom executeSyncFn result flows through coordinator to final result", async () => {
-    const executeSyncFn = vi.fn(
-      async (): Promise<SyncCycleResult> => ({
-        tokenSync: {
-          totalDeltas: 5,
-          totalRecords: 3,
-          filesScanned: { claude: 2 },
-          sources: { claude: 3 },
-        },
-        sessionSync: {
-          totalSnapshots: 2,
-          totalRecords: 2,
-          filesScanned: { claude: 1 },
-          sources: { claude: 2 },
-        },
-      }),
-    );
+    const executeSyncFn = vi.fn(async (): Promise<SyncCycleResult> => ({
+      tokenSync: {
+        totalDeltas: 5,
+        totalRecords: 3,
+        filesScanned: { claude: 2 },
+        sources: { claude: 3 },
+      },
+      sessionSync: {
+        totalSnapshots: 2,
+        totalRecords: 2,
+        filesScanned: { claude: 1 },
+        sources: { claude: 2 },
+      },
+    }));
 
     const result = await executeNotify({
       source: "opencode",
@@ -155,12 +153,10 @@ describe("executeNotify", () => {
   });
 
   it("executeSyncFn returns partial success when session sync fails", async () => {
-    const executeSyncFn = vi.fn(
-      async (): Promise<SyncCycleResult> => ({
-        tokenSync: { totalDeltas: 3, totalRecords: 2, filesScanned: {}, sources: {} },
-        sessionSyncError: "session db locked",
-      }),
-    );
+    const executeSyncFn = vi.fn(async (): Promise<SyncCycleResult> => ({
+      tokenSync: { totalDeltas: 3, totalRecords: 2, filesScanned: {}, sources: {} },
+      sessionSyncError: "session db locked",
+    }));
 
     const result = await executeNotify({
       source: "claude-code",
@@ -178,22 +174,20 @@ describe("executeNotify", () => {
   });
 
   it("executeSyncFn returns both results on full success", async () => {
-    const executeSyncFn = vi.fn(
-      async (): Promise<SyncCycleResult> => ({
-        tokenSync: {
-          totalDeltas: 10,
-          totalRecords: 8,
-          filesScanned: { gemini: 4 },
-          sources: { gemini: 8 },
-        },
-        sessionSync: {
-          totalSnapshots: 5,
-          totalRecords: 5,
-          filesScanned: { gemini: 3 },
-          sources: { gemini: 5 },
-        },
-      }),
-    );
+    const executeSyncFn = vi.fn(async (): Promise<SyncCycleResult> => ({
+      tokenSync: {
+        totalDeltas: 10,
+        totalRecords: 8,
+        filesScanned: { gemini: 4 },
+        sources: { gemini: 8 },
+      },
+      sessionSync: {
+        totalSnapshots: 5,
+        totalRecords: 5,
+        filesScanned: { gemini: 3 },
+        sources: { gemini: 5 },
+      },
+    }));
 
     const result = await executeNotify({
       source: "pi",
@@ -457,8 +451,8 @@ describe("trailing-edge cooldown sync", () => {
   });
 
   it("does not schedule trailing sync when cooldown does not fire", async () => {
-    const coordinatedSyncFn = vi.fn(
-      async (): Promise<CoordinatorRunResult> => makeResult({ cycles: [{}] }),
+    const coordinatedSyncFn = vi.fn(async (): Promise<CoordinatorRunResult> =>
+      makeResult({ cycles: [{}] }),
     );
 
     await executeNotify({
@@ -474,13 +468,12 @@ describe("trailing-edge cooldown sync", () => {
   });
 
   it("does not schedule trailing sync when cooldownRemainingMs is missing", async () => {
-    const coordinatedSyncFn = vi.fn(
-      async (): Promise<CoordinatorRunResult> =>
-        makeResult({
-          skippedSync: true,
-          skippedReason: "cooldown",
-          // cooldownRemainingMs NOT set
-        }),
+    const coordinatedSyncFn = vi.fn(async (): Promise<CoordinatorRunResult> =>
+      makeResult({
+        skippedSync: true,
+        skippedReason: "cooldown",
+        // cooldownRemainingMs NOT set
+      }),
     );
 
     await executeNotify({
@@ -598,13 +591,12 @@ describe("trailing-edge cooldown sync", () => {
       JSON.stringify({ pid: 1, startedAt: new Date().toISOString() }),
     );
 
-    const coordinatedSyncFn = vi.fn(
-      async (): Promise<CoordinatorRunResult> =>
-        makeResult({
-          skippedSync: true,
-          skippedReason: "cooldown",
-          cooldownRemainingMs: 10,
-        }),
+    const coordinatedSyncFn = vi.fn(async (): Promise<CoordinatorRunResult> =>
+      makeResult({
+        skippedSync: true,
+        skippedReason: "cooldown",
+        cooldownRemainingMs: 10,
+      }),
     );
 
     await executeNotify({

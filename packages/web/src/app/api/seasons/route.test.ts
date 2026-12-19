@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { GET } from "./route";
 import { createMockDbRead, makeGetRequest } from "@/__tests__/test-utils";
 

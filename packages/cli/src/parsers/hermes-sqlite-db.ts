@@ -84,8 +84,10 @@ function getSqliteOpener(): ((dbPath: string) => SqliteDb) | null {
     // require("node:sqlite"). Intercept process.emit, swallow the
     // specific SQLite warning, then restore normal behaviour.
     const origEmit = process.emit;
-    // biome-ignore lint/suspicious/noExplicitAny: process.emit override needs (process as any) to reassign the frozen signature
-    (process as any).emit = (event: string, ...args: unknown[]) => {
+    const processEmitter = process as unknown as {
+      emit: (event: string, ...args: unknown[]) => boolean;
+    };
+    processEmitter.emit = (event: string, ...args: unknown[]) => {
       if (
         event === "warning" &&
         args[0] instanceof Error &&

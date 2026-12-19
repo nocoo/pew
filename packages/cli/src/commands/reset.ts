@@ -90,7 +90,7 @@ async function resetLocked(opts: ResetOptions): Promise<ResetResult> {
     }
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT")
-      throw new Error("Cannot verify previous session queue");
+      throw new Error("Cannot verify previous session queue", { cause: error });
   }
   const keep = new Set<string>();
   const preserved: Array<() => Promise<void>> = [];

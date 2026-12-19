@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { DatabaseSync } from "node:sqlite";
 import { DELETE } from "@/app/api/account/delete/route";
 import * as dbModule from "@/lib/db";

@@ -123,7 +123,7 @@ export function readAuditInputs(root: string): Map<string, string> {
   for (const path of [
     "package.json",
     "bun.lock",
-    "vitest.config.ts",
+    "bunfig.toml",
     "AGENTS.md",
     "scripts/ponytail-audit.sh",
     ".agents/skills/ponytail-audit/SKILL.md",
@@ -568,8 +568,7 @@ export function auditPew(files: ReadonlyMap<string, string>, db: AuditDatabase) 
         const properties = n.properties as Node[];
         const sql = properties.find((p) => member(p.key) === "sql")?.value as Node | undefined;
         const params = properties.find((p) => member(p.key) === "params")?.value as
-          | Node
-          | undefined;
+          Node | undefined;
         const values = params?.elements as Node[] | undefined;
         return (
           literal(sql) === `DELETE FROM ${table} WHERE ${column} = ?` &&

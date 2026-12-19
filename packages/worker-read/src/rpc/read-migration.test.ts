@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { D1Database, KVNamespace } from "@cloudflare/workers-types";
 import { handleSeasonsRpc, type SeasonsRpcRequest } from "./seasons";
 import { handleAdminRpc, type AdminRpcRequest } from "./admin";

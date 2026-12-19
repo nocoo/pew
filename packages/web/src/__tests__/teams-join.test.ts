@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { createMockDbRead, createMockDbWrite, loadMockedAuthHelpers } from "./test-utils";
 import * as dbModule from "@/lib/db";
 import { inMemoryRateLimiter } from "@/lib/rate-limit";

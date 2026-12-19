@@ -1,6 +1,6 @@
 /** Actual CLI entry points forward native database openers and active source paths. */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { homedir } from "node:os";
 import { join } from "node:path";
 

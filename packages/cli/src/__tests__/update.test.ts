@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import { executeUpdate } from "../commands/update.js";
 
 describe("executeUpdate", () => {

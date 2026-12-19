@@ -4,7 +4,7 @@
  * These tests validate that the type definitions compile correctly
  * and that Source retains active and historical tool identities.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import type {
   ByteOffsetCursor,
   CodexCursor,

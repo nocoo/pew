@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { createMockDbRead, createMockDbWrite, loadMockedAuthHelpers } from "./test-utils";
 import * as dbModule from "@/lib/db";
 
@@ -170,7 +170,7 @@ describe("POST /api/teams", () => {
     vi.mocked(dbModule.getDbWrite).mockResolvedValue(mockDbWrite as unknown as dbModule.DbWrite);
     // Deterministic UUIDs for testing
     let callIdx = 0;
-    const uuids = [
+    const uuids: Array<`${string}-${string}-${string}-${string}-${string}`> = [
       "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
       "11111111-2222-3333-4444-555555555555",
       "66666666-7777-8888-9999-000000000000",

@@ -9,7 +9,7 @@ Docs: [README](README.md) · [Operations](docs/49-agent-operations.md) · [E2E I
 - Workers (`packages/worker` = `pew-ingest`, `packages/worker-read` = `pew`) use `cf@1.0.0` + `cloudflare.config.ts` + `vite.config.ts` (Build Output v1 at `.cloudflare/output/v1/workers/default/`): run `cf workers types`, `cf dev`, `cf build`, `cf deploy --prebuilt --dry-run` inside each worker dir; D1 migrations use UUID (`cf d1 migrations apply 5c00ebbf-a0ed-49d9-a64f-5712c272e96f --dir scripts/migrations`).
 - Build `@pew/core` (`bun run --cwd packages/core build`) before typecheck, unit, or E2E on a fresh tree; web env names live in `packages/web/.env.example`.
 - E2E lanes (`test:e2e` on `:17020`, `test:e2e:ui` on `:27020`) require an env-free clone (no `.env*`) and fail on port conflict; CLI E2E is `test:e2e:cli`.
-- Run `bun run prepare` in fresh worktrees so Husky hooks fire; `pre-push` rejects `.env*` files and runs L3/L4/G1/G2 on branch and tag pushes.
+- Fresh worktrees inherit `.githooks/` once `git config core.hooksPath .githooks` is set; `pre-commit` runs `bun fmt --staged`, `bun lint --staged`, index-snapshot `bun check` + `bun test --coverage`, and `gitleaks`; `pre-push` rejects `.env*` files and runs L3/L4/G2 on branch and tag pushes.
 - Never use `bun run release` for scoped releases — it bumps every package and Worker and pushes without prompting.
 
 ## Invariants
@@ -32,7 +32,9 @@ Follows `system1-quality` ([quality-slots.yml](.github/workflows/quality-slots.y
 
 - `L2 Runtime`: `N/A` (API/Worker HTTP runs in `L3 Integration`; CLI pipeline runs in `test:e2e:cli`).
 - `P1 Package`: `enforced` for Web container smoke in CI; `@nocoo/pew` npm publish check is `manual`.
-- `L1 Unit`: >=80% x4; `vitest.config.ts` excludes `.tsx` views, client hooks, thin auth/proxy/R2/RPC adapters, and CLI orchestrators.
+- `L1 Unit`: >=90% aggregate lines/functions via `bun test --coverage` + `base-ci` `bun-test` (`lcov_gate.ts`); Bun LCOV omits `BRF/BRH` branch counts and `bunfig.toml` excludes `scripts/**`, `.tsx` views, client hooks, thin auth/proxy/R2/RPC adapters, and CLI orchestrators.
+- `S2 Lint` gaps: `bun lint` lacks Biome's `css/*` / `html/*` rules, `performance/noDelete`, and `security/noSecrets` (secrets are covered by G1 `gitleaks`).
+- `S1 Types`: `bun check --no-script` checks all packages and `tsconfig.e2e.json`; `typescript` remains installed because `next build` and `@pew/core`/`@pew/cli` emit require it (`@pew/worker` and `@pew/worker-read` exclude `*.test.ts` so `@cloudflare/workers-types` stays pure).
 
 ## Skills
 

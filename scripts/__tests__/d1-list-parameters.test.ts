@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { D1Database, KVNamespace } from "@cloudflare/workers-types";
 import { handleLeaderboardRpc } from "../../packages/worker-read/src/rpc/leaderboard";
 import { readFileSync } from "node:fs";
@@ -9,8 +9,8 @@ import { GET } from "../../packages/web/src/app/api/leaderboard/route";
 import { getDbRead } from "../../packages/web/src/lib/db";
 import { createMockDbRead } from "../../packages/web/src/__tests__/test-utils";
 
-vi.mock("@/lib/db", () => ({ getDbRead: vi.fn() }));
-vi.mock("@/lib/auth-helpers", () => ({ resolveUser: vi.fn() }));
+vi.mock("../../packages/web/src/lib/db", () => ({ getDbRead: vi.fn() }));
+vi.mock("../../packages/web/src/lib/auth-helpers", () => ({ resolveUser: vi.fn() }));
 
 const ids = ["u1", ...Array.from({ length: 100 }, (_, i) => `other-${i}`)];
 const teamIds = ["t1", ...ids];

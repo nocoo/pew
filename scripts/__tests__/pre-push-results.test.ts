@@ -2,9 +2,9 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 
-const hook = resolve(".husky/pre-push");
+const hook = resolve(".githooks/pre-push");
 const lanes = [
   ["test:e2e", "API E2E tests did not pass."],
   ["test:e2e:ui", "Browser E2E tests did not pass."],

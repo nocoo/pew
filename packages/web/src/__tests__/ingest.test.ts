@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { MIN_CLIENT_VERSION } from "@pew/core";
 import { POST } from "@/app/api/ingest/route";
 import { loadMockedAuthHelpers } from "./test-utils";

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import * as dbModule from "@/lib/db";
 import { createMockDbRead } from "./test-utils";
 
@@ -28,7 +28,7 @@ describe("GET /api/admin/storage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockDbRead = createMockDbRead();
-    vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead as any);
+    vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead);
   });
 
   it("should return 403 when not admin", async () => {

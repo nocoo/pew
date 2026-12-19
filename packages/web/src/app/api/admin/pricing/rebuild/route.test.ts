@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { POST } from "./route";
 import { createMockDbRead, makeJsonRequest } from "@/__tests__/test-utils";
 import type { SyncOutcomeDto } from "@/lib/rpc-types";

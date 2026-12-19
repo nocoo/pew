@@ -17,7 +17,7 @@
  * §4.1/#4 — Windows self-path check must compare case-insensitively so
  *   a case-differing saved-original still trips the self-notify guard.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import vm from "node:vm";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

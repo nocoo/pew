@@ -28,9 +28,7 @@ export interface RebuildDynamicPricingRequest {
 }
 
 export type PricingRpcRequest =
-  | GetDynamicPricingRequest
-  | GetDynamicPricingMetaRequest
-  | RebuildDynamicPricingRequest;
+  GetDynamicPricingRequest | GetDynamicPricingMetaRequest | RebuildDynamicPricingRequest;
 
 // ---------------------------------------------------------------------------
 // Handlers

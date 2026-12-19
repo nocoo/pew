@@ -182,11 +182,7 @@ export function formatMonth(year: number, month: number): string {
 // Peak-hour detection (re-exported from date-helpers-peaks.ts)
 // ---------------------------------------------------------------------------
 
-export {
-  detectPeakHours,
-  detectPeakHoursFromProfile,
-  type PeakSlot,
-} from "./date-helpers-peaks";
+export { detectPeakHours, detectPeakHoursFromProfile, type PeakSlot } from "./date-helpers-peaks";
 
 // ---------------------------------------------------------------------------
 // Duration formatting

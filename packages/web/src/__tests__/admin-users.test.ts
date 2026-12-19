@@ -2,7 +2,7 @@
  * Tests for GET /api/admin/users
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { GET } from "@/app/api/admin/users/route";
 
 // Mock admin resolver

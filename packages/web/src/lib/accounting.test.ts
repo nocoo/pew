@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import type { AccountingAnnotation, AccountingGroup } from "@pew/core";
 import { buildPricingMap, type DynamicPricingEntry } from "./pricing";
 import { estimateUsageCost, summarizeAccounting } from "./accounting";

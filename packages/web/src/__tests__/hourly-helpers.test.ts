@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import { toHourlyByDevice, toHourlyByModel, toHourlyByAgent } from "@/lib/usage-helpers";
 import type { UsageRow } from "@/hooks/use-usage-data";
 

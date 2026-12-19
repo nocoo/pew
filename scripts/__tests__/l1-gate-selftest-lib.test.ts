@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { parseCoverageText, probePassed } from "../l1-gate-selftest-lib.js";
 
 describe("l1-gate-selftest-lib", () => {

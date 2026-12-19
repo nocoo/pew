@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import {
   BASE_NAV_GROUPS,
   ADMIN_NAV_GROUP,

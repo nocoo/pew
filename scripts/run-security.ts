@@ -5,7 +5,7 @@
  * 2. gitleaks: secret leak scan (unpushed commits)
  *
  * Single source of truth — called by both `bun run test:security`
- * and `.husky/pre-push`.
+ * and `.githooks/pre-push`.
  *
  * Default: tool missing → hard failure with install instructions.
  * Set PEW_G2_SOFT=1 for soft-degrade mode (warn and skip).

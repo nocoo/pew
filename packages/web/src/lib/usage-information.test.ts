@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { usageInformation } from "./usage-information";
 import { buildPricingMap, getDefaultPricingMap } from "./pricing";
 import type { AccountedUsage } from "./accounting";

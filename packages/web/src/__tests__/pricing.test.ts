@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import {
   getModelPricing,
   estimateCost,
@@ -521,7 +521,7 @@ describe("pricing", () => {
         cached: 0.31,
       });
       const p = lookupPricing(getDefaultPricingMap(), "gemini-4-neon", "antigravity");
-      expect(p).toEqual(DEFAULT_SOURCE_DEFAULTS.antigravity);
+      expect(p).toEqual(DEFAULT_SOURCE_DEFAULTS.antigravity!);
     });
   });
 });

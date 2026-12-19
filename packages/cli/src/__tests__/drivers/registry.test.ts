@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "bun:test";
 import { createTokenDrivers, createSessionDrivers } from "../../drivers/registry.js";
 
 // ---------------------------------------------------------------------------

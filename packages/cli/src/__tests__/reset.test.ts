@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "bun:test";
 import { mkdtemp, writeFile, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -83,11 +83,11 @@ describe("executeReset", () => {
 
   it("should propagate non-ENOENT errors", async () => {
     const permError = Object.assign(new Error("EACCES"), { code: "EACCES" });
-    const unlinkFn = vi.fn().mockRejectedValue(permError);
+    const unlinkFn: typeof import("node:fs/promises").unlink = vi
+      .fn()
+      .mockRejectedValue(permError) as unknown as typeof import("node:fs/promises").unlink;
 
-    await expect(executeReset({ stateDir: tempDir, unlinkFn: unlinkFn as any })).rejects.toThrow(
-      "EACCES",
-    );
+    await expect(executeReset({ stateDir: tempDir, unlinkFn })).rejects.toThrow("EACCES");
   });
 
   it("should return correct file names in order", async () => {
@@ -111,7 +111,10 @@ describe("executeReset", () => {
       throw err;
     });
 
-    await executeReset({ stateDir: tempDir, unlinkFn: unlinkFn as any });
+    await executeReset({
+      stateDir: tempDir,
+      unlinkFn: unlinkFn as unknown as typeof import("node:fs/promises").unlink,
+    });
 
     expect(calls).toHaveLength(6);
     expect(calls[0]).toBe(join(tempDir, "cursors.json"));

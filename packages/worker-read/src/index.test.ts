@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import worker from "./index";
 import type { Env } from "./index";
 import { WORKER_VERSION } from "./index";

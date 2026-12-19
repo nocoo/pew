@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import worker, { type Env } from "./index";
 import { accountingFixture } from "../../core/src/__test-helpers__/accounting";
 

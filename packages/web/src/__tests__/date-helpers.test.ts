@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, afterEach } from "bun:test";
 import {
   PERIOD_OPTIONS,
   OVERVIEW_PERIOD_OPTIONS,

@@ -83,10 +83,7 @@ export interface GetSessionRecordsRequest {
 }
 
 export type SessionsRpcRequest =
-  | ListSessionsRequest
-  | GetSessionStatsRequest
-  | CountSessionsRequest
-  | GetSessionRecordsRequest;
+  ListSessionsRequest | GetSessionStatsRequest | CountSessionsRequest | GetSessionRecordsRequest;
 
 // ---------------------------------------------------------------------------
 // Handlers

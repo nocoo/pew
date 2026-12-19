@@ -2,20 +2,25 @@
   "name": "pew-monorepo",
   "version": "3.7.7",
   "private": true,
+  "packageManager": "bun@1.5.0",
   "workspaces": [
     "packages/*"
   ],
   "scripts": {
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
+    "test": "bun test",
+    "test:watch": "bun test --watch",
+    "test:coverage": "bun test --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage",
     "dev": "bun run --cwd packages/web dev",
     "build": "rm -f packages/*/tsconfig.tsbuildinfo && bun run --filter @pew/core build && bun run --filter @pew/web build",
-    "typecheck": "bun run --filter '*' typecheck && tsc --noEmit -p tsconfig.e2e.json",
-    "lint": "biome check --no-errors-on-unmatched --error-on-warnings --max-diagnostics=500 .",
+    "typecheck": "bun run --filter '*' typecheck && bun check --no-script -p tsconfig.e2e.json",
+    "lint": "bun lint --no-script --max-warnings=0",
+    "lint:fix": "bun lint --no-script --fix",
+    "format": "bun fmt --check --no-script",
+    "format:write": "bun fmt --no-script",
+    "check": "bun fmt --check --no-script && bun lint --no-script --max-warnings=0 && bun run typecheck",
     "lint:typecheck": "bash scripts/parallel-typecheck.sh",
     "test:e2e": "bun run scripts/run-e2e.ts",
-    "test:e2e:cli": "vitest run --config vitest.e2e-cli.config.ts",
+    "test:e2e:cli": "bun test packages/cli/src/__tests__/e2e",
     "test:e2e:ui": "bun run scripts/run-e2e-ui.ts",
     "test:e2e:bdd": "bun run test:e2e:ui",
     "test:security": "bun run scripts/run-security.ts",
@@ -23,21 +28,15 @@
     "sync": "bun run build && NODE_TLS_REJECT_UNAUTHORIZED=0 bun packages/cli/dist/bin.js sync --dev",
     "sync:prod": "bun run build && bun packages/cli/dist/bin.js sync",
     "release": "bun run scripts/release.ts",
-    "sync-prices": "bun scripts/sync-prices.ts",
-    "prepare": "husky"
+    "sync-prices": "bun scripts/sync-prices.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
     "@playwright/test": "1.66.0",
-    "@types/bun": "1.4.5",
-    "@vitest/coverage-v8": "5.1.2",
+    "@types/bun": "1.5.0",
     "cf": "1.1.0",
-    "husky": "^9.1.7",
-    "lint-staged": "17.7.0",
     "miniflare": "5.20261208.1",
     "oxc-parser": "0.162.0",
-    "typescript": "^7.0.2",
-    "vitest": "5.1.2"
+    "typescript": "^7.0.2"
   },
   "overrides": {
     "brace-expansion@^2": "2.0.3",

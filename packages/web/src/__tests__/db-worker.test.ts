@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "bun:test";
 import { createWorkerDbRead } from "@/lib/db-worker";
 
 const originalEnv = { ...process.env };
@@ -93,7 +93,7 @@ describe("createWorkerDbRead", () => {
     const timeout = new DOMException("The operation timed out", "TimeoutError");
     vi.spyOn(AbortSignal, "timeout").mockReturnValue(controller.signal);
     const response = Response.json({ result: null });
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, options) => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation((async (_url, options) => {
       const signal = options?.signal;
       if (!signal) throw new Error("Missing RPC deadline");
       if (phase === "headers") {
@@ -108,7 +108,7 @@ describe("createWorkerDbRead", () => {
           }),
       );
       return response;
-    });
+    }) as typeof fetch);
     const pending = createWorkerDbRead()[method]({});
     const assertion = expect(pending).rejects.toBe(timeout);
     if (phase === "body") await vi.waitFor(() => expect(response.json).toHaveBeenCalledOnce());

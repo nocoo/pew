@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { GET } from "@/app/api/usage/route";
 import * as dbModule from "@/lib/db";
 import { createMockDbRead, loadMockedAuthHelpers, makeGetRequest } from "./test-utils";
@@ -27,7 +27,7 @@ describe("GET /api/usage", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockDbRead = createMockDbRead();
-    vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead as any);
+    vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead);
   });
 
   describe("authentication", () => {

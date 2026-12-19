@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { toQueueRecord } from "../commands/session-sync-helpers.js";
 import { hashProjectRef } from "../utils/hash-project-ref.js";
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import { mkdtemp, writeFile, rm, mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";

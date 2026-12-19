@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { expect, it } from "vitest";
+import { expect, it } from "bun:test";
 import type { D1Client } from "../../packages/web/src/lib/d1";
 import { rotateTeamInvites } from "../rotate-team-invites";
 

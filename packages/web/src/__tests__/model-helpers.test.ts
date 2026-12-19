@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import { shortModel, toModelEvolutionPoints } from "@/lib/model-helpers";
 import type { UsageRow } from "@/hooks/use-usage-data";
 

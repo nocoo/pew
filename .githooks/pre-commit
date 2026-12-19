@@ -1,21 +1,17 @@
 #!/usr/bin/env sh
-# pre-commit: L1 + G1 quality gate against the Git index snapshot.
+# pre-commit: S2 + S1 + L1 + G1 quality gate against the Git index snapshot.
 #
-# Materialises the staged tree into a temp snapshot (checkout-index),
-# regenerates staged prerequisites inside it, reuses worktree
-# dependencies read-only, and runs S2, S1, and L1 lanes in parallel:
-#   S2  biome check --error-on-warnings
-#   S1  packages/core build + next typegen + scripts/parallel-typecheck.sh
-#   L1  vitest run --coverage (95% x4 floors, exit-enforced)
-# No result caches, no extension fast paths: every commit runs the full
-# gate, so a staged bug fails even when the worktree holds an unstaged
-# fix. The worktree and index are never mutated; all generated output
-# stays inside the snapshot and is removed on every exit path.
+# 1. Run bun fmt --staged and bun lint --staged against staged files.
+# 2. Materialise the staged tree into a temp snapshot (checkout-index),
+#    reuse worktree dependencies read-only, and run S1 + L1 in parallel.
+# 3. Run gitleaks against staged changes (if installed).
 
 set -e
 
 command -v git >/dev/null 2>&1 || { echo "pre-commit: git is required" >&2; exit 1; }
 command -v bun >/dev/null 2>&1 || { echo "pre-commit: bun is required" >&2; exit 1; }
+
+repo=$(git rev-parse --show-toplevel)
 
 snapshot=
 lane_pids=
@@ -54,13 +50,9 @@ trap "exit 130" INT
 trap "exit 143" TERM
 trap "exit 129" HUP
 
-repo=$(git rev-parse --show-toplevel)
 snapshot=$(mktemp -d "${TMPDIR:-/tmp}/pew-index-XXXXXX")
 git checkout-index --all --prefix="$snapshot/"
 
-# Staged manifests must match the installed worktree copies: node_modules
-# is reused read-only below, so a staged manifest that diverges from the
-# worktree would check a dependency set that was never installed.
 for f in package.json bun.lock; do
   if [ ! -f "$snapshot/$f" ]; then
     echo "pre-commit: staged $f is required" >&2
@@ -79,9 +71,6 @@ for m in "$snapshot"/packages/*/package.json; do
   fi
 done
 
-# Lockfile consistency, check-only and bounded: verifies the staged
-# manifests against the staged bun.lock. --ignore-scripts keeps dry-run
-# free of lifecycle execution; --frozen-lockfile fails fast on drift.
 if ! (cd "$snapshot" && bun install --frozen-lockfile --dry-run --ignore-scripts >/dev/null 2>&1); then
   echo "pre-commit: staged package.json/bun.lock are out of sync — run 'bun install' and commit the updated bun.lock" >&2
   exit 1
@@ -96,8 +85,19 @@ if [ ! -d "$snapshot/node_modules/next" ] && [ ! -d "$snapshot/packages/web/node
   exit 1
 fi
 
-# Checks read staged configs via `bun run` with cwd=snapshot. Strip Git's
-# hook environment so nested git usage cannot touch the real index/worktree.
+# S2 + G1 on staged index changes (before unsetting GIT_*).
+bun fmt --staged --no-script
+bun lint --staged --no-script --max-warnings=0
+if command -v gitleaks >/dev/null 2>&1; then
+  if [ -f "$repo/.gitleaks.toml" ]; then
+    gitleaks git --staged --no-banner --redact --config "$repo/.gitleaks.toml"
+  else
+    gitleaks git --staged --no-banner --redact
+  fi
+fi
+
+# Checks read staged configs via cwd=snapshot. Strip Git's hook environment
+# so nested git usage cannot touch the real index/worktree.
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX
 unset GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 export XDG_CACHE_HOME="$snapshot/node_modules/.cache/xdg"
@@ -111,12 +111,6 @@ mkdir -p "$logs_dir"
 
 (
   set -e
-  biome check --no-errors-on-unmatched --error-on-warnings --max-diagnostics=500 .
-) >"$logs_dir/s2.log" 2>&1 &
-s2_pid=$!
-
-(
-  set -e
   bun run --cwd packages/core build
   (cd packages/web && bun x next typegen)
   bash scripts/parallel-typecheck.sh
@@ -125,17 +119,15 @@ s1_pid=$!
 
 (
   set -e
-  # Invoke vitest with --coverage directly so a staged package.json script cannot
-  # drop coverage collection while still passing thresholds in vitest.config.ts.
-  bun x vitest run --coverage
-  if [ ! -d coverage ] || [ ! -f coverage/index.html ] || [ ! -f coverage/coverage-summary.json ]; then
-    echo "pre-commit: coverage output is missing after vitest — coverage must run on the index snapshot" >&2
+  bun test --coverage --coverage-reporter=text --coverage-reporter=lcov --coverage-dir=coverage
+  if [ ! -f coverage/lcov.info ]; then
+    echo "pre-commit: coverage/lcov.info is missing after bun test" >&2
     exit 1
   fi
 ) >"$logs_dir/l1.log" 2>&1 &
 l1_pid=$!
 
-lane_pids="$s2_pid $s1_pid $l1_pid"
+lane_pids="$s1_pid $l1_pid"
 
 if [ "$timeout_sec" -gt 0 ] 2>/dev/null; then
   parent_pid=$$
@@ -148,7 +140,6 @@ if [ "$timeout_sec" -gt 0 ] 2>/dev/null; then
 fi
 
 set +e
-wait "$s2_pid"; s2_rc=$?
 wait "$s1_pid"; s1_rc=$?
 wait "$l1_pid"; l1_rc=$?
 set -e
@@ -160,13 +151,13 @@ if [ -n "$watchdog_pid" ]; then
   watchdog_pid=
 fi
 
-for lane in s2 s1 l1; do
+for lane in s1 l1; do
   cat "$logs_dir/${lane}.log"
 done
 
-if [ "$s2_rc" -ne 0 ] || [ "$s1_rc" -ne 0 ] || [ "$l1_rc" -ne 0 ]; then
-  echo "pre-commit: failed (s2=$s2_rc s1=$s1_rc l1=$l1_rc)" >&2
+if [ "$s1_rc" -ne 0 ] || [ "$l1_rc" -ne 0 ]; then
+  echo "pre-commit: failed (s1=$s1_rc l1=$l1_rc)" >&2
   exit 1
 fi
 
-echo "✅ pre-commit passed: L1 coverage ≥95% (statements/branches/functions/lines) + S1/S2 strict statics on the index snapshot"
+echo "✅ pre-commit passed: S2 (bun fmt/lint) + S1 (bun check) + L1 (bun test) + G1 on the index snapshot"

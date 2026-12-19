@@ -1,19 +1,23 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { D1Database, KVNamespace } from "@cloudflare/workers-types";
-import { POST } from "@/app/api/admin/seasons/[seasonId]/snapshot/route";
-import { DELETE } from "@/app/api/account/delete/route";
-import { getDbRead, getDbWrite } from "@/lib/db";
+import { POST } from "../../packages/web/src/app/api/admin/seasons/[seasonId]/snapshot/route";
+import { DELETE } from "../../packages/web/src/app/api/account/delete/route";
+import { getDbRead, getDbWrite } from "../../packages/web/src/lib/db";
 import {
   handleSeasonsRpc,
   type SeasonsRpcRequest,
 } from "../../packages/worker-read/src/rpc/seasons";
 import { createMockDbRead, createMockDbWrite } from "../../packages/web/src/__tests__/test-utils";
 
-vi.mock("@/lib/db", () => ({ getDbRead: vi.fn(), getDbWrite: vi.fn() }));
-vi.mock("@/lib/admin", () => ({ resolveAdmin: vi.fn(async () => ({ userId: "owner" })) }));
-vi.mock("@/lib/auth-helpers", () => ({ resolveUser: vi.fn(async () => ({ userId: "deleted" })) }));
+vi.mock("../../packages/web/src/lib/db", () => ({ getDbRead: vi.fn(), getDbWrite: vi.fn() }));
+vi.mock("../../packages/web/src/lib/admin", () => ({
+  resolveAdmin: vi.fn(async () => ({ userId: "owner" })),
+}));
+vi.mock("../../packages/web/src/lib/auth-helpers", () => ({
+  resolveUser: vi.fn(async () => ({ userId: "deleted" })),
+}));
 
 describe("account deletion concurrent with snapshot generation", () => {
   it.each(["before-member-read", "after-member-read", "after-snapshot-write"])(

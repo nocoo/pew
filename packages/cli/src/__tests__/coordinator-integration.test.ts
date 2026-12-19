@@ -4,7 +4,7 @@
  * Uses real filesystem (tmpdir) to verify O_EXCL lockfile provides actual
  * mutual exclusion and dirty-key signal semantics work end-to-end.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { mkdtemp, rm, readFile, stat, writeFile as fsWriteFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -146,16 +146,14 @@ describe("concurrent coordinatedSync serialization", () => {
   });
 
   it("writes run log with correct structure after real filesystem sync", async () => {
-    const executeSyncFn = vi.fn(
-      async (): Promise<SyncCycleResult> => ({
-        tokenSync: {
-          totalDeltas: 5,
-          totalRecords: 3,
-          filesScanned: { claude: 2 },
-          sources: { "claude-code": 3 },
-        },
-      }),
-    );
+    const executeSyncFn = vi.fn(async (): Promise<SyncCycleResult> => ({
+      tokenSync: {
+        totalDeltas: 5,
+        totalRecords: 3,
+        filesScanned: { claude: 2 },
+        sources: { "claude-code": 3 },
+      },
+    }));
 
     const result = await coordinatedSync(trigger, {
       stateDir,
@@ -199,16 +197,14 @@ describe("cooldown integration", () => {
   };
 
   it("second run is cooldown-skipped immediately after a successful first run", async () => {
-    const executeSyncFn = vi.fn(
-      async (): Promise<SyncCycleResult> => ({
-        tokenSync: {
-          totalDeltas: 3,
-          totalRecords: 2,
-          filesScanned: {},
-          sources: {},
-        },
-      }),
-    );
+    const executeSyncFn = vi.fn(async (): Promise<SyncCycleResult> => ({
+      tokenSync: {
+        totalDeltas: 3,
+        totalRecords: 2,
+        filesScanned: {},
+        sources: {},
+      },
+    }));
 
     // First run — should execute
     const result1 = await coordinatedSync(trigger, {
@@ -242,16 +238,14 @@ describe("cooldown integration", () => {
   it("runs sync after cooldown expires (controlled via now())", async () => {
     let clock = Date.parse("2026-03-10T12:00:00.000Z");
 
-    const executeSyncFn = vi.fn(
-      async (): Promise<SyncCycleResult> => ({
-        tokenSync: {
-          totalDeltas: 1,
-          totalRecords: 1,
-          filesScanned: {},
-          sources: {},
-        },
-      }),
-    );
+    const executeSyncFn = vi.fn(async (): Promise<SyncCycleResult> => ({
+      tokenSync: {
+        totalDeltas: 1,
+        totalRecords: 1,
+        filesScanned: {},
+        sources: {},
+      },
+    }));
 
     // First run at T+0
     const result1 = await coordinatedSync(trigger, {

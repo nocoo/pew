@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { createMockDbRead } from "./test-utils";
 
 // ---------------------------------------------------------------------------
@@ -237,6 +237,6 @@ describe("GET /api/live", () => {
     const body = (await res.json()) as Record<string, unknown>;
 
     const ts = new Date(body.timestamp as string);
-    expect(ts.toISOString()).toBe(body.timestamp);
+    expect(ts.toISOString()).toBe(body.timestamp as string);
   });
 });

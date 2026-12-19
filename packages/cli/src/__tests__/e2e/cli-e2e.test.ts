@@ -11,7 +11,7 @@
  *
  * These tests use temp directories for full isolation.
  */
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import { mkdtemp, rm, mkdir, writeFile, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -185,7 +185,7 @@ describe("CLI E2E: sync pipeline", () => {
       .trim()
       .split("\n")
       .map((l) => JSON.parse(l));
-    const sources = new Set(records.map((r: any) => r.source));
+    const sources = new Set(records.map((r: { source: string }) => r.source));
     expect(sources.has("claude-code")).toBe(true);
     expect(sources.has("pi")).toBe(true);
     expect(sources.has("opencode")).toBe(true);

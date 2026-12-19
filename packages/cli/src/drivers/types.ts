@@ -217,10 +217,7 @@ export interface CodexResumeState {
  * Discriminated by `kind` so drivers can narrow safely.
  */
 export type ResumeState =
-  | ByteOffsetResumeState
-  | ClaudeResumeState
-  | OpenCodeJsonResumeState
-  | CodexResumeState;
+  ByteOffsetResumeState | ClaudeResumeState | OpenCodeJsonResumeState | CodexResumeState;
 
 // ---------------------------------------------------------------------------
 // Progress callback (passed through from orchestrator)

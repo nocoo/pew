@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { handleAdminRpc } from "../packages/worker-read/src/rpc/admin";
 import { handleSeasonsRpc, type SeasonsRpcRequest } from "../packages/worker-read/src/rpc/seasons";

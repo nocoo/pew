@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { nextHiddenLegendKeys } from "@/lib/chart-legend-filter";
 
 function toSortedArray(set: Set<string>): string[] {

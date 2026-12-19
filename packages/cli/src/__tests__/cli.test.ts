@@ -6,7 +6,7 @@
 import { readVersion } from "@nocoo/base-cli";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { main } from "../cli.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));

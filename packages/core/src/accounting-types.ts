@@ -81,11 +81,7 @@ export interface AccountingAnnotation {
 }
 
 export type AccountingAckStatus =
-  | "applied"
-  | "duplicate"
-  | "superseded"
-  | "base_mismatch"
-  | "conflict";
+  "applied" | "duplicate" | "superseded" | "base_mismatch" | "conflict";
 export interface AccountingAck {
   key: string;
   source_revision: number;

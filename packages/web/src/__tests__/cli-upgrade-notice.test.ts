@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { POST } from "@/app/api/cli-upgrade-notice/route";
 import { resolveUser } from "@/lib/auth-helpers";
 import { getDbWrite } from "@/lib/db";

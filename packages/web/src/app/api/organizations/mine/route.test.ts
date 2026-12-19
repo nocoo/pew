@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
 import { GET } from "./route";
 import { createMockDbRead, loadMockedAuthHelpers, makeGetRequest } from "@/__tests__/test-utils";
 
@@ -70,7 +70,9 @@ describe("GET /api/organizations/mine error handling", () => {
     expect(res.status).toBe(200);
     expect(mockDbRead.listUserOrganizations).toHaveBeenCalledWith("u1");
     expect(mockDbRead.listOrganizations).not.toHaveBeenCalled();
-    const body = (await res.json()) as { organizations: Array<{ id: string }> };
+    const body = (await res.json()) as {
+      organizations: Array<{ id: string; name: string; slug: string; logoUrl: string | null }>;
+    };
     expect(body.organizations).toEqual([
       { id: "o3", name: "My Org", slug: "my-org", logoUrl: null },
     ]);

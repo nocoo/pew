@@ -1,7 +1,7 @@
 /// <reference types="bun" />
 import { readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import worker, { type Env } from "./index";
 import { checkedCountResponse } from "../../worker-read/src/count-response";
 import { accountingFixture } from "../../core/src/__test-helpers__/accounting";
@@ -271,9 +271,11 @@ describe("numeric validation through SQLite integer affinity", () => {
 
     const accounting = accountingFixture();
     sqlite
-      .prepare(`INSERT INTO usage_records
+      .prepare(
+        `INSERT INTO usage_records
       (user_id,device_id,source,model,hour_start,input_tokens,cached_input_tokens,output_tokens,reasoning_output_tokens,total_tokens)
-      VALUES ('u',?,?,?,?,?,?,?,?,?)`)
+      VALUES ('u',?,?,?,?,?,?,?,?,?)`,
+      )
       .run(
         accounting.device_id,
         accounting.source,
@@ -345,10 +347,12 @@ describe("numeric validation through SQLite integer affinity", () => {
     };
     expect((await ingest("evidence", [event])).status).toBe(200);
     sqlite
-      .prepare(`INSERT INTO usage_details
+      .prepare(
+        `INSERT INTO usage_details
       (user_id,device_id,source,model,hour_start,event_id,evidence_snapshot_seq,details_version,source_revision,
        parser_revision,detail_revision,input_tokens,cached_input_tokens,output_tokens,reasoning_output_tokens,total_tokens,groups_json)
-      VALUES ('u',?,?,?,?,?,1,1,1,1,1,0,0,0,0,0,'[]')`)
+      VALUES ('u',?,?,?,?,?,1,1,1,1,1,0,0,0,0,0,'[]')`,
+      )
       .run(event.device_id, event.source, event.model, event.hour_start, event.evidence.eventId);
     expect(
       sqlite
@@ -396,8 +400,10 @@ describe("numeric validation through SQLite integer affinity", () => {
       expect((await ingest("evidence", [candidate])).status).toBe(200);
     expect(
       sqlite
-        .prepare(`SELECT snapshot_seq, group_id, input_tokens, total_tokens, interval_end
-      FROM usage_evidence WHERE device_id='immutable-evidence-device'`)
+        .prepare(
+          `SELECT snapshot_seq, group_id, input_tokens, total_tokens, interval_end
+      FROM usage_evidence WHERE device_id='immutable-evidence-device'`,
+        )
         .get(),
     ).toEqual({
       snapshot_seq: 2,
@@ -603,9 +609,11 @@ describe("numeric validation through SQLite integer affinity", () => {
     const a2 = { ...accountingFixture(), hour_start: "2026-09-01T01:00:00.000Z" };
     for (const a of [a1, a2]) {
       sqlite
-        .prepare(`INSERT INTO usage_records
+        .prepare(
+          `INSERT INTO usage_records
         (user_id,device_id,source,model,hour_start,input_tokens,cached_input_tokens,output_tokens,reasoning_output_tokens,total_tokens)
-        VALUES ('u',?,?,?,?,?,?,?,?,?)`)
+        VALUES ('u',?,?,?,?,?,?,?,?,?)`,
+        )
         .run(
           a.device_id,
           a.source,

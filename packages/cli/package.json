@@ -10,9 +10,9 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc",
-    "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "typecheck": "bun check --no-script",
+    "test": "bun test",
+    "test:watch": "bun test --watch"
   },
   "files": [
     "dist"

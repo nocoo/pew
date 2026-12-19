@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { NotifierOperationResult, Source } from "@pew/core";
 import { executeUninstall } from "../commands/uninstall.js";
 import type { NotifierPaths } from "../notifier/paths.js";

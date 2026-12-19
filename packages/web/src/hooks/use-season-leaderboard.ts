@@ -113,9 +113,8 @@ export function useSeasonLeaderboard(seasonIdOrSlug: string | null): UseSeasonLe
               if (!prev) return prev;
               return {
                 ...prev,
-                entries: prev.entries.map(
-                  (entry): SeasonTeamEntry =>
-                    entry.team.id === teamId ? { ...entry, members } : entry,
+                entries: prev.entries.map((entry): SeasonTeamEntry =>
+                  entry.team.id === teamId ? { ...entry, members } : entry,
                 ),
               };
             },

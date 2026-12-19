@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 
 // ---------------------------------------------------------------------------
 // Mocks — must be before imports that trigger the module chain

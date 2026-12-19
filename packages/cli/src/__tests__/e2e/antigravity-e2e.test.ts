@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { AccountingRecord, QueueRecord } from "@pew/core";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { executeReset } from "../../commands/reset.js";
 import { executeSessionSync } from "../../commands/session-sync.js";
 import { executeStatus } from "../../commands/status.js";

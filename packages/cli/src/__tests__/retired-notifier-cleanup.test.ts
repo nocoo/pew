@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import * as nodeFs from "node:fs";
 import * as nodePath from "node:path";
 import vm from "node:vm";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { executeNotify } from "../commands/notify.js";
 import { executeUninstall } from "../commands/uninstall.js";
 import { buildNotifyHandler, repairRetiredNotifyHandler } from "../notifier/notify-handler.js";
@@ -113,7 +113,7 @@ describe("retired notifier handoff", () => {
     const result = await executeUninstall({ stateDir, home, uninstallAllFn: async () => [] });
     expect(result.notifyHandler.changed).toBe(false);
     expect(await readFile(path, "utf8")).toBe(raw);
-    await expect(access(notifyPath)).resolves.toBeUndefined();
+    await access(notifyPath);
   });
 
   it("removes only the exact old OMP extension and tolerates foreign unrelated files", async () => {
@@ -288,7 +288,7 @@ export default function (pi: ExtensionAPI) {
     await writeFile(notifyPath, buildNotifyHandler({ stateDir, pewBin: "/synthetic/pew" }));
     const result = await executeUninstall({ stateDir, home, uninstallAllFn: async () => [] });
     expect(result.notifyHandler.changed).toBe(false);
-    await expect(access(notifyPath)).resolves.toBeUndefined();
+    await access(notifyPath);
     expect(await readFile(path, "utf8")).toBe("not-json");
   });
 });

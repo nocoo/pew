@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { GET } from "@/app/api/users/[slug]/route";
 import { generateMetadata } from "@/app/u/[slug]/page";
 import * as dbModule from "@/lib/db";
@@ -41,7 +41,7 @@ describe("GET /api/users/[slug]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockDbRead = createMockDbRead();
-    vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead as any);
+    vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead);
     // Default: unauthenticated caller (public access)
     vi.mocked(authHelpersModule.resolveUser).mockResolvedValue(null);
     vi.mocked(adminModule.isAdmin).mockReturnValue(false);
@@ -542,7 +542,7 @@ describe("generateMetadata for /u/[slug]", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockDbRead = createMockDbRead();
-    vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead as any);
+    vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead);
     vi.mocked(authHelpersModule.resolveUser).mockResolvedValue(null);
     vi.mocked(adminModule.isAdmin).mockReturnValue(false);
   });

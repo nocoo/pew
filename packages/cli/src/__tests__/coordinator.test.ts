@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import type { RunLogEntry, SyncCycleResult, SyncTrigger } from "@pew/core";
 import { coordinatedSync, type FsOps } from "../notifier/coordinator.js";
 import type { ProcessOps } from "../notifier/lockfile.js";

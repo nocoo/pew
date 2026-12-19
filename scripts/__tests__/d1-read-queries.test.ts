@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import type { D1Database, KVNamespace } from "@cloudflare/workers-types";
 import { handleLeaderboardRpc } from "../../packages/worker-read/src/rpc/leaderboard";
 import { handleUsageRpc, type UsageRpcRequest } from "../../packages/worker-read/src/rpc/usage";

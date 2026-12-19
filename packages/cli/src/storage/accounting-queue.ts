@@ -234,7 +234,7 @@ export class AccountingQueue extends BaseQueue<AccountingRecord> {
       raw = await readFile(this.queuePath);
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === "ENOENT") return { records: [], newOffset: 0 };
-      throw new Error("Invalid accounting ledger");
+      throw new Error("Invalid accounting ledger", { cause: error });
     }
     try {
       return {

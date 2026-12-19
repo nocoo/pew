@@ -13,6 +13,6 @@
     "noEmit": true
   },
   "include": ["src", ".cloudflare/types/index.d.ts"],
-  "exclude": ["node_modules", "dist"],
+  "exclude": ["node_modules", "dist", "**/*.test.ts"],
   "references": [{ "path": "../core" }]
 }

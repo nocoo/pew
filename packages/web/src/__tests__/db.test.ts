@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { createMockDbRead } from "./test-utils";
 
 // Mock d1 module (still needed for createRestDbWrite tests)
@@ -108,7 +108,7 @@ describe("getDbRead", () => {
       const readers = await Promise.all(Array.from({ length: 20 }, () => getDbRead()));
       expect(new Set(readers).size).toBe(1);
       expect(createWorkerDbRead).toHaveBeenCalledOnce();
-      expect(await getDbRead()).toBe(readers[0]);
+      expect(await getDbRead()).toBe(readers[0]!);
     } finally {
       vi.unstubAllEnvs();
     }

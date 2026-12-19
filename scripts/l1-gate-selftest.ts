@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { parseCoverageText, probePassed } from "./l1-gate-selftest-lib.js";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const hook = join(repoRoot, ".husky", "pre-commit");
+const hook = join(repoRoot, ".githooks", "pre-commit");
 const probeSource = join(repoRoot, "packages/core/src/l1-probe.ts");
 const probeTest = join(repoRoot, "packages/core/src/l1-probe.test.ts");
 
@@ -279,10 +279,7 @@ async function runProbes(
 }
 
 function clearRunnerCaches(): void {
-  for (const dir of [
-    join(repoRoot, "node_modules/.cache/vitest"),
-    join(repoRoot, "node_modules/.cache/xdg"),
-  ]) {
+  for (const dir of [join(repoRoot, "node_modules/.cache/xdg")]) {
     rmSync(dir, { recursive: true, force: true });
   }
 }
@@ -309,7 +306,7 @@ async function main(): Promise<void> {
   const baseline = readProbeBaseline();
   const worktree1 = setupWorktree();
   const worktree2 = setupWorktree();
-  let probeResults: ProbeResult[] = [];
+  let probeResults: ProbeResult[];
   try {
     probeResults = await runProbes(worktree1.wt, worktree2.wt, baseline);
   } finally {

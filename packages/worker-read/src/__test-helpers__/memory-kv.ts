@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { vi } from "bun:test";
 import type { KVNamespace } from "@cloudflare/workers-types";
 
 export type MemoryKv = KVNamespace & {

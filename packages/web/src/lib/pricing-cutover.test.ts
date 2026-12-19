@@ -17,7 +17,7 @@
  * test-file import.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import baselineEntries from "@/__fixtures__/baseline-model-prices.json";
 import {
   buildPricingMap,

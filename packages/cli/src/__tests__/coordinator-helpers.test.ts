@@ -5,7 +5,7 @@
  * indirectly exercised via coordinator.test.ts, but coverage attribution
  * after the extraction sits on this file rather than coordinator.ts.
  */
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi } from "bun:test";
 import type { CoordinatorRunResult } from "@pew/core";
 import {
   deriveStatus,

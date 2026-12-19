@@ -49,23 +49,20 @@ function scaleAnnotation(annotation: AccountingAnnotation, count: number): Accou
   return {
     ...annotation,
     basis: scale(annotation.basis),
-    groups: annotation.groups.map(
-      (group): AccountingGroup => ({
-        ...group,
-        basis: scale(group.basis),
-        counts: group.counts ? scale(group.counts) : null,
-        request_count: group.request_count === null ? null : multiply(group.request_count, count),
-        diagnostics: group.diagnostics.map((d) => ({
-          ...d,
-          raw_total_tokens:
-            d.raw_total_tokens === null ? null : multiply(d.raw_total_tokens, count),
-        })),
-        reported_costs: group.reported_costs.map((cost) => ({
-          ...cost,
-          units: (BigInt(cost.units) * BigInt(count)).toString(),
-        })),
-      }),
-    ),
+    groups: annotation.groups.map((group): AccountingGroup => ({
+      ...group,
+      basis: scale(group.basis),
+      counts: group.counts ? scale(group.counts) : null,
+      request_count: group.request_count === null ? null : multiply(group.request_count, count),
+      diagnostics: group.diagnostics.map((d) => ({
+        ...d,
+        raw_total_tokens: d.raw_total_tokens === null ? null : multiply(d.raw_total_tokens, count),
+      })),
+      reported_costs: group.reported_costs.map((cost) => ({
+        ...cost,
+        units: (BigInt(cost.units) * BigInt(count)).toString(),
+      })),
+    })),
   };
 }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { BodyTooLargeError, readBoundedBody, readBoundedJson } from "../request-body.js";
 
 function streamed(chunks: Uint8Array[], length?: string, cancel = vi.fn()) {

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "bun:test";
 import {
   __resetPricingEntriesCacheForTests,
   invalidatePricingEntries,
@@ -65,9 +65,8 @@ describe("usePricingEntries — module cache behaviour", () => {
     const failingFetch = vi.fn().mockResolvedValue({ ok: false, status: 503 });
     vi.stubGlobal("fetch", failingFetch);
 
-    const { __triggerLoadForTests, __getCacheForTests } = await import(
-      "@/hooks/use-pricing-entries"
-    );
+    const { __triggerLoadForTests, __getCacheForTests } =
+      await import("@/hooks/use-pricing-entries");
 
     // First call fails
     await expect(__triggerLoadForTests()).rejects.toThrow("HTTP 503");
@@ -125,9 +124,8 @@ describe("usePricingEntries — module cache behaviour", () => {
     const fetchMock = mockFetchSuccess();
     vi.stubGlobal("fetch", fetchMock);
 
-    const { __triggerLoadForTests, __getCacheForTests } = await import(
-      "@/hooks/use-pricing-entries"
-    );
+    const { __triggerLoadForTests, __getCacheForTests } =
+      await import("@/hooks/use-pricing-entries");
 
     // Initial fetch
     await __triggerLoadForTests();

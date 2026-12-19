@@ -6,14 +6,7 @@ import type { SessionQueueRecord, SessionSnapshot, Source } from "@pew/core";
 
 /** Result key map for executeSessionSync (kept in sync with SessionSyncResult.sources). */
 export type SessionSyncSourceKey =
-  | "antigravity"
-  | "claude"
-  | "codex"
-  | "copilotCli"
-  | "grok"
-  | "opencode"
-  | "openclaw"
-  | "pi";
+  "antigravity" | "claude" | "codex" | "copilotCli" | "grok" | "opencode" | "openclaw" | "pi";
 
 /**
  * Convert a SessionSnapshot to a SessionQueueRecord for upload.

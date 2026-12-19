@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { summarizeTooltipEntries } from "./chart-tooltip-entries";
 
 describe("tooltip entry presentation", () => {
@@ -12,7 +12,7 @@ describe("tooltip entry presentation", () => {
     ];
     const original = structuredClone(entries);
     expect(summarizeTooltipEntries(entries)).toEqual({
-      visible: [entries[2], entries[1]],
+      visible: [entries[2]!, entries[1]!],
       hiddenCount: 0,
       hiddenTotal: 0,
       total: 13,

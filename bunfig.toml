@@ -1,0 +1,92 @@
+[fmt]
+useTabs = false
+printWidth = 100
+singleQuote = false
+semi = true
+ignorePatterns = [
+  "**/*.md",
+  "**/*.toml",
+  "**/*.yml",
+  "**/*.yaml",
+  "bun.lock",
+  ".github/workflows/**",
+  "**/dist/**",
+  "**/.next/**",
+  "**/.next-e2e/**",
+  "**/.next-e2e-ui/**",
+  "**/.cloudflare/**",
+  "**/coverage/**",
+  "**/data/**",
+  "**/*.min.js",
+  "**/__golden__/**",
+  "**/public/**",
+  "packages/web/next-env.d.ts",
+]
+
+[lint]
+maxWarnings = 0
+ignorePatterns = [
+  "**/dist/**",
+  "**/.next/**",
+  "**/.next-e2e/**",
+  "**/.next-e2e-ui/**",
+  "**/.cloudflare/**",
+  "**/coverage/**",
+  "**/data/**",
+  "**/*.min.js",
+  "**/__golden__/**",
+  "**/public/**",
+  "packages/web/next-env.d.ts",
+]
+
+[lint.rules]
+"bun:test/no-focused-tests" = "error"
+"bun:test/no-disabled-tests" = "error"
+
+[test]
+pathIgnorePatterns = [
+  "**/node_modules/**",
+  "**/dist/**",
+  "**/.next/**",
+  "**/.next-e2e/**",
+  "**/.next-e2e-ui/**",
+  "**/__tests__/e2e/**",
+  "**/e2e/**",
+]
+coverageSkipTestFiles = true
+coverageReporter = ["text", "lcov"]
+coverageDir = "./coverage"
+coveragePathIgnorePatterns = [
+  "**/node_modules/**",
+  "scripts/**",
+  "**/*.d.ts",
+  "**/*.test.ts",
+  "**/*.test.tsx",
+  "**/__tests__/**",
+  "**/__test-helpers__/**",
+  "**/index.ts",
+  "**/bin.ts",
+  "**/cli.ts",
+  "**/types.ts",
+  "**/*-types.ts",
+  "**/opencode-sqlite-db.ts",
+  "**/hermes-sqlite-db.ts",
+  "**/cli/src/utils/paths.ts",
+  "**/cli/src/commands/init.ts",
+  "**/cli/src/commands/update.ts",
+  "**/cli/src/commands/notify.ts",
+  "**/*nextauth*/route.ts",
+  "**/*.tsx",
+  "**/components/**",
+  "**/views/**",
+  "**/pages/**",
+  "**/app/**/{page,layout,loading,error,not-found}.tsx",
+  "**/main.tsx",
+  "**/app.tsx",
+  "**/hooks/use-*.ts",
+  "**/web/src/auth.ts",
+  "**/lib/r2.ts",
+  "**/web/src/proxy.ts",
+  "**/lib/rpc-types.ts",
+  "**/lib/db-worker.ts",
+]

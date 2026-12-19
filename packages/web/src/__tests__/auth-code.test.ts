@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { POST } from "@/app/api/auth/code/route";
 import { POST as verifyPOST } from "@/app/api/auth/code/verify/route";
 import { createMockDbRead, createMockDbWrite } from "./test-utils";

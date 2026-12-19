@@ -789,7 +789,7 @@ async function executeSyncInternal(opts: InternalSyncOptions): Promise<SyncResul
         const decision = await resolveJsonlContinuity(continuityOpts);
         if (decision.action === "skip") {
           const parked = Math.min(jsonlCursor.offset, fingerprint.size);
-          let stamped: ContinuityAnchor[] | null = null;
+          let stamped: ContinuityAnchor[] | null;
           try {
             stamped = await readContinuityAnchors(filePath, parked);
           } catch {

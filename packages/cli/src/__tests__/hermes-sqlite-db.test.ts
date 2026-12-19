@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "bun:test";
 import { writeFile, rm, mkdtemp } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -63,9 +63,8 @@ describe("hermes-sqlite-db", () => {
     });
 
     it("should detect Bun runtime via globalThis.Bun", async () => {
-      // This test verifies the runtime detection logic path
-      // In Vitest (Node.js), globalThis.Bun is undefined, so Node.js path is taken
-      expect(typeof globalThis.Bun).toBe("undefined");
+      // Under Bun test runtime, globalThis.Bun is defined so the bun:sqlite path is taken.
+      expect(typeof globalThis.Bun).toBe("object");
 
       const { openHermesDb } = await import("../parsers/hermes-sqlite-db.js");
       // The function should still work (returns null for non-existent file)

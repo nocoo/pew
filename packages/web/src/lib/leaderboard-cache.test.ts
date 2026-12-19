@@ -1,5 +1,5 @@
 import type { LeaderboardSnapshot } from "@pew/core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import * as React from "react";
 import { createMockDbRead } from "@/__tests__/test-utils";
 import { getCachedLeaderboard, getLeaderboardCacheStats } from "./leaderboard-cache";
@@ -362,7 +362,7 @@ describe("leaderboard memory cache", () => {
 describe("leaderboard client pagination", () => {
   const data = {
     period: "week",
-    scope: "global",
+    scope: "global" as const,
     entries: [],
     hasMore: true,
     snapshotId: "new",
@@ -393,10 +393,10 @@ describe("leaderboard client pagination", () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
       .mockResolvedValueOnce(Response.json({ code: "LEADERBOARD_CHANGED" }, { status: 409 }))
-      .mockImplementationOnce(async () => {
+      .mockImplementationOnce((async () => {
         expect(onRestart).toHaveBeenCalledTimes(1);
         return Response.json(data);
-      });
+      }) as unknown as typeof fetch);
     const params = new URLSearchParams({
       period: "month",
       limit: "10",
@@ -419,7 +419,8 @@ describe("leaderboard client pagination", () => {
   it("stops after a second 409 instead of retrying forever", async () => {
     const fetchSpy = vi
       .spyOn(globalThis, "fetch")
-      .mockImplementation(async () => Response.json({ error: "changed again" }, { status: 409 }));
+      .mockImplementation((async () =>
+        Response.json({ error: "changed again" }, { status: 409 })) as unknown as typeof fetch);
     const onRestart = vi.fn();
     await expect(
       fetchLeaderboardPage(new URLSearchParams(), "old", onRestart, new AbortController().signal),

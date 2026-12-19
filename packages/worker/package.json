@@ -9,7 +9,7 @@
     "build": "cf build",
     "deploy": "cf deploy --prebuilt",
     "deploy:check": "cf deploy --prebuilt --dry-run",
-    "typecheck": "cf workers types && tsc --noEmit"
+    "typecheck": "cf workers types && bun check --no-script"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.3",

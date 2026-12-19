@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import type { TokenDelta } from "@pew/core";
 import type { SyncContext } from "../drivers/types.js";
 import {

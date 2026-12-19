@@ -5,7 +5,7 @@
  * - POST/DELETE /api/admin/organizations/[orgId]/logo
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { GET, POST } from "@/app/api/admin/organizations/[orgId]/members/route";
 import { DELETE } from "@/app/api/admin/organizations/[orgId]/members/[userId]/route";
 import {

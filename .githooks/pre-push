@@ -24,7 +24,7 @@ E2E_UI_PID=$!
 bun run test:security > "$G2_OUT" 2>&1 &
 G2_PID=$!
 
-# Husky invokes sh -e; capture each failed wait instead of exiting before logs.
+# POSIX sh -e; capture each failed wait instead of exiting before logs.
 E2E_EXIT=0
 E2E_UI_EXIT=0
 G2_EXIT=0

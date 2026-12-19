@@ -10,7 +10,7 @@
  * See docs/45-codex-notifier-cycle-containment.md §6 for the test-matrix
  * specification.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import vm from "node:vm";
 import { buildNotifyHandler } from "../notifier/notify-handler.js";
 

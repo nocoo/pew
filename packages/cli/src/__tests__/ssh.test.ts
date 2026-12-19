@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect } from "bun:test";
 import { isSSHSession } from "../utils/ssh.js";
 
 describe("isSSHSession", () => {

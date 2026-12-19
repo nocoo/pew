@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 
 const source = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
 const dockerfile = source("Dockerfile");
@@ -11,7 +11,7 @@ describe("production container", () => {
     ]);
     expect(dockerfile).not.toMatch(/CF_|AUTH_|WORKER_|E2E_|TOKEN|SECRET|--mount=type=secret/);
     expect(dockerfile).toContain("RUN bun install --frozen-lockfile");
-    expect(dockerfile).toContain("COPY --from=oven/bun:1.4.0");
+    expect(dockerfile).toContain("COPY --from=oven/bun:1.5.0");
     expect(dockerfile).toContain("node ./node_modules/.bin/next build");
   });
 

@@ -1,6 +1,6 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import type { D1Database, KVNamespace } from "@cloudflare/workers-types";
 import type { LeaderboardFilters } from "@pew/core";
 import {
@@ -143,13 +143,15 @@ describe("versioned leaderboard snapshots against SQLite", () => {
       SELECT 'a','old-'||i,'codex','2020-01-01T00:00:00.000Z','2020-01-01T00:01:00.000Z',1,'2020-01-01' FROM n;
       ANALYZE;`);
       const expected = sqlite
-        .prepare(`SELECT sr.user_id, COUNT(*) AS session_count,
+        .prepare(
+          `SELECT sr.user_id, COUNT(*) AS session_count,
       SUM(sr.duration_seconds) AS total_duration_seconds FROM session_records sr
       JOIN users u ON u.id=sr.user_id WHERE u.is_public=1
       AND (? IS NULL OR sr.started_at>=?) AND (? IS NULL OR sr.source=?)
       AND (? IS NULL OR EXISTS (SELECT 1 FROM team_members tm WHERE tm.user_id=sr.user_id AND tm.team_id=?))
       AND (? IS NULL OR EXISTS (SELECT 1 FROM organization_members om WHERE om.user_id=sr.user_id AND om.org_id=?))
-      GROUP BY sr.user_id`)
+      GROUP BY sr.user_id`,
+        )
         .all(
           filters.fromDate ?? null,
           filters.fromDate ?? null,

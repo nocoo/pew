@@ -7,20 +7,20 @@ set -e
 PIDS=()
 RESULTS=()
 
-# Start all tsc processes in background
-tsc --noEmit -p packages/core/tsconfig.json &
+# Start all bun check processes in background
+bun check --no-script -p packages/core/tsconfig.json &
 PIDS+=($!)
 
-tsc --noEmit -p packages/cli/tsconfig.json &
+bun check --no-script -p packages/cli/tsconfig.json &
 PIDS+=($!)
 
 bun run --cwd packages/web typecheck &
 PIDS+=($!)
 
-tsc --noEmit -p packages/worker/tsconfig.json &
+bun check --no-script -p packages/worker/tsconfig.json &
 PIDS+=($!)
 
-tsc --noEmit -p packages/worker-read/tsconfig.json &
+bun check --no-script -p packages/worker-read/tsconfig.json &
 PIDS+=($!)
 
 # Wait for each process and collect exit codes
@@ -29,6 +29,6 @@ for PID in "${PIDS[@]}"; do
   wait $PID || EXIT_CODE=1
 done
 
-tsc --noEmit -p tsconfig.e2e.json || EXIT_CODE=1
+bun check --no-script -p tsconfig.e2e.json || EXIT_CODE=1
 
 exit $EXIT_CODE

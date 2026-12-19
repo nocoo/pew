@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import type { D1Database, KVNamespace } from "@cloudflare/workers-types";
 import { handleSeasonsRpc } from "../../packages/worker-read/src/rpc/seasons";
 

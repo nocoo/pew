@@ -4,7 +4,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "bun:test";
 import { planAccountingUpdates } from "../storage/accounting-queue.js";
 import { antigravityRecords } from "../utils/antigravity-snapshot.js";
 import { hashProjectRef } from "../utils/hash-project-ref.js";
@@ -214,7 +214,10 @@ describe("Antigravity private SQLite snapshot", () => {
         copy = path;
         expect(statSync(path).mode & 0o777).toBe(0o600);
         expect(statSync(`${path}-wal`).mode & 0o777).toBe(0o600);
-        expect(readdirSync(dirname(path))).toEqual(["conversation.db", "conversation.db-wal"]);
+        expect(readdirSync(dirname(path)).sort()).toEqual([
+          "conversation.db",
+          "conversation.db-wal",
+        ]);
         return new DatabaseSync(path, { readOnly: true });
       },
     });

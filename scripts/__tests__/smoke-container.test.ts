@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { smokeContainer, verifyStartup } from "../smoke-container.mjs";
 
 const version = "3.4.0";

@@ -1,6 +1,6 @@
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import type { D1Database } from "../../packages/worker/node_modules/@cloudflare/workers-types";
 import { seedAccountingHistory, HISTORY_ROWS } from "../accounting-history-fixture";
 import { handleUsageRpc } from "../../packages/worker-read/src/rpc/usage";
@@ -56,8 +56,10 @@ describe("accounting history beyond a D1 result row", () => {
         .get() as { bytes: number };
       expect(size.bytes).toBeGreaterThan(2 * 1024 * 1024);
       const daily = sqlite
-        .prepare(`SELECT length(json_group_array(json(accounting_json))) AS bytes
-        FROM (${ACCOUNTED_USAGE_SQL}) GROUP BY date(hour_start), source, model ORDER BY bytes DESC LIMIT 1`)
+        .prepare(
+          `SELECT length(json_group_array(json(accounting_json))) AS bytes
+        FROM (${ACCOUNTED_USAGE_SQL}) GROUP BY date(hour_start), source, model ORDER BY bytes DESC LIMIT 1`,
+        )
         .get("history", "2020-01-01", "2026-10-01") as { bytes: number };
       expect(daily.bytes).toBeGreaterThan(2 * 1024 * 1024);
       const pricing = buildPricingMap({

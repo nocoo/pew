@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
+import * as fs from "node:fs";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
@@ -6,18 +7,12 @@ import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { ensurePortFree, runLocalE2e, startLocalBindings } from "../e2e-utils";
 
-vi.mock("node:fs", async (importOriginal) => {
-  const fs = await importOriginal<typeof import("node:fs")>();
-  return { ...fs, rmSync: vi.fn(fs.rmSync), readdirSync: vi.fn(fs.readdirSync) };
-});
-
 describe("E2E process isolation", () => {
   it.each(["api", "ui"] as const)(
     "tolerates missing %s output without hiding other cleanup errors",
     async (tier) => {
       const root = mkdtempSync(join(tmpdir(), "pew-output-cleanup-"));
-      const fs = await import("node:fs");
-      const removePath = (await vi.importActual<typeof import("node:fs")>("node:fs")).rmSync;
+      const removePath = fs.rmSync;
       const missing = join(root, "already-removed");
       const denied = Object.assign(new Error("synthetic cleanup permission denied"), {
         code: "EACCES",
@@ -26,11 +21,11 @@ describe("E2E process isolation", () => {
         ["SIGINT", "SIGTERM"].map((event) => [event, new Set(process.listeners(event))]),
       );
       let failRemoval = false;
-      const remove = vi.mocked(fs.rmSync).mockImplementation((_path, options) => {
+      const remove = vi.spyOn(fs, "rmSync").mockImplementation((_path, options) => {
         if (failRemoval) throw denied;
         removePath(missing, options);
       });
-      const list = vi.mocked(fs.readdirSync).mockReturnValue([]);
+      const list = vi.spyOn(fs, "readdirSync").mockReturnValue([]);
       const env = {
         NODE_ENV: "development",
         RESOURCE_ENV: "test",
@@ -59,27 +54,28 @@ describe("E2E process isolation", () => {
           }),
         ),
       );
-      vi.stubGlobal("Bun", {
-        spawn: vi.fn((command: string[], options: { ipc?: (message: unknown) => void }) => {
-          const exit = Promise.withResolvers<number>();
-          const child = {
-            pid: 123456,
-            exitCode: null as number | null,
-            exited: exit.promise,
-            kill() {
-              this.exitCode = 0;
-              exit.resolve(0);
-            },
-            send() {
-              this.kill();
-            },
-          };
-          if (options.ipc) queueMicrotask(() => options.ipc?.({ env, state: root }));
-          else if (!command.includes("dev")) child.kill();
-          return child;
-        }),
-        sleep: vi.fn(async () => {}),
-      });
+      const spawnSpy = vi.spyOn(Bun, "spawn").mockImplementation(((
+        command: string[],
+        options: { ipc?: (message: unknown) => void },
+      ) => {
+        const exit = Promise.withResolvers<number>();
+        const child = {
+          pid: 123456,
+          exitCode: null as number | null,
+          exited: exit.promise,
+          kill() {
+            this.exitCode = 0;
+            exit.resolve(0);
+          },
+          send() {
+            this.kill();
+          },
+        };
+        if (options.ipc) queueMicrotask(() => options.ipc?.({ env, state: root }));
+        else if (!command.includes("dev")) child.kill();
+        return child;
+      }) as unknown as typeof Bun.spawn);
+      const sleepSpy = vi.spyOn(Bun, "sleep").mockImplementation(async () => {});
       try {
         await expect(runLocalE2e(tier)).resolves.toBe(0);
         expect(remove).toHaveBeenCalledExactlyOnceWith(
@@ -94,6 +90,8 @@ describe("E2E process isolation", () => {
           for (const listener of process.listeners(event))
             if (!original.has(listener)) process.removeListener(event, listener);
         }
+        spawnSpy.mockRestore();
+        sleepSpy.mockRestore();
         remove.mockRestore();
         list.mockRestore();
         vi.unstubAllGlobals();
@@ -109,7 +107,9 @@ describe("E2E process isolation", () => {
     });
     const child = { pid: 123456, exitCode: null, exited, send: vi.fn() };
     const spawnChild = vi.fn(() => child);
-    vi.stubGlobal("Bun", { spawn: spawnChild });
+    const spawnSpy = vi
+      .spyOn(Bun, "spawn")
+      .mockImplementation(spawnChild as unknown as typeof Bun.spawn);
     vi.stubEnv("CI", "true");
     vi.stubEnv("PEW_SYNTHETIC_PARENT_SECRET", "must-not-forward");
     const kill = vi.spyOn(process, "kill").mockImplementation(() => {
@@ -134,6 +134,7 @@ describe("E2E process isolation", () => {
         }),
       );
     } finally {
+      spawnSpy.mockRestore();
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
       kill.mockRestore();
@@ -271,9 +272,11 @@ describe.concurrent("E2E subprocess cleanup", () => {
     const root = mkdtempSync(join(tmpdir(), "pew-start-failure-"));
     const bin = join(root, "bin");
     mkdirSync(bin);
+    const realNode = Bun.which("node");
+    if (!realNode) throw new Error("node is required");
     writeFileSync(
       join(bin, "node"),
-      `#!/bin/sh\ncase "$1" in */next/dist/bin/next) exit 23;; esac\nexec ${JSON.stringify(process.execPath)} "$@"\n`,
+      `#!/bin/sh\ncase "$1" in */next/dist/bin/next) exit 23;; esac\nexec ${JSON.stringify(realNode)} "$@"\n`,
       { mode: 0o755 },
     );
     const child = spawn("bun", ["--no-env-file", "scripts/run-e2e.ts"], {

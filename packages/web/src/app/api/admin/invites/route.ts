@@ -70,22 +70,22 @@ export async function POST(request: Request) {
   try {
     for (let i = 0; i < count; i++) {
       // Generate unique code with retry for collision
-      let code: string;
-      let attempts = 0;
-      do {
+      let code = "";
+      let unique = false;
+      for (let attempts = 0; attempts < 10; attempts++) {
         code = generateInviteCode();
-        attempts++;
-        if (attempts > 10) {
-          return NextResponse.json(
-            { error: "Failed to generate unique code after retries" },
-            { status: 500 },
-          );
-        }
-        // Check for collision
         const existing = await dbRead.checkInviteCodeExists(code);
-        if (!existing) break;
-        // biome-ignore lint/correctness/noConstantCondition: retry-until-unique loop bounded by the attempts guard above
-      } while (true);
+        if (!existing) {
+          unique = true;
+          break;
+        }
+      }
+      if (!unique) {
+        return NextResponse.json(
+          { error: "Failed to generate unique code after retries" },
+          { status: 500 },
+        );
+      }
 
       await dbWrite.execute(`INSERT INTO invite_codes (code, created_by) VALUES (?, ?)`, [
         code,

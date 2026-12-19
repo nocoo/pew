@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "bun:test";
 import sharp from "sharp";
 import * as dbModule from "@/lib/db";
 import { POST, DELETE } from "./route";

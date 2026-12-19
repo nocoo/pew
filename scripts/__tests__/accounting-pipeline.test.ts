@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import worker, { type Env } from "../../packages/worker/src/index";
 import { handleUsageRpc } from "../../packages/worker-read/src/rpc/usage";
 import { accountingFixture } from "../../packages/core/src/__test-helpers__/accounting";

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { join } from "node:path";
 import { resolveNotifierPaths } from "../notifier/paths.js";
 

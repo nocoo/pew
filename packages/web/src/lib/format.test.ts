@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { formatCost, formatDuration, formatTokens, formatTokensFull } from "./format";
 
 describe("formatTokens", () => {

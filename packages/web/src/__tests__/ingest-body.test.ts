@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import { MIN_CLIENT_VERSION } from "@pew/core";
 import { POST as tokens } from "@/app/api/ingest/route";
 import { POST as sessions } from "@/app/api/ingest/sessions/route";

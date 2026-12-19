@@ -16,7 +16,7 @@
  * `.github/workflows/admission-primitive.yml`. Locally it's just
  * another vitest file.
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { spawn } from "node:child_process";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

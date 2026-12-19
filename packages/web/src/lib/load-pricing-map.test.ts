@@ -7,7 +7,7 @@
  * if that call fails, we fall back to the static safety-net.
  */
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "bun:test";
 import { loadPricingMap } from "./load-pricing-map";
 import { DEFAULT_PREFIX_PRICES, DEFAULT_SOURCE_DEFAULTS } from "./pricing";
 import type { DbRead } from "./db";

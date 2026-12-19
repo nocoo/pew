@@ -159,14 +159,16 @@ async function buildSnapshot(
   const results = await db.batch<Record<string, unknown>>([
     db.prepare(REVISION_SQL),
     db
-      .prepare(`WITH totals AS (
+      .prepare(
+        `WITH totals AS (
       SELECT ur.user_id, SUM(ur.total_tokens) AS total_tokens,
         SUM(ur.input_tokens) AS input_tokens, SUM(ur.output_tokens) AS output_tokens,
         SUM(ur.cached_input_tokens) AS cached_input_tokens
       FROM usage_bases ur WHERE ${conditions.join(" AND ")} GROUP BY ur.user_id
     ) SELECT ur.*, u.name, u.nickname, u.image, u.slug FROM totals ur
       JOIN users u ON u.id=ur.user_id WHERE u.is_public=1 AND ur.total_tokens>0
-      ORDER BY ur.total_tokens DESC, ur.user_id ASC`)
+      ORDER BY ur.total_tokens DESC, ur.user_id ASC`,
+      )
       .bind(...params),
     db.prepare(`SELECT tm.user_id, t.id, t.name, t.logo_url AS logoUrl FROM team_members tm
       JOIN teams t ON t.id=tm.team_id JOIN users u ON u.id=tm.user_id WHERE u.is_public=1
@@ -174,10 +176,12 @@ async function buildSnapshot(
     ...(!filters.model
       ? [
           db
-            .prepare(`SELECT sr.user_id, COUNT(*) AS session_count,
+            .prepare(
+              `SELECT sr.user_id, COUNT(*) AS session_count,
       COALESCE(SUM(sr.duration_seconds),0) AS total_duration_seconds
       FROM session_records sr
-      WHERE ${sessionConditions.join(" AND ")} GROUP BY sr.user_id`)
+      WHERE ${sessionConditions.join(" AND ")} GROUP BY sr.user_id`,
+            )
             .bind(...sessionParams),
         ]
       : []),

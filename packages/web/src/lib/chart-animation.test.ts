@@ -1,5 +1,5 @@
 import { JavascriptAnimation, type TimeoutController } from "recharts";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "bun:test";
 import { CHART_ANIMATION, createChartAnimationController } from "./chart-animation";
 
 function frameClock() {

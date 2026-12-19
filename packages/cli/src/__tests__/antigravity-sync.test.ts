@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AntigravityDbCache } from "@pew/core";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "bun:test";
 import type { ParsedDelta } from "../parsers/claude.js";
 import { executeSync } from "../commands/sync.js";
 import { executeSessionSync } from "../commands/session-sync.js";
