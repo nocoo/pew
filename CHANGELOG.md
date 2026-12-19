@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## v3.7.8
+
+### Changed
+
+- Migrate workspace tooling to Bun `1.5.0` native `bun check`, `bun fmt`, `bun lint`, and `bun test` (replacing Biome, Vitest, Husky, and `lint-staged`), and move Git hooks to `.githooks/`.
+- Upgrade `Dockerfile` Bun image and CI workflows (`pipeline.yml`, `quality-slots.yml`, `admission-primitive.yml`) to Bun `1.5.0` and `base-ci` `v2026.28`.
+
+### Operations
+
+- Scoped Web release: root and `@pew/web` bumped to `3.7.8`. `@nocoo/pew` CLI (`3.5.0`), `@pew/core` (`3.5.0`), `@pew/worker` (`3.3.5`), and `@pew/worker-read` (`3.4.2`) remain unchanged.
+
 ## v3.7.7
 
 ### Fixed
