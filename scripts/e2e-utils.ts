@@ -185,6 +185,7 @@ export async function runLocalE2e(tier: "api" | "ui", args: string[] = []): Prom
             process.execPath,
             "--no-env-file",
             "test",
+            "--config=/dev/null",
             "packages/web/src/__tests__/e2e",
             "--timeout",
             "30000",

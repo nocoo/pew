@@ -20,7 +20,7 @@
     "check": "bun fmt --check --no-script && bun lint --no-script --max-warnings=0 && bun run typecheck",
     "lint:typecheck": "bash scripts/parallel-typecheck.sh",
     "test:e2e": "bun run scripts/run-e2e.ts",
-    "test:e2e:cli": "bun test packages/cli/src/__tests__/e2e",
+    "test:e2e:cli": "bun test --config=/dev/null packages/cli/src/__tests__/e2e",
     "test:e2e:ui": "bun run scripts/run-e2e-ui.ts",
     "test:e2e:bdd": "bun run test:e2e:ui",
     "test:security": "bun run scripts/run-security.ts",
