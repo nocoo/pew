@@ -33,7 +33,7 @@
   "devDependencies": {
     "@playwright/test": "1.66.1",
     "@types/bun": "1.5.0",
-    "cf": "1.1.0",
+    "cf": "1.2.0",
     "miniflare": "5.20261216.0",
     "oxc-parser": "0.163.0",
     "typescript": "^7.0.2"
