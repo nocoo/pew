@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v3.7.9
+
+### Changed
+
+- Upgrade `@nocoo/basalt` to `3.7.0` and adopt structured `SidebarItem` controls in `packages/web` sidebar (`aa04dda4`).
+
 ## v3.7.8
 
 ### Changed
