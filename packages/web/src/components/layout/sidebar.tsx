@@ -7,12 +7,10 @@ import {
   SidebarFooter,
   SidebarGroup,
   SidebarHeader,
-  SidebarIconItem,
   SidebarItem,
   SidebarNav,
   SidebarToggle,
   SidebarUser,
-  useSidebar,
 } from "@nocoo/basalt/components/sidebar";
 import {
   LayoutDashboard,
@@ -117,7 +115,6 @@ export function Sidebar({ resizable = true, onDismiss }: SidebarProps) {
   const router = useRouter();
   const { data: session } = useSession();
   const { isAdmin } = useAdmin();
-  const { collapsed } = useSidebar();
 
   const navGroups = getNavGroups(isAdmin);
 
@@ -150,44 +147,24 @@ export function Sidebar({ resizable = true, onDismiss }: SidebarProps) {
         />
       </SidebarHeader>
       <SidebarNav aria-label="Workspace navigation">
-        {collapsed
-          ? navGroups.flatMap((group) =>
-              group.items.map((item) => (
-                <SidebarIconItem
-                  key={item.href}
-                  active={!item.external && isActivePath(pathname, item.href)}
-                  onClick={() => openNavItem(item.href, item.external, router.push)}
-                >
-                  <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                  <span className="sr-only">{item.label}</span>
-                </SidebarIconItem>
-              )),
-            )
-          : navGroups.map((group) => (
-              <SidebarGroup
-                key={group.label}
-                label={group.label}
-                defaultOpen={group.defaultOpen ?? true}
-              >
-                {group.items.map((item) => (
-                  <SidebarItem
-                    key={item.href}
-                    active={!item.external && isActivePath(pathname, item.href)}
-                    onClick={() => openNavItem(item.href, item.external, router.push)}
-                  >
-                    <item.icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-                    <span className="flex-1 truncate text-left">{item.label}</span>
-                    {item.external ? (
-                      <ArrowUpRight
-                        className="h-basalt-4 w-basalt-4 shrink-0 text-basalt-muted-foreground"
-                        strokeWidth={1.5}
-                        aria-hidden="true"
-                      />
-                    ) : null}
-                  </SidebarItem>
-                ))}
-              </SidebarGroup>
+        {navGroups.map((group) => (
+          <SidebarGroup
+            key={group.label}
+            label={group.label}
+            defaultOpen={group.defaultOpen ?? true}
+          >
+            {group.items.map((item) => (
+              <SidebarItem
+                key={item.href}
+                icon={<item.icon className="h-4 w-4 shrink-0" strokeWidth={1.5} />}
+                label={item.label}
+                active={!item.external && isActivePath(pathname, item.href)}
+                {...(item.external ? { external: true } : {})}
+                onClick={() => openNavItem(item.href, item.external, router.push)}
+              />
             ))}
+          </SidebarGroup>
+        ))}
       </SidebarNav>
       <SidebarFooter>
         <SidebarUser
