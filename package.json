@@ -31,12 +31,12 @@
     "sync-prices": "bun scripts/sync-prices.ts"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@types/bun": "1.5.0",
-    "cf": "1.1.0",
-    "miniflare": "5.20261208.1",
-    "oxc-parser": "0.162.0",
-    "typescript": "^7.0.2"
+    "cf": "1.2.0",
+    "miniflare": "5.20261216.0",
+    "oxc-parser": "0.163.0",
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "brace-expansion@^2": "2.0.3",
@@ -44,7 +44,7 @@
     "ws": "^8.23.1",
     "cookie": "^1.1.1",
     "esbuild": ">=0.28.1",
-    "vite": "^8.4.2",
+    "vite": "^8.4.4",
     "fast-xml-builder": ">=1.1.7",
     "fast-xml-parser": "^5.9.3",
     "flatted": "^3.4.2",
