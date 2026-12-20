@@ -34,7 +34,7 @@
     "@playwright/test": "1.66.0",
     "@types/bun": "1.5.0",
     "cf": "1.1.0",
-    "miniflare": "5.20261208.1",
+    "miniflare": "5.20261216.0",
     "oxc-parser": "0.163.0",
     "typescript": "^7.0.2"
   },
