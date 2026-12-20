@@ -31,7 +31,7 @@
     "sync-prices": "bun scripts/sync-prices.ts"
   },
   "devDependencies": {
-    "@playwright/test": "1.66.0",
+    "@playwright/test": "1.66.1",
     "@types/bun": "1.5.0",
     "cf": "1.1.0",
     "miniflare": "5.20261216.0",
