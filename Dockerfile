@@ -5,6 +5,11 @@ FROM node:${NODE_VERSION}-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b5371
 # execution in the build and runtime stages to the same supported major.
 # Pin patch: floating oven/bun:1 broke frozen-lockfile across Bun minors.
 COPY --from=oven/bun:1.5.0 /usr/local/bin/bun /usr/local/bin/bun
+# Real Node.js is required for `next build` on linux/amd64. Bun's runtime
+# resolver cannot load sharp's @img/sharp-linux-x64 native binding from inside
+# Next.js's Turbopack page-data collection workers under bun's isolated install
+# layout. The base image pins Node.js to the same supported major as the runner.
+RUN node --version | grep -Eq '^v26\.15\.1$'
 
 # --- Install dependencies ---
 # Include all workspace package.json files so bun.lock stays consistent.
@@ -21,16 +26,7 @@ COPY packages/worker-read/package.json packages/worker-read/
 RUN bun install --frozen-lockfile
 
 # --- Build ---
-FROM base AS builder
-WORKDIR /app
-
-# Real Node.js is required for `next build` on linux/amd64. Bun's runtime
-# resolver cannot load sharp's @img/sharp-linux-x64 native binding from inside
-# Next.js's Turbopack page-data collection workers under bun's isolated install
-# layout. The base image pins Node.js to the same supported major as the runner.
-RUN node --version | grep -Eq '^v26\.15\.1$'
-
-COPY --from=deps /app ./
+FROM deps AS builder
 COPY . .
 # Build @pew/core with bun (pure TS, no native deps).
 # Build @pew/web with real Node.js — see comment above.
@@ -38,7 +34,8 @@ RUN bun run --filter @pew/core build \
   && cd packages/web \
   && node ./node_modules/.bin/next build \
   && cd /app \
-  && bun run scripts/fix-standalone-swc-helpers.ts --required
+  && bun run scripts/fix-standalone-swc-helpers.ts --required \
+  && rm -rf packages/web/.next/cache
 
 # --- Production image ---
 FROM node:${NODE_VERSION}-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS runner

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "bun:test";
 
 const source = (file: string) => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
-const revision = "75d55d94f2e58d570dac29bcda444b4ffa7b6efd";
+const revision = "38ddab065c72a86abb85ebf9d88404fc95e257aa";
 const pipeline = source(".github/workflows/pipeline.yml");
 const slots = source(".github/workflows/quality-slots.yml");
 const compose = source("deploy/compose.yaml");
@@ -26,7 +26,7 @@ describe("Docker CD contract", () => {
     expect(smoke).toContain("tags: pew-ci:");
     expect(smoke).toContain("load: true");
     expect(smoke).toContain("cache-from: type=gha,scope=pew-web");
-    expect(smoke).toContain("cache-to: type=gha,mode=max,scope=pew-web");
+    expect(smoke).toContain("cache-to: type=gha,mode=min,scope=pew-web");
     expect(smoke).toContain("node scripts/smoke-container.mjs pew-ci:");
     expect(smoke).not.toMatch(/secrets:|build-arg|env-file/);
     expect(pipeline).toContain("uses: ./.github/workflows/quality-slots.yml");
