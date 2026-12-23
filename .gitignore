@@ -22,4 +22,7 @@ coverage-tmp/
 playwright-report/
 test-results/
 packages/worker/migrations/
-.claude/
+.claude/*
+!.claude/commands/
+.claude/commands/*
+!.claude/commands/ponytail-audit.md
