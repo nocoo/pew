@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useMemo, Suspense } from "react";
 import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowUpDown, ArrowUp, ArrowDown, Search, X, Users } from "@nocoo/basalt/icons";
+import { Search, X, Users } from "@nocoo/basalt/icons";
 import { cn, formatTokens, formatTokensFull } from "@/lib/utils";
 import { useAdmin } from "@/hooks/use-admin";
 import { ErrorBanner } from "@/components/error-banner";
@@ -14,6 +14,15 @@ import { Checkbox } from "@nocoo/basalt/components/checkbox";
 import { Input } from "@nocoo/basalt/components/input";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
 import { Skeleton } from "@nocoo/basalt/components/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableSortableHeader,
+} from "@nocoo/basalt/components/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@nocoo/basalt/components/avatar";
 import {
   Tooltip,
@@ -82,26 +91,18 @@ function SortHeader({
   className?: string;
 }) {
   const isActive = currentSort === sortKey;
-  const Icon = isActive ? (currentDir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
-
   const ariaSort = isActive ? (currentDir === "asc" ? "ascending" : "descending") : "none";
 
   return (
-    <th
-      aria-sort={ariaSort as "ascending" | "descending" | "none"}
-      className={cn("px-4 py-3 text-xs font-medium text-basalt-muted-foreground", className)}
-    >
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
+    <TableHead aria-sort={ariaSort} textAlign="end" {...(className ? { className } : {})}>
+      <TableSortableHeader
+        textAlign="end"
+        {...(isActive ? { sorted: currentDir } : {})}
         onClick={() => onSort(sortKey)}
-        className={cn("ml-auto h-auto gap-1 px-0 py-0", isActive && "text-basalt-foreground")}
       >
         {label}
-        <Icon className="h-3 w-3" strokeWidth={1.5} />
-      </Button>
-    </th>
+      </TableSortableHeader>
+    </TableHead>
   );
 }
 
@@ -369,23 +370,25 @@ function ComparePageContent() {
               <LayerCard.Empty title={search ? "No users match your filter." : "No users found."} />
             </LayerCard>
           ) : (
-            <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-basalt-border">
-                    <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground w-10">
+            <LayerCard
+              padding="none"
+              data-basalt-table-container
+              data-edge="attached"
+              className="overflow-x-auto"
+            >
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-10">
                       <span className="sr-only">Select</span>
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground">
-                      User
-                    </th>
+                    </TableHead>
+                    <TableHead>User</TableHead>
                     <SortHeader
                       label="Total"
                       sortKey="total_tokens"
                       currentSort={sortKey}
                       currentDir={sortDir}
                       onSort={handleSort}
-                      className="text-right"
                     />
                     <SortHeader
                       label="7d"
@@ -393,7 +396,7 @@ function ComparePageContent() {
                       currentSort={sortKey}
                       currentDir={sortDir}
                       onSort={handleSort}
-                      className="text-right hidden md:table-cell"
+                      className="hidden md:table-cell"
                     />
                     <SortHeader
                       label="30d"
@@ -401,7 +404,7 @@ function ComparePageContent() {
                       currentSort={sortKey}
                       currentDir={sortDir}
                       onSort={handleSort}
-                      className="text-right hidden md:table-cell"
+                      className="hidden md:table-cell"
                     />
                     <SortHeader
                       label="Sessions"
@@ -409,7 +412,7 @@ function ComparePageContent() {
                       currentSort={sortKey}
                       currentDir={sortDir}
                       onSort={handleSort}
-                      className="text-right hidden sm:table-cell"
+                      className="hidden sm:table-cell"
                     />
                     <SortHeader
                       label="Messages"
@@ -417,35 +420,32 @@ function ComparePageContent() {
                       currentSort={sortKey}
                       currentDir={sortDir}
                       onSort={handleSort}
-                      className="text-right hidden lg:table-cell"
+                      className="hidden lg:table-cell"
                     />
-                  </tr>
-                </thead>
-                <tbody>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {filteredUsers.map((user) => {
                     const isSelected = selectedUserIds.includes(user.user_id);
                     const isDisabled = !isSelected && selectedUserIds.length >= 10;
 
                     return (
-                      <tr
+                      <TableRow
                         key={user.user_id}
-                        className={cn(
-                          "border-b border-basalt-border/50 last:border-0 transition-colors",
-                          isSelected ? "bg-basalt-accent/30" : "hover:bg-basalt-accent/50",
-                          isDisabled && "opacity-50",
-                        )}
+                        variant={isSelected ? "selected" : "default"}
+                        className={cn(isDisabled && "opacity-50")}
                       >
                         {/* Checkbox */}
-                        <td className="px-4 py-3">
+                        <TableCell>
                           <Checkbox
                             checked={isSelected}
                             disabled={isDisabled}
                             onCheckedChange={() => toggleUser(user.user_id)}
                             aria-label={`Select ${user.name ?? user.email ?? "user"}`}
                           />
-                        </td>
+                        </TableCell>
                         {/* User */}
-                        <td className="px-4 py-3">
+                        <TableCell>
                           <Button
                             type="button"
                             variant="ghost"
@@ -455,7 +455,7 @@ function ComparePageContent() {
                           >
                             <Avatar className="h-7 w-7 shrink-0">
                               {user.image && <AvatarImage src={user.image} alt={user.name ?? ""} />}
-                              <AvatarFallback className="text-[10px] bg-basalt-primary text-basalt-primary-foreground">
+                              <AvatarFallback className="text-basalt-xs bg-basalt-primary text-basalt-primary-foreground">
                                 {(user.name ?? user.email ?? "?")[0]?.toUpperCase()}
                               </AvatarFallback>
                             </Avatar>
@@ -470,58 +470,58 @@ function ComparePageContent() {
                               </p>
                             </div>
                           </Button>
-                        </td>
+                        </TableCell>
                         {/* Total tokens */}
-                        <td className="px-4 py-3 text-right">
+                        <TableCell textAlign="end">
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <span className="text-sm font-medium tabular-nums cursor-default">
+                              <span className="text-sm font-medium cursor-default">
                                 {formatTokens(user.total_tokens)}
                               </span>
                             </TooltipTrigger>
                             <TooltipContent>{formatTokensFull(user.total_tokens)}</TooltipContent>
                           </Tooltip>
-                        </td>
+                        </TableCell>
                         {/* 7d tokens */}
-                        <td className="px-4 py-3 text-right hidden md:table-cell">
+                        <TableCell textAlign="end" className="hidden md:table-cell">
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <span className="text-sm text-basalt-muted-foreground tabular-nums cursor-default">
+                              <span className="text-sm text-basalt-muted-foreground cursor-default">
                                 {formatTokens(user.tokens_7d)}
                               </span>
                             </TooltipTrigger>
                             <TooltipContent>{formatTokensFull(user.tokens_7d)}</TooltipContent>
                           </Tooltip>
-                        </td>
+                        </TableCell>
                         {/* 30d tokens */}
-                        <td className="px-4 py-3 text-right hidden md:table-cell">
+                        <TableCell textAlign="end" className="hidden md:table-cell">
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <span className="text-sm text-basalt-muted-foreground tabular-nums cursor-default">
+                              <span className="text-sm text-basalt-muted-foreground cursor-default">
                                 {formatTokens(user.tokens_30d)}
                               </span>
                             </TooltipTrigger>
                             <TooltipContent>{formatTokensFull(user.tokens_30d)}</TooltipContent>
                           </Tooltip>
-                        </td>
+                        </TableCell>
                         {/* Sessions */}
-                        <td className="px-4 py-3 text-right hidden sm:table-cell">
-                          <span className="text-sm text-basalt-muted-foreground tabular-nums">
+                        <TableCell textAlign="end" className="hidden sm:table-cell">
+                          <span className="text-sm text-basalt-muted-foreground">
                             {user.session_count.toLocaleString()}
                           </span>
-                        </td>
+                        </TableCell>
                         {/* Messages */}
-                        <td className="px-4 py-3 text-right hidden lg:table-cell">
-                          <span className="text-sm text-basalt-muted-foreground tabular-nums">
+                        <TableCell textAlign="end" className="hidden lg:table-cell">
+                          <span className="text-sm text-basalt-muted-foreground">
                             {user.total_messages.toLocaleString()}
                           </span>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
+                </TableBody>
+              </Table>
+            </LayerCard>
           ))}
 
         {/* Empty state - show compare button if users selected */}

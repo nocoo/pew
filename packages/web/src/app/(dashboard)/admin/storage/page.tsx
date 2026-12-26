@@ -4,17 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import useSWR from "swr";
 import { fetcher } from "@/lib/fetcher";
-import {
-  ArrowUpDown,
-  ArrowUp,
-  ArrowDown,
-  Search,
-  X,
-  Trash2,
-  RefreshCw,
-  Database,
-  HardDrive,
-} from "@nocoo/basalt/icons";
+import { Search, X, Trash2, RefreshCw, Database, HardDrive } from "@nocoo/basalt/icons";
 import { cn } from "@/lib/utils";
 import { formatTokens, formatTokensFull, formatDuration } from "@/lib/format";
 import { ErrorBanner } from "@/components/error-banner";
@@ -28,6 +18,15 @@ import { MessageBanner, type MessageBannerMsg } from "@/components/message-banne
 import { toErrorMessage } from "@/lib/error-message";
 import { useAdmin } from "@/hooks/use-admin";
 import { Skeleton } from "@nocoo/basalt/components/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableSortableHeader,
+} from "@nocoo/basalt/components/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@nocoo/basalt/components/avatar";
 import {
   Tooltip,
@@ -174,29 +173,18 @@ function SortHeader({
   className?: string;
 }) {
   const isActive = currentSort === sortKey;
-  const Icon = isActive ? (currentDir === "asc" ? ArrowUp : ArrowDown) : ArrowUpDown;
-
   const ariaSort = isActive ? (currentDir === "asc" ? "ascending" : "descending") : "none";
 
   return (
-    <th
-      aria-sort={ariaSort as "ascending" | "descending" | "none"}
-      className={cn("px-4 py-3 text-xs font-medium text-basalt-muted-foreground", className)}
-    >
-      <Button
-        type="button"
-        variant="ghost"
-        size="sm"
+    <TableHead aria-sort={ariaSort} textAlign="end" {...(className ? { className } : {})}>
+      <TableSortableHeader
+        textAlign="end"
+        {...(isActive ? { sorted: currentDir } : {})}
         onClick={() => onSort(sortKey)}
-        className={cn(
-          "ml-auto inline-flex h-auto items-center gap-1 px-0 py-0 text-xs font-medium hover:bg-transparent hover:text-basalt-foreground",
-          isActive && "text-basalt-foreground",
-        )}
       >
         {label}
-        <Icon className="h-3 w-3" strokeWidth={1.5} />
-      </Button>
-    </th>
+      </TableSortableHeader>
+    </TableHead>
   );
 }
 
@@ -519,20 +507,22 @@ export default function AdminStoragePage() {
                   />
                 </LayerCard>
               ) : (
-                <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card overflow-x-auto flex-1 lg:overflow-y-auto min-h-0">
-                  <table className="w-full">
-                    <thead className="sticky top-0 z-10 bg-basalt-secondary shadow-[0_1px_0_0_hsl(var(--basalt-border)/0.3)]">
-                      <tr>
-                        <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground">
-                          User
-                        </th>
+                <LayerCard
+                  padding="none"
+                  data-basalt-table-container
+                  data-edge="attached"
+                  className="overflow-x-auto flex-1 lg:overflow-y-auto min-h-0"
+                >
+                  <Table>
+                    <TableHeader className="sticky top-0 z-10 bg-basalt-secondary">
+                      <TableRow>
+                        <TableHead>User</TableHead>
                         <SortHeader
                           label="Rows"
                           sortKey="usage_row_count"
                           currentSort={sortKey}
                           currentDir={sortDir}
                           onSort={handleSort}
-                          className="text-right"
                         />
                         <SortHeader
                           label="Sessions"
@@ -540,7 +530,7 @@ export default function AdminStoragePage() {
                           currentSort={sortKey}
                           currentDir={sortDir}
                           onSort={handleSort}
-                          className="text-right hidden sm:table-cell"
+                          className="hidden sm:table-cell"
                         />
                         <SortHeader
                           label="Tokens"
@@ -548,18 +538,15 @@ export default function AdminStoragePage() {
                           currentSort={sortKey}
                           currentDir={sortDir}
                           onSort={handleSort}
-                          className="text-right hidden md:table-cell"
+                          className="hidden md:table-cell"
                         />
-                      </tr>
-                    </thead>
-                    <tbody>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
                       {filteredUsers.map((user) => (
-                        <tr
-                          key={user.user_id}
-                          className="border-b border-basalt-border/30 last:border-0 hover:bg-basalt-accent/30 transition-colors"
-                        >
+                        <TableRow key={user.user_id}>
                           {/* User */}
-                          <td className="px-4 py-3">
+                          <TableCell>
                             <Button
                               type="button"
                               variant="ghost"
@@ -570,7 +557,7 @@ export default function AdminStoragePage() {
                                 {user.image && (
                                   <AvatarImage src={user.image} alt={user.name ?? ""} />
                                 )}
-                                <AvatarFallback className="text-[10px] bg-basalt-primary text-basalt-primary-foreground">
+                                <AvatarFallback className="text-basalt-xs bg-basalt-primary text-basalt-primary-foreground">
                                   {(user.name ?? user.email ?? "?")[0]?.toUpperCase()}
                                 </AvatarFallback>
                               </Avatar>
@@ -585,35 +572,35 @@ export default function AdminStoragePage() {
                                 </p>
                               </div>
                             </Button>
-                          </td>
+                          </TableCell>
                           {/* Usage rows */}
-                          <td className="px-4 py-3 text-right">
-                            <span className="text-sm font-medium tabular-nums">
+                          <TableCell textAlign="end">
+                            <span className="text-sm font-medium">
                               {user.usage_row_count.toLocaleString()}
                             </span>
-                          </td>
+                          </TableCell>
                           {/* Sessions */}
-                          <td className="px-4 py-3 text-right hidden sm:table-cell">
-                            <span className="text-sm text-basalt-muted-foreground tabular-nums">
+                          <TableCell textAlign="end" className="hidden sm:table-cell">
+                            <span className="text-sm text-basalt-muted-foreground">
                               {user.session_count.toLocaleString()}
                             </span>
-                          </td>
+                          </TableCell>
                           {/* Tokens */}
-                          <td className="px-4 py-3 text-right hidden md:table-cell">
+                          <TableCell textAlign="end" className="hidden md:table-cell">
                             <Tooltip>
                               <TooltipTrigger asChild>
-                                <span className="text-sm text-basalt-muted-foreground tabular-nums cursor-default">
+                                <span className="text-sm text-basalt-muted-foreground cursor-default">
                                   {formatTokens(user.total_tokens)}
                                 </span>
                               </TooltipTrigger>
                               <TooltipContent>{formatTokensFull(user.total_tokens)}</TooltipContent>
                             </Tooltip>
-                          </td>
-                        </tr>
+                          </TableCell>
+                        </TableRow>
                       ))}
-                    </tbody>
-                  </table>
-                </div>
+                    </TableBody>
+                  </Table>
+                </LayerCard>
               )}
             </div>
 

@@ -27,6 +27,14 @@ import { Button } from "@nocoo/basalt/components/button";
 import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { ghostIconClassName } from "@/lib/ghost-icon";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@nocoo/basalt/components/table";
 import { groupByDate, toSourceTrendPoints } from "@/lib/usage-helpers";
 import { MODEL_SERIES_LIMIT, toModelEvolutionPoints } from "@/lib/model-helpers";
 import type { DailyGroup } from "@/lib/usage-helpers";
@@ -83,11 +91,8 @@ function DayRow({ group, pricingMap }: { group: DailyGroup; pricingMap: PricingM
 
   return (
     <>
-      <tr
-        className="border-b border-basalt-border/50 last:border-0 hover:bg-basalt-accent/50 transition-colors cursor-pointer"
-        onClick={() => setExpanded(!expanded)}
-      >
-        <td className="px-4 py-3 text-sm">
+      <TableRow className="cursor-pointer" onClick={() => setExpanded(!expanded)}>
+        <TableCell className="text-sm">
           <div className="flex items-center gap-2">
             <Button
               type="button"
@@ -105,51 +110,54 @@ function DayRow({ group, pricingMap }: { group: DailyGroup; pricingMap: PricingM
             </Button>
             <span className="font-medium">{formatDate(group.date)}</span>
           </div>
-        </td>
-        <td className="px-4 py-3 text-sm text-right tabular-nums">
+        </TableCell>
+        <TableCell textAlign="end" className="text-sm">
           {formatTokens(group.inputTokens)}
-        </td>
-        <td className="px-4 py-3 text-sm text-right tabular-nums">
+        </TableCell>
+        <TableCell textAlign="end" className="text-sm">
           {formatTokens(group.outputTokens)}
-        </td>
-        <td className="px-4 py-3 text-sm text-right tabular-nums hidden md:table-cell">
+        </TableCell>
+        <TableCell textAlign="end" className="text-sm hidden md:table-cell">
           {formatTokens(group.cachedTokens)}
-        </td>
-        <td className="px-4 py-3 text-sm text-right tabular-nums font-medium">
+        </TableCell>
+        <TableCell textAlign="end" className="text-sm font-medium">
           {formatTokens(group.totalTokens)}
-        </td>
-        <td className="px-4 py-3 text-sm text-right tabular-nums hidden sm:table-cell">
+        </TableCell>
+        <TableCell textAlign="end" className="text-sm hidden sm:table-cell">
           {formatCost(group.estimatedCost)}
-        </td>
-      </tr>
+        </TableCell>
+      </TableRow>
       {expanded &&
         modelRows.map((row) => (
-          <tr
-            key={`${row.source}:${row.model}`}
-            className="border-b border-basalt-border/30 last:border-0 bg-basalt-accent/30"
-          >
-            <td className="pl-10 pr-4 py-2.5 text-xs text-basalt-muted-foreground">
+          <TableRow key={`${row.source}:${row.model}`} className="bg-basalt-accent/30">
+            <TableCell className="pl-10 text-xs text-basalt-muted-foreground">
               <span className="text-basalt-foreground/70">{sourceLabel(row.source)}</span>
-              <span className="mx-1.5 text-basalt-border">/</span>
+              <span className="mx-2 text-basalt-border">/</span>
               <span className="font-mono text-basalt-foreground/60">{row.model}</span>
-              <ModelInfoTooltip model={row.model} className="ml-1.5" />
-            </td>
-            <td className="px-4 py-2.5 text-xs text-right tabular-nums text-basalt-muted-foreground">
+              <ModelInfoTooltip model={row.model} className="ml-2" />
+            </TableCell>
+            <TableCell textAlign="end" className="text-xs text-basalt-muted-foreground">
               {formatTokens(row.input)}
-            </td>
-            <td className="px-4 py-2.5 text-xs text-right tabular-nums text-basalt-muted-foreground">
+            </TableCell>
+            <TableCell textAlign="end" className="text-xs text-basalt-muted-foreground">
               {formatTokens(row.output)}
-            </td>
-            <td className="px-4 py-2.5 text-xs text-right tabular-nums text-basalt-muted-foreground hidden md:table-cell">
+            </TableCell>
+            <TableCell
+              textAlign="end"
+              className="text-xs text-basalt-muted-foreground hidden md:table-cell"
+            >
               {formatTokens(row.cached)}
-            </td>
-            <td className="px-4 py-2.5 text-xs text-right tabular-nums text-basalt-muted-foreground">
+            </TableCell>
+            <TableCell textAlign="end" className="text-xs text-basalt-muted-foreground">
               {formatTokens(row.total)}
-            </td>
-            <td className="px-4 py-2.5 text-xs text-right tabular-nums text-basalt-muted-foreground hidden sm:table-cell">
+            </TableCell>
+            <TableCell
+              textAlign="end"
+              className="text-xs text-basalt-muted-foreground hidden sm:table-cell"
+            >
               {formatCost(row.cost)}
-            </td>
-          </tr>
+            </TableCell>
+          </TableRow>
         ))}
     </>
   );
@@ -216,56 +224,60 @@ function DailySkeleton() {
             <ChartSkeleton />
           </div>
           {/* Table skeleton */}
-          <div className="mt-6 rounded-basalt-card bg-basalt-background/50 p-1 overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-basalt-border">
-                  <th className="px-4 py-3 text-left">
+          <div
+            data-basalt-table-container
+            data-edge="attached"
+            className="mt-6 rounded-basalt-card bg-basalt-background/50 overflow-x-auto"
+          >
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>
                     <Skeleton style={{ width: undefined }} className="h-3 w-12" />
-                  </th>
-                  <th className="px-4 py-3 text-right">
+                  </TableHead>
+                  <TableHead textAlign="end">
                     <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-                  </th>
-                  <th className="px-4 py-3 text-right">
+                  </TableHead>
+                  <TableHead textAlign="end">
                     <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-                  </th>
-                  <th className="px-4 py-3 text-right hidden md:table-cell">
+                  </TableHead>
+                  <TableHead textAlign="end" className="hidden md:table-cell">
                     <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-                  </th>
-                  <th className="px-4 py-3 text-right">
+                  </TableHead>
+                  <TableHead textAlign="end">
                     <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-                  </th>
-                  <th className="px-4 py-3 text-right hidden sm:table-cell">
+                  </TableHead>
+                  <TableHead textAlign="end" className="hidden sm:table-cell">
                     <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {Array.from({ length: 5 }).map((_, i) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
-                  <tr key={`slot-${i}`} className="border-b border-basalt-border/50">
-                    <td className="px-4 py-3">
+                  <TableRow key={`slot-${i}`}>
+                    <TableCell>
                       <Skeleton style={{ width: undefined }} className="h-4 w-20" />
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <Skeleton style={{ width: undefined }} className="h-4 w-12 ml-auto" />
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <Skeleton style={{ width: undefined }} className="h-4 w-12 ml-auto" />
-                    </td>
-                    <td className="px-4 py-3 hidden md:table-cell">
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
                       <Skeleton style={{ width: undefined }} className="h-4 w-12 ml-auto" />
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <Skeleton style={{ width: undefined }} className="h-4 w-12 ml-auto" />
-                    </td>
-                    <td className="px-4 py-3 hidden sm:table-cell">
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
                       <Skeleton style={{ width: undefined }} className="h-4 w-12 ml-auto" />
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         </div>
       </div>
@@ -454,36 +466,32 @@ export default function DailyUsagePage() {
 
                 {/* Per-day detail table */}
                 {dailyGroups.length > 0 && (
-                  <div className="mt-6 rounded-basalt-card bg-basalt-background/50 p-1 overflow-x-auto">
-                    <table className="w-full">
-                      <thead>
-                        <tr className="border-b border-basalt-border">
-                          <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground">
-                            Date
-                          </th>
-                          <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground">
-                            Input
-                          </th>
-                          <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground">
-                            Output
-                          </th>
-                          <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground hidden md:table-cell">
+                  <div
+                    data-basalt-table-container
+                    data-edge="attached"
+                    className="mt-6 rounded-basalt-card bg-basalt-background/50 overflow-x-auto"
+                  >
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Date</TableHead>
+                          <TableHead textAlign="end">Input</TableHead>
+                          <TableHead textAlign="end">Output</TableHead>
+                          <TableHead textAlign="end" className="hidden md:table-cell">
                             Cached
-                          </th>
-                          <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground">
-                            Total
-                          </th>
-                          <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground hidden sm:table-cell">
+                          </TableHead>
+                          <TableHead textAlign="end">Total</TableHead>
+                          <TableHead textAlign="end" className="hidden sm:table-cell">
                             Est. Cost
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
+                          </TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
                         {dailyGroups.map((group) => (
                           <DayRow key={group.date} group={group} pricingMap={pricingMap} />
                         ))}
-                      </tbody>
-                    </table>
+                      </TableBody>
+                    </Table>
                   </div>
                 )}
               </DashboardSegment>

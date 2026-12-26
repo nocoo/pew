@@ -13,6 +13,7 @@ import {
 } from "@nocoo/basalt/icons";
 import { Banner } from "@nocoo/basalt/components/banner";
 import { Empty } from "@nocoo/basalt/components/empty";
+import { SegmentControl } from "@nocoo/basalt/components/segment-control";
 import { cn, formatTokens } from "@/lib/utils";
 import { useUserProfile } from "@/hooks/use-user-profile";
 import { usePricingMap, formatCost } from "@/hooks/use-pricing";
@@ -188,23 +189,15 @@ export function ProfileContent({
       <div className="mb-5 flex items-start justify-end gap-2">
         {/* Tab bar — hidden when only 1 tab */}
         {tabs.length > 1 && (
-          <div className="flex min-w-0 flex-1 gap-1 rounded-basalt-md bg-basalt-secondary p-1">
-            {tabs.map((t) => (
-              <button
-                type="button"
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className={cn(
-                  "flex-1 rounded-basalt-sm px-3 py-2 text-sm font-medium transition-colors",
-                  tab === t.id
-                    ? "bg-basalt-secondary text-basalt-foreground shadow-sm"
-                    : "text-basalt-muted-foreground hover:text-basalt-foreground",
-                )}
-              >
-                {t.label}
-              </button>
-            ))}
-          </div>
+          <SegmentControl
+            aria-label="Time period"
+            appearance="surface"
+            fullWidth
+            className="min-w-0 flex-1"
+            value={tab}
+            onValueChange={(next) => setTab(next as ProfileTab)}
+            options={tabs.map((t) => ({ value: t.id, label: t.label }))}
+          />
         )}
         <UsageInformation
           records={!error && !notFound ? (data?.records ?? []) : []}

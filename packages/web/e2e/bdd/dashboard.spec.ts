@@ -67,7 +67,7 @@ test.describe("Feature: Overview", () => {
       ["Last 1 Month", 7, false],
     ] as const) {
       requests.length = 0;
-      await page.getByRole("button", { name: label, exact: true }).click();
+      await page.getByRole("radio", { name: label, exact: true }).click();
       if (hasUsage)
         await expect(stat(page, "Total Tokens").getByText("1.8M", { exact: true })).toBeVisible();
       else await expect(page.getByText("No usage in this period.", { exact: true })).toBeVisible();
@@ -84,7 +84,7 @@ test.describe("Feature: Overview", () => {
           .getByText("1.8M", { exact: true }),
       ).toBeVisible();
     }
-    await page.getByRole("button", { name: "All Time", exact: true }).click();
+    await page.getByRole("radio", { name: "All Time", exact: true }).click();
     await expect(stat(page, "Total Tokens").getByText("1.8M", { exact: true })).toBeVisible();
   });
 

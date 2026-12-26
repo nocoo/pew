@@ -22,6 +22,14 @@ import { useTzOffset } from "@/hooks/use-tz-offset";
 import { Button } from "@nocoo/basalt/components/button";
 import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@nocoo/basalt/components/table";
 
 // ---------------------------------------------------------------------------
 // Agent card
@@ -101,61 +109,54 @@ function AgentCard({ group, color }: { group: AgentGroup; color: string }) {
 
       {/* Model table */}
       {expanded && group.models.length > 0 && (
-        <div className="px-1 pb-1">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-basalt-border/50">
-                  <th className="px-4 py-2 text-left text-xs font-medium text-basalt-muted-foreground uppercase tracking-wider">
-                    Model
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-basalt-muted-foreground uppercase tracking-wider">
-                    Input
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-basalt-muted-foreground uppercase tracking-wider">
-                    Output
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-basalt-muted-foreground uppercase tracking-wider hidden md:table-cell">
-                    Cached
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-basalt-muted-foreground uppercase tracking-wider">
-                    Total
-                  </th>
-                  <th className="px-4 py-2 text-right text-xs font-medium text-basalt-muted-foreground uppercase tracking-wider hidden sm:table-cell">
-                    Cost
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {group.models.map((row) => (
-                  <tr
-                    key={row.model}
-                    className="border-b border-basalt-border/30 last:border-0 hover:bg-basalt-accent/30 transition-colors"
+        <div data-basalt-table-container data-edge="attached" className="overflow-x-auto">
+          <Table density="compact">
+            <TableHeader>
+              <TableRow>
+                <TableHead>Model</TableHead>
+                <TableHead textAlign="end">Input</TableHead>
+                <TableHead textAlign="end">Output</TableHead>
+                <TableHead textAlign="end" className="hidden md:table-cell">
+                  Cached
+                </TableHead>
+                <TableHead textAlign="end">Total</TableHead>
+                <TableHead textAlign="end" className="hidden sm:table-cell">
+                  Cost
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {group.models.map((row) => (
+                <TableRow key={row.model}>
+                  <TableCell className="text-xs font-mono text-basalt-foreground/80">
+                    <span className="align-middle">{row.model}</span>
+                    <ModelInfoTooltip model={row.model} className="ml-2" />
+                  </TableCell>
+                  <TableCell textAlign="end" className="text-xs text-basalt-muted-foreground">
+                    {formatTokens(row.input)}
+                  </TableCell>
+                  <TableCell textAlign="end" className="text-xs text-basalt-muted-foreground">
+                    {formatTokens(row.output)}
+                  </TableCell>
+                  <TableCell
+                    textAlign="end"
+                    className="text-xs text-basalt-muted-foreground hidden md:table-cell"
                   >
-                    <td className="px-4 py-2.5 text-xs font-mono text-basalt-foreground/80">
-                      <span className="align-middle">{row.model}</span>
-                      <ModelInfoTooltip model={row.model} className="ml-1.5" />
-                    </td>
-                    <td className="px-4 py-2.5 text-xs text-right tabular-nums text-basalt-muted-foreground">
-                      {formatTokens(row.input)}
-                    </td>
-                    <td className="px-4 py-2.5 text-xs text-right tabular-nums text-basalt-muted-foreground">
-                      {formatTokens(row.output)}
-                    </td>
-                    <td className="px-4 py-2.5 text-xs text-right tabular-nums text-basalt-muted-foreground hidden md:table-cell">
-                      {formatTokens(row.cached)}
-                    </td>
-                    <td className="px-4 py-2.5 text-xs text-right tabular-nums font-medium">
-                      {formatTokens(row.total)}
-                    </td>
-                    <td className="px-4 py-2.5 text-xs text-right tabular-nums text-basalt-muted-foreground hidden sm:table-cell">
-                      {formatCost(row.cost)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    {formatTokens(row.cached)}
+                  </TableCell>
+                  <TableCell textAlign="end" className="text-xs font-medium">
+                    {formatTokens(row.total)}
+                  </TableCell>
+                  <TableCell
+                    textAlign="end"
+                    className="text-xs text-basalt-muted-foreground hidden sm:table-cell"
+                  >
+                    {formatCost(row.cost)}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
       )}
     </div>

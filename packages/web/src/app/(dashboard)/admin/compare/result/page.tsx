@@ -22,6 +22,14 @@ import {
   SelectValue,
 } from "@nocoo/basalt/components/select";
 import { Skeleton } from "@nocoo/basalt/components/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@nocoo/basalt/components/table";
 import { Avatar, AvatarFallback, AvatarImage } from "@nocoo/basalt/components/avatar";
 import {
   Tooltip,
@@ -478,35 +486,33 @@ function CompareResultContent() {
 
         {/* User Table */}
         {!loading && userTableData.length > 0 && (
-          <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-basalt-border">
-                  <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground">
-                    User
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground">
-                    Total Tokens
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground hidden sm:table-cell">
+          <LayerCard
+            padding="none"
+            data-basalt-table-container
+            data-edge="attached"
+            className="overflow-x-auto"
+          >
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>User</TableHead>
+                  <TableHead textAlign="end">Total Tokens</TableHead>
+                  <TableHead textAlign="end" className="hidden sm:table-cell">
                     Daily Avg
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground hidden md:table-cell">
+                  </TableHead>
+                  <TableHead textAlign="end" className="hidden md:table-cell">
                     Last Active
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground w-10">
+                  </TableHead>
+                  <TableHead textAlign="end" className="w-10">
                     <span className="sr-only">Link</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {userTableData.map((user) => (
-                  <tr
-                    key={user.id}
-                    className="border-b border-basalt-border/50 last:border-0 hover:bg-basalt-accent/50 transition-colors"
-                  >
+                  <TableRow key={user.id}>
                     {/* User */}
-                    <td className="px-4 py-3">
+                    <TableCell>
                       <div className="flex items-center gap-3 min-w-0">
                         <div
                           className="h-2 w-2 rounded-full shrink-0"
@@ -516,7 +522,7 @@ function CompareResultContent() {
                         />
                         <Avatar className="h-7 w-7 shrink-0">
                           {user.image && <AvatarImage src={user.image} alt={user.name ?? ""} />}
-                          <AvatarFallback className="text-[10px] bg-basalt-primary text-basalt-primary-foreground">
+                          <AvatarFallback className="text-basalt-xs bg-basalt-primary text-basalt-primary-foreground">
                             {(user.name ?? user.email ?? "?")[0]?.toUpperCase()}
                           </AvatarFallback>
                         </Avatar>
@@ -531,32 +537,32 @@ function CompareResultContent() {
                           </p>
                         </div>
                       </div>
-                    </td>
+                    </TableCell>
                     {/* Total Tokens */}
-                    <td className="px-4 py-3 text-right">
+                    <TableCell textAlign="end">
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <span className="text-sm tabular-nums cursor-default">
+                          <span className="text-sm cursor-default">
                             {formatTokens(user.totalTokens)}
                           </span>
                         </TooltipTrigger>
                         <TooltipContent>{formatTokensFull(user.totalTokens)}</TooltipContent>
                       </Tooltip>
-                    </td>
+                    </TableCell>
                     {/* Daily Avg */}
-                    <td className="px-4 py-3 text-right hidden sm:table-cell">
-                      <span className="text-sm text-basalt-muted-foreground tabular-nums">
+                    <TableCell textAlign="end" className="hidden sm:table-cell">
+                      <span className="text-sm text-basalt-muted-foreground">
                         {formatTokens(user.dailyAvg)}
                       </span>
-                    </td>
+                    </TableCell>
                     {/* Last Active */}
-                    <td className="px-4 py-3 text-right hidden md:table-cell">
-                      <span className="text-sm text-basalt-muted-foreground tabular-nums">
+                    <TableCell textAlign="end" className="hidden md:table-cell">
+                      <span className="text-sm text-basalt-muted-foreground">
                         {user.lastActive !== "—" ? fmtDate(user.lastActive) : "—"}
                       </span>
-                    </td>
+                    </TableCell>
                     {/* Profile link */}
-                    <td className="px-4 py-3 text-right">
+                    <TableCell textAlign="end">
                       {user.slug && (
                         <a
                           href={`/u/${user.slug}`}
@@ -567,12 +573,12 @@ function CompareResultContent() {
                           <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.5} />
                         </a>
                       )}
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </LayerCard>
         )}
       </div>
     </TooltipProvider>

@@ -5,6 +5,11 @@ import { useSession } from "next-auth/react";
 import { MIN_CLIENT_VERSION } from "@pew/core";
 import { Button } from "@nocoo/basalt/components/button";
 import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@nocoo/basalt/components/collapsible";
+import {
   Dialog,
   DialogClose,
   DialogContent,
@@ -13,7 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@nocoo/basalt/components/dialog";
-import { ChevronDown, Terminal, X } from "@nocoo/basalt/icons";
+import { Terminal, X } from "@nocoo/basalt/icons";
 import { CopyButton } from "@/components/copy-button";
 import { useRestoreDialogFocus } from "@/lib/restore-dialog-focus";
 
@@ -105,32 +110,28 @@ function UpgradeDialog() {
           {installers.map(({ name, command }) => (
             <Command key={name} label={name} command={command} />
           ))}
-          <details className="group rounded-basalt-md border border-basalt-border p-3">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
-              主镜像连接不畅？使用国内镜像
-              <ChevronDown
-                className="h-4 w-4 shrink-0 text-basalt-muted-foreground transition-transform group-open:rotate-180"
-                aria-hidden="true"
-              />
-            </summary>
-            <div className="mt-3 space-y-4">
-              <p className="text-xs leading-relaxed text-basalt-muted-foreground">
-                以下命令仅在本次升级使用镜像，无需修改默认镜像设置。
-              </p>
-              {mirrors.map(({ name, registry }) => (
-                <div key={name} className="space-y-2">
-                  <p className="text-sm font-medium">{name}</p>
-                  {installers.map((installer) => (
-                    <Command
-                      key={installer.name}
-                      label={`${name} · ${installer.name}`}
-                      command={`${installer.command} --registry=${registry}`}
-                    />
-                  ))}
-                </div>
-              ))}
-            </div>
-          </details>
+          <Collapsible>
+            <CollapsibleTrigger>主镜像连接不畅？使用国内镜像</CollapsibleTrigger>
+            <CollapsibleContent>
+              <div className="space-y-4">
+                <p className="text-xs leading-relaxed text-basalt-muted-foreground">
+                  以下命令仅在本次升级使用镜像，无需修改默认镜像设置。
+                </p>
+                {mirrors.map(({ name, registry }) => (
+                  <div key={name} className="space-y-2">
+                    <p className="text-sm font-medium">{name}</p>
+                    {installers.map((installer) => (
+                      <Command
+                        key={installer.name}
+                        label={`${name} · ${installer.name}`}
+                        command={`${installer.command} --registry=${registry}`}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
           <Command label="升级后，确认版本并重新同步" command="pew --version && pew sync" />
           <p className="text-xs leading-relaxed text-basalt-muted-foreground">
             确认版本为 {MIN_CLIENT_VERSION} 或更高。此提醒仅显示一次，跳过后旧版本仍无法上传。

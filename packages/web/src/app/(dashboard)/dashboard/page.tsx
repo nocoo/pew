@@ -11,7 +11,9 @@ import {
   type LucideIcon,
 } from "@nocoo/basalt/icons";
 import { Button } from "@nocoo/basalt/components/button";
+import { Meter } from "@nocoo/basalt/components/meter";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
+import { SegmentControl } from "@nocoo/basalt/components/segment-control";
 import { useUsageData, toHeatmapData, type DailyPoint } from "@/hooks/use-usage-data";
 import { useHourlyProfile } from "@/hooks/use-hourly-profile";
 import { useTzOffset } from "@/hooks/use-tz-offset";
@@ -227,9 +229,9 @@ export default function DashboardPage() {
       />
       <ErrorBanner messagePrefix="Failed to load usage data" error={error} />
       {error && (
-        <button type="button" className="text-sm underline underline-offset-4" onClick={refetch}>
+        <Button type="button" variant="link" size="sm" onClick={refetch}>
           Retry usage
-        </button>
+        </Button>
       )}
       {loading && <DashboardSkeleton />}
       {!loading && data && !hasRecords && period === "all" && <DashboardEmptyState />}
@@ -338,23 +340,12 @@ export default function DashboardPage() {
               >
                 {accounting.readCoverage > 0 && (
                   <div className="mt-4 mb-2 space-y-2">
-                    <meter
+                    <Meter
                       aria-label="Cache hit rate"
-                      min={0}
-                      max={100}
                       value={accounting.cacheReadRate}
-                      className="sr-only"
+                      hideValue
+                      size="sm"
                     />
-                    <div
-                      aria-hidden="true"
-                      className="h-1.5 overflow-hidden rounded-full bg-basalt-muted"
-                    >
-                      <div
-                        key={accounting.cacheReadRate}
-                        className="chart-animate chart-grow-x h-full rounded-full bg-chart-2"
-                        style={{ width: `${accounting.cacheReadRate}%` }}
-                      />
-                    </div>
                     <p className="text-xs text-basalt-muted-foreground">
                       Share of known input served from cache
                     </p>
@@ -465,20 +456,17 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
               <div className="flex min-w-0 flex-col gap-3 md:gap-4">
                 <div>
-                  <div className="mb-3 flex w-fit items-center gap-1 rounded-basalt-md bg-basalt-muted p-1">
-                    {(["tokens", "cost"] as const).map((tab) => (
-                      <Button
-                        key={tab}
-                        type="button"
-                        size="sm"
-                        aria-pressed={chartTab === tab}
-                        variant={chartTab === tab ? "secondary" : "ghost"}
-                        onClick={() => setChartTab(tab)}
-                      >
-                        {tab === "tokens" ? "Tokens" : "Cost"}
-                      </Button>
-                    ))}
-                  </div>
+                  <SegmentControl
+                    aria-label="Trend metric"
+                    appearance="surface"
+                    className="mb-3"
+                    value={chartTab}
+                    onValueChange={(next) => setChartTab(next as "tokens" | "cost")}
+                    options={[
+                      { value: "tokens", label: "Tokens" },
+                      { value: "cost", label: "Cost" },
+                    ]}
+                  />
                   {chartTab === "tokens" ? (
                     <UsageTrendChart data={filledDaily} />
                   ) : (

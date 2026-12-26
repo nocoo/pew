@@ -31,6 +31,14 @@ import { Input } from "@nocoo/basalt/components/input";
 import { rowIconClassName } from "@/lib/ghost-icon";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
 import { Skeleton } from "@nocoo/basalt/components/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@nocoo/basalt/components/table";
 import { RowListSkeleton } from "@/components/row-list-skeleton";
 import { MessageBanner, type MessageBannerMsg } from "@/components/message-banner";
 import { ConfirmDialog, useConfirm } from "@nocoo/basalt/components/confirm-dialog";
@@ -372,8 +380,8 @@ function EditSeasonRow({
   };
 
   return (
-    <tr className="border-b border-basalt-border/50">
-      <td colSpan={6} className="px-4 py-3">
+    <TableRow>
+      <TableCell colSpan={6}>
         {error && <Banner tone="danger" size="sm" className="mb-2" description={error} />}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Name" htmlFor={nameId}>
@@ -445,8 +453,8 @@ function EditSeasonRow({
             Cancel
           </Button>
         </div>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -701,31 +709,26 @@ export default function AdminSeasonsPage() {
             <LayerCard.Empty title="No seasons yet. Create one to get started." />
           </LayerCard>
         ) : (
-          <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-basalt-border">
-                  <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground">
-                    Name
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground">
-                    Slug
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground">
-                    Status
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground hidden sm:table-cell">
-                    Dates
-                  </th>
-                  <th className="px-4 py-3 text-center text-xs font-medium text-basalt-muted-foreground hidden md:table-cell">
-                    Teams
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground w-32">
+          <LayerCard
+            padding="none"
+            data-basalt-table-container
+            data-edge="attached"
+            className="overflow-x-auto"
+          >
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead>Slug</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="hidden sm:table-cell">Dates</TableHead>
+                  <TableHead className="text-center hidden md:table-cell">Teams</TableHead>
+                  <TableHead textAlign="end" className="w-32">
                     Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((row) =>
                   editingId === row.id ? (
                     <EditSeasonRow
@@ -757,9 +760,9 @@ export default function AdminSeasonsPage() {
                     />
                   ),
                 )}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </LayerCard>
         ))}
 
       {/* Confirm dialog */}
@@ -799,31 +802,31 @@ function SeasonTableRow({
 
   return (
     <>
-      <tr className="border-b border-basalt-border/50 last:border-0 hover:bg-basalt-accent/50 transition-colors">
-        <td className="px-4 py-3">
+      <TableRow>
+        <TableCell>
           <span className="text-sm font-medium text-basalt-foreground">{row.name}</span>
-        </td>
-        <td className="px-4 py-3">
+        </TableCell>
+        <TableCell>
           <span className="text-sm font-mono text-basalt-muted-foreground">{row.slug}</span>
-        </td>
-        <td className="px-4 py-3">
+        </TableCell>
+        <TableCell>
           <div className="flex flex-col">
             <StatusBadge status={row.status} />
             <SeasonRules season={row} />
             <SeasonProgress season={row} />
           </div>
-        </td>
-        <td className="px-4 py-3 hidden sm:table-cell">
+        </TableCell>
+        <TableCell className="hidden sm:table-cell">
           <span className="text-xs text-basalt-muted-foreground tabular-nums">
             {formatSeasonDate(row.start_date)} &mdash; {formatSeasonDate(row.end_date)}
           </span>
-        </td>
-        <td className="px-4 py-3 text-center hidden md:table-cell">
+        </TableCell>
+        <TableCell className="text-center hidden md:table-cell">
           <span className="text-sm tabular-nums text-basalt-muted-foreground">
             {row.team_count}
           </span>
-        </td>
-        <td className="px-4 py-3">
+        </TableCell>
+        <TableCell>
           <div className="flex items-center justify-end gap-1">
             {/* Edit */}
             <Button
@@ -877,13 +880,19 @@ function SeasonTableRow({
               </Button>
             )}
           </div>
-        </td>
-      </tr>
+        </TableCell>
+      </TableRow>
 
       {/* Expanded teams sub-row */}
       {isExpanded && (
-        <tr className="border-b border-basalt-border/50">
-          <td colSpan={6} className="px-4 py-3 bg-basalt-accent/30">
+        <TableRow>
+          <TableCell
+            colSpan={6}
+            className={cn(
+              "bg-basalt-accent/30",
+              !expandedLoading && expandedTeams.length === 0 && "p-0",
+            )}
+          >
             {expandedLoading ? (
               <div className="space-y-2">
                 {Array.from({ length: 3 }).map((_, i) => (
@@ -906,8 +915,8 @@ function SeasonTableRow({
                 ))}
               </div>
             )}
-          </td>
-        </tr>
+          </TableCell>
+        </TableRow>
       )}
     </>
   );

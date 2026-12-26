@@ -1,10 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "@nocoo/basalt/icons";
+import { ChevronLeft, ChevronRight } from "@nocoo/basalt/icons";
 import { Button } from "@nocoo/basalt/components/button";
 import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { Input } from "@nocoo/basalt/components/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+  TableSortableHeader,
+} from "@nocoo/basalt/components/table";
 import { InfoTooltip } from "@/components/info-tooltip";
 import {
   Select,
@@ -153,10 +162,15 @@ export function PricingTable({ entries }: Props) {
         </Select>
       </div>
 
-      <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-basalt-border">
+      <LayerCard
+        padding="none"
+        data-basalt-table-container
+        data-edge="attached"
+        className="overflow-x-auto"
+      >
+        <Table>
+          <TableHeader>
+            <TableRow>
               {COLUMNS.map((col) => {
                 const isActive = sortKey === col.key;
                 const ariaSort = isActive
@@ -165,46 +179,28 @@ export function PricingTable({ entries }: Props) {
                     : "descending"
                   : "none";
                 return (
-                  <th
+                  <TableHead
                     key={col.key}
                     aria-sort={ariaSort}
-                    className={cn(
-                      "px-4 py-3 text-xs font-medium text-basalt-muted-foreground",
-                      col.numeric ? "text-right" : "text-left",
-                    )}
+                    textAlign={col.numeric ? "end" : "start"}
                   >
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
+                    <TableSortableHeader
+                      textAlign={col.numeric ? "end" : "start"}
+                      {...(isActive ? { sorted: sortDir } : {})}
                       onClick={() => toggleSort(col.key)}
-                      className={cn(
-                        "h-auto gap-1 px-0 py-0 text-xs font-medium text-basalt-muted-foreground hover:bg-transparent",
-                        col.numeric && "ml-auto",
-                        isActive && "text-basalt-foreground",
-                      )}
                     >
                       {col.label}
-                      {isActive &&
-                        (sortDir === "asc" ? (
-                          <ArrowUp className="h-3 w-3" strokeWidth={1.5} />
-                        ) : (
-                          <ArrowDown className="h-3 w-3" strokeWidth={1.5} />
-                        ))}
-                    </Button>
-                  </th>
+                    </TableSortableHeader>
+                  </TableHead>
                 );
               })}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {paged.map((e) => (
-              <tr
-                key={`${e.provider}/${e.model}`}
-                className="border-b border-basalt-border/50 last:border-0 hover:bg-basalt-accent/50 transition-colors"
-              >
-                <td
-                  className="px-4 py-3 text-sm font-mono text-basalt-foreground"
+              <TableRow key={`${e.provider}/${e.model}`}>
+                <TableCell
+                  className="text-sm font-mono text-basalt-foreground"
                   title={e.aliases?.join(", ")}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -230,9 +226,9 @@ export function PricingTable({ entries }: Props) {
                       </InfoTooltip>
                     ) : null}
                   </div>
-                </td>
-                <td className="px-4 py-3 text-sm">
-                  <span className="inline-flex items-center gap-1.5">
+                </TableCell>
+                <TableCell className="text-sm">
+                  <span className="inline-flex items-center gap-2">
                     {(() => {
                       const icon =
                         providerIconPath(e.provider) ??
@@ -248,49 +244,49 @@ export function PricingTable({ entries }: Props) {
                     })()}
                     {e.provider ?? "—"}
                   </span>
-                </td>
-                <td className="px-4 py-3 text-sm text-basalt-muted-foreground">
+                </TableCell>
+                <TableCell className="text-sm text-basalt-muted-foreground">
                   {e.displayName ?? "—"}
-                </td>
-                <td className="px-4 py-3 text-sm text-right tabular-nums">
+                </TableCell>
+                <TableCell textAlign="end" className="text-sm">
                   {formatPrice(e.inputPerMillion)}
-                </td>
-                <td className="px-4 py-3 text-sm text-right tabular-nums">
+                </TableCell>
+                <TableCell textAlign="end" className="text-sm">
                   {formatPrice(e.outputPerMillion)}
-                </td>
-                <td className="px-4 py-3 text-sm text-right tabular-nums">
+                </TableCell>
+                <TableCell textAlign="end" className="text-sm">
                   {formatPrice(e.cachedPerMillion)}
-                </td>
-                <td className="px-4 py-3 text-sm text-right tabular-nums">
+                </TableCell>
+                <TableCell textAlign="end" className="text-sm">
                   {formatPrice(e.cacheWritePerMillion ?? null)}
-                </td>
-                <td className="px-4 py-3 text-sm text-right tabular-nums">
+                </TableCell>
+                <TableCell textAlign="end" className="text-sm">
                   {formatPrice(e.cacheWrite1hPerMillion ?? null)}
-                </td>
-                <td className="px-4 py-3 text-sm text-right tabular-nums">
+                </TableCell>
+                <TableCell textAlign="end" className="text-sm">
                   {formatContext(e.contextWindow)}
-                </td>
-                <td className="px-4 py-3">
+                </TableCell>
+                <TableCell>
                   <span
                     className={cn(
-                      "rounded-full px-2 py-0.5 text-[10px] font-medium",
+                      "rounded-full px-2 py-1 text-basalt-xs font-medium",
                       originChipClass(e.origin),
                     )}
                   >
                     {e.origin}
                   </span>
-                </td>
-                <td
-                  className="px-4 py-3 text-xs text-basalt-muted-foreground whitespace-nowrap"
+                </TableCell>
+                <TableCell
+                  className="text-xs text-basalt-muted-foreground whitespace-nowrap"
                   title={e.updatedAt}
                 >
                   {e.updatedAt.slice(0, 10)}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </LayerCard>
 
       <div className="flex items-center justify-between text-xs text-basalt-muted-foreground">
         <span>

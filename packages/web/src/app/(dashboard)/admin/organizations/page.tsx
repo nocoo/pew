@@ -35,6 +35,14 @@ import { chromeIconClassName, rowIconClassName, rowIconDangerClassName } from "@
 import { PageHeader } from "@nocoo/basalt/components/page-header";
 import { useAdmin } from "@/hooks/use-admin";
 import { Skeleton } from "@nocoo/basalt/components/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@nocoo/basalt/components/table";
 import { RowListSkeleton } from "@/components/row-list-skeleton";
 import { MessageBanner, type MessageBannerMsg } from "@/components/message-banner";
 import { ConfirmDialog, useConfirm } from "@nocoo/basalt/components/confirm-dialog";
@@ -317,8 +325,8 @@ function EditOrgRow({
   };
 
   return (
-    <tr className="border-b border-basalt-border/50">
-      <td colSpan={5} className="px-4 py-3">
+    <TableRow>
+      <TableCell colSpan={5}>
         {error && <Banner tone="danger" size="sm" className="mb-2" description={error} />}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Field label="Name" htmlFor={nameId}>
@@ -357,8 +365,8 @@ function EditOrgRow({
             Cancel
           </Button>
         </div>
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -820,28 +828,25 @@ export default function AdminOrganizationsPage() {
             <LayerCard.Empty title="No organizations yet. Create one to get started." />
           </LayerCard>
         ) : (
-          <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-basalt-border">
-                  <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground">
-                    Organization
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground hidden sm:table-cell">
-                    Slug
-                  </th>
-                  <th className="px-4 py-3 text-center text-xs font-medium text-basalt-muted-foreground">
-                    Members
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground hidden md:table-cell">
-                    Created
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground w-32">
+          <LayerCard
+            padding="none"
+            data-basalt-table-container
+            data-edge="attached"
+            className="overflow-x-auto"
+          >
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Organization</TableHead>
+                  <TableHead className="hidden sm:table-cell">Slug</TableHead>
+                  <TableHead className="text-center">Members</TableHead>
+                  <TableHead className="hidden md:table-cell">Created</TableHead>
+                  <TableHead textAlign="end" className="w-32">
                     Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {rows.map((row) =>
                   editingId === row.id ? (
                     <EditOrgRow
@@ -855,11 +860,8 @@ export default function AdminOrganizationsPage() {
                       onCancel={() => setEditingId(null)}
                     />
                   ) : (
-                    <tr
-                      key={row.id}
-                      className="border-b border-basalt-border/50 last:border-0 hover:bg-basalt-accent/50 transition-colors"
-                    >
-                      <td className="px-4 py-3">
+                    <TableRow key={row.id}>
+                      <TableCell>
                         <div className="flex items-center gap-3">
                           <div className="relative overflow-hidden rounded-basalt-md">
                             <OrgLogo logoUrl={row.logoUrl} name={row.name} size="md" />
@@ -873,23 +875,23 @@ export default function AdminOrganizationsPage() {
                             {row.name}
                           </span>
                         </div>
-                      </td>
-                      <td className="px-4 py-3 hidden sm:table-cell">
+                      </TableCell>
+                      <TableCell className="hidden sm:table-cell">
                         <span className="text-sm font-mono text-basalt-muted-foreground">
                           {row.slug}
                         </span>
-                      </td>
-                      <td className="px-4 py-3 text-center">
+                      </TableCell>
+                      <TableCell className="text-center">
                         <span className="text-sm tabular-nums text-basalt-muted-foreground">
                           {row.memberCount}
                         </span>
-                      </td>
-                      <td className="px-4 py-3 hidden md:table-cell">
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
                         <span className="text-xs text-basalt-muted-foreground">
                           {new Date(row.createdAt).toLocaleDateString()}
                         </span>
-                      </td>
-                      <td className="px-4 py-3">
+                      </TableCell>
+                      <TableCell>
                         <div className="flex items-center justify-end gap-1">
                           <Button
                             variant="ghost"
@@ -922,13 +924,13 @@ export default function AdminOrganizationsPage() {
                             <Trash2 strokeWidth={1.5} />
                           </Button>
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ),
                 )}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </LayerCard>
         ))}
 
       {/* Members modal */}

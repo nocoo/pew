@@ -20,7 +20,16 @@ import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { Field } from "@nocoo/basalt/components/field";
 import { Input } from "@nocoo/basalt/components/input";
 import { Label } from "@nocoo/basalt/components/label";
+import { SegmentControl } from "@nocoo/basalt/components/segment-control";
 import { Switch } from "@nocoo/basalt/components/switch";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@nocoo/basalt/components/table";
 import { rowIconDangerClassName } from "@/lib/ghost-icon";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
 import { toErrorMessage } from "@/lib/error-message";
@@ -374,19 +383,16 @@ export default function AdminInvitesPage() {
       {/* Toolbar: segment filter + copy available */}
       {!loading && rows.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 rounded-basalt-md bg-basalt-secondary p-1">
-            {(["all", "available"] as const).map((opt) => (
-              <Button
-                type="button"
-                key={opt}
-                size="sm"
-                variant={statusFilter === opt ? "secondary" : "ghost"}
-                onClick={() => setStatusFilter(opt)}
-              >
-                {opt === "all" ? `All (${rows.length})` : `Available (${availableCodes.length})`}
-              </Button>
-            ))}
-          </div>
+          <SegmentControl
+            aria-label="Invite status filter"
+            appearance="surface"
+            value={statusFilter}
+            onValueChange={(next) => setStatusFilter(next as "all" | "available")}
+            options={[
+              { value: "all", label: `All (${rows.length})` },
+              { value: "available", label: `Available (${availableCodes.length})` },
+            ]}
+          />
           {availableCodes.length > 0 && (
             <CopyButton text={availableCodes.map((r) => `- ${r.code}`).join("\n")}>
               Copy available
@@ -412,61 +418,53 @@ export default function AdminInvitesPage() {
             />
           </LayerCard>
         ) : (
-          <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-basalt-border">
-                  <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground">
-                    Code
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground">
-                    Status
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground hidden sm:table-cell">
-                    Used By
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground hidden md:table-cell">
-                    Created By
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground hidden lg:table-cell">
-                    Created At
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground w-20">
+          <LayerCard
+            padding="none"
+            data-basalt-table-container
+            data-edge="attached"
+            className="overflow-x-auto"
+          >
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Code</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead className="hidden sm:table-cell">Used By</TableHead>
+                  <TableHead className="hidden md:table-cell">Created By</TableHead>
+                  <TableHead className="hidden lg:table-cell">Created At</TableHead>
+                  <TableHead textAlign="end" className="w-20">
                     Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {filteredRows.map((row) => (
-                  <tr
-                    key={row.id}
-                    className="border-b border-basalt-border/50 last:border-0 hover:bg-basalt-accent/50 transition-colors"
-                  >
-                    <td className="px-4 py-3">
+                  <TableRow key={row.id}>
+                    <TableCell>
                       <ClipboardText text={row.code} />
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <StatusBadge usedBy={row.used_by} />
-                    </td>
-                    <td className="px-4 py-3 hidden sm:table-cell">
+                    </TableCell>
+                    <TableCell className="hidden sm:table-cell">
                       <span className="text-sm text-basalt-muted-foreground">
                         {row.used_by_email ??
                           (row.used_by?.startsWith("pending:")
                             ? row.used_by
                             : (row.used_by ?? "\u2014"))}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 hidden md:table-cell">
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell">
                       <span className="text-sm text-basalt-muted-foreground">
                         {row.created_by_email ?? row.created_by}
                       </span>
-                    </td>
-                    <td className="px-4 py-3 hidden lg:table-cell">
+                    </TableCell>
+                    <TableCell className="hidden lg:table-cell">
                       <span className="text-xs text-basalt-muted-foreground">
                         {formatDate(row.created_at)}
                       </span>
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <div className="flex items-center justify-end">
                         {isDeletable(row) && (
                           <Button
@@ -484,12 +482,12 @@ export default function AdminInvitesPage() {
                           </Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </LayerCard>
         ))}
 
       {/* Confirm dialog */}

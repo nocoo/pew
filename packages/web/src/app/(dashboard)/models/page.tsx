@@ -20,6 +20,15 @@ import { periodToDateRange, periodLabel, getLocalToday, fillDateRange } from "@/
 import type { Period } from "@/lib/date-helpers";
 import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@nocoo/basalt/components/table";
 
 // ---------------------------------------------------------------------------
 // Skeleton
@@ -43,69 +52,74 @@ function ModelsSkeleton() {
       <ChartCardSkeleton titleWidth="w-28" chartHeight="h-[200px] md:h-[240px]" />
 
       {/* Summary table */}
-      <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-basalt-border">
-              <th className="px-4 py-3 text-left">
+      <LayerCard
+        padding="none"
+        data-basalt-table-container
+        data-edge="attached"
+        className="overflow-x-auto"
+      >
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>
                 <Skeleton style={{ width: undefined }} className="h-3 w-12" />
-              </th>
-              <th className="px-4 py-3 text-left hidden lg:table-cell">
+              </TableHead>
+              <TableHead className="hidden lg:table-cell">
                 <Skeleton style={{ width: undefined }} className="h-3 w-10" />
-              </th>
-              <th className="px-4 py-3 text-right">
+              </TableHead>
+              <TableHead textAlign="end">
                 <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-              </th>
-              <th className="px-4 py-3 text-right">
+              </TableHead>
+              <TableHead textAlign="end">
                 <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-              </th>
-              <th className="px-4 py-3 text-right hidden md:table-cell">
+              </TableHead>
+              <TableHead textAlign="end" className="hidden md:table-cell">
                 <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-              </th>
-              <th className="px-4 py-3 text-right">
+              </TableHead>
+              <TableHead textAlign="end">
                 <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-              </th>
-              <th className="px-4 py-3 text-right hidden sm:table-cell">
+              </TableHead>
+              <TableHead textAlign="end" className="hidden sm:table-cell">
                 <Skeleton style={{ width: undefined }} className="h-3 w-14 ml-auto" />
-              </th>
-              <th className="px-4 py-3 text-right hidden md:table-cell">
+              </TableHead>
+              <TableHead textAlign="end" className="hidden md:table-cell">
                 <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {Array.from({ length: 5 }).map((_, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
-              <tr key={`slot-${i}`} className="border-b border-basalt-border/50 last:border-0">
-                <td className="px-4 py-3">
+              <TableRow key={`slot-${i}`}>
+                <TableCell>
                   <Skeleton style={{ width: undefined }} className="h-4 w-32" />
-                </td>
-                <td className="px-4 py-3 hidden lg:table-cell">
+                </TableCell>
+                <TableCell className="hidden lg:table-cell">
                   <Skeleton style={{ width: undefined }} className="h-4 w-16" />
-                </td>
-                <td className="px-4 py-3">
+                </TableCell>
+                <TableCell>
                   <Skeleton style={{ width: undefined }} className="h-4 w-14 ml-auto" />
-                </td>
-                <td className="px-4 py-3">
+                </TableCell>
+                <TableCell>
                   <Skeleton style={{ width: undefined }} className="h-4 w-14 ml-auto" />
-                </td>
-                <td className="px-4 py-3 hidden md:table-cell">
+                </TableCell>
+                <TableCell className="hidden md:table-cell">
                   <Skeleton style={{ width: undefined }} className="h-4 w-14 ml-auto" />
-                </td>
-                <td className="px-4 py-3">
+                </TableCell>
+                <TableCell>
                   <Skeleton style={{ width: undefined }} className="h-4 w-14 ml-auto" />
-                </td>
-                <td className="px-4 py-3 hidden sm:table-cell">
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">
                   <Skeleton style={{ width: undefined }} className="h-4 w-14 ml-auto" />
-                </td>
-                <td className="px-4 py-3 hidden md:table-cell">
+                </TableCell>
+                <TableCell className="hidden md:table-cell">
                   <Skeleton style={{ width: undefined }} className="h-2 w-full rounded-full" />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </LayerCard>
     </div>
   );
 }
@@ -195,44 +209,36 @@ export default function ModelsPage() {
             <ModelBreakdownChart data={models} />
 
             {/* Summary table */}
-            <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-basalt-border">
-                    <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground">
-                      Model
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground hidden lg:table-cell">
-                      Agent
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground">
-                      Input
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground">
-                      Output
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground hidden md:table-cell">
+            <LayerCard
+              padding="none"
+              data-basalt-table-container
+              data-edge="attached"
+              className="overflow-x-auto"
+            >
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Model</TableHead>
+                    <TableHead className="hidden lg:table-cell">Agent</TableHead>
+                    <TableHead textAlign="end">Input</TableHead>
+                    <TableHead textAlign="end">Output</TableHead>
+                    <TableHead textAlign="end" className="hidden md:table-cell">
                       Cached
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground">
-                      Total
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground hidden sm:table-cell">
+                    </TableHead>
+                    <TableHead textAlign="end">Total</TableHead>
+                    <TableHead textAlign="end" className="hidden sm:table-cell">
                       Est. Cost
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground w-32 hidden md:table-cell">
+                    </TableHead>
+                    <TableHead textAlign="end" className="w-32 hidden md:table-cell">
                       Share
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {modelGroups.map((group) => (
-                    <tr
-                      key={group.model}
-                      className="border-b border-basalt-border/50 last:border-0 hover:bg-basalt-accent/50 transition-colors"
-                    >
-                      <td className="px-4 py-3">
-                        <div className="flex items-center gap-2.5">
+                    <TableRow key={group.model}>
+                      <TableCell>
+                        <div className="flex items-center gap-3">
                           <div
                             className="h-2.5 w-2.5 rounded-full shrink-0"
                             style={{ backgroundColor: modelColor(group.model).color }}
@@ -240,17 +246,17 @@ export default function ModelsPage() {
                           <span className="text-sm font-mono font-medium text-basalt-foreground">
                             {group.model}
                           </span>
-                          <ModelInfoTooltip model={group.model} className="ml-0.5" />
+                          <ModelInfoTooltip model={group.model} className="ml-1" />
                         </div>
-                      </td>
-                      <td className="px-4 py-3 hidden lg:table-cell">
-                        <div className="flex gap-1.5">
+                      </TableCell>
+                      <TableCell className="hidden lg:table-cell">
+                        <div className="flex gap-2">
                           {group.sources.map((s) => {
                             const ac = agentColor(s);
                             return (
                               <span
                                 key={s}
-                                className="rounded-full px-2 py-0.5 text-[11px] font-medium"
+                                className="rounded-full px-2 py-1 text-basalt-xs font-medium"
                                 style={{
                                   backgroundColor: withAlpha(ac.token, 0.12),
                                   color: ac.color,
@@ -261,23 +267,23 @@ export default function ModelsPage() {
                             );
                           })}
                         </div>
-                      </td>
-                      <td className="px-4 py-3 text-sm text-right tabular-nums">
+                      </TableCell>
+                      <TableCell textAlign="end" className="text-sm">
                         {formatTokens(group.inputTokens)}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-right tabular-nums">
+                      </TableCell>
+                      <TableCell textAlign="end" className="text-sm">
                         {formatTokens(group.outputTokens)}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-right tabular-nums hidden md:table-cell">
+                      </TableCell>
+                      <TableCell textAlign="end" className="text-sm hidden md:table-cell">
                         {formatTokens(group.cachedTokens)}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-right tabular-nums font-medium">
+                      </TableCell>
+                      <TableCell textAlign="end" className="text-sm font-medium">
                         {formatTokens(group.totalTokens)}
-                      </td>
-                      <td className="px-4 py-3 text-sm text-right tabular-nums hidden sm:table-cell">
+                      </TableCell>
+                      <TableCell textAlign="end" className="text-sm hidden sm:table-cell">
                         {formatCost(group.estimatedCost)}
-                      </td>
-                      <td className="px-4 py-3 hidden md:table-cell">
+                      </TableCell>
+                      <TableCell className="hidden md:table-cell">
                         <div className="flex items-center gap-2">
                           <div className="flex-1 h-2 rounded-full bg-basalt-background overflow-hidden">
                             <div
@@ -289,33 +295,39 @@ export default function ModelsPage() {
                               }}
                             />
                           </div>
-                          <span className="text-[10px] tabular-nums text-basalt-muted-foreground w-8 text-right">
+                          <span className="text-basalt-xs tabular-nums text-basalt-muted-foreground w-8 text-right">
                             {group.pctOfTotal.toFixed(0)}%
                           </span>
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t border-basalt-border">
-                    <td className="px-4 py-3 text-sm font-medium" colSpan={2}>
+                </TableBody>
+                <TableFooter>
+                  <TableRow className="border-t border-basalt-border">
+                    <TableCell className="text-sm font-medium" colSpan={2}>
                       Total
-                    </td>
-                    <td className="px-4 py-3 text-sm text-right tabular-nums font-medium hidden lg:table-cell" />
-                    <td className="px-4 py-3 text-sm text-right tabular-nums font-medium" />
-                    <td className="px-4 py-3 text-sm text-right tabular-nums font-medium hidden md:table-cell" />
-                    <td className="px-4 py-3 text-sm text-right tabular-nums font-bold">
+                    </TableCell>
+                    <TableCell
+                      textAlign="end"
+                      className="text-sm font-medium hidden lg:table-cell"
+                    />
+                    <TableCell textAlign="end" className="text-sm font-medium" />
+                    <TableCell
+                      textAlign="end"
+                      className="text-sm font-medium hidden md:table-cell"
+                    />
+                    <TableCell textAlign="end" className="text-sm font-bold">
                       {formatTokens(grandTotal)}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-right tabular-nums font-medium hidden sm:table-cell">
+                    </TableCell>
+                    <TableCell textAlign="end" className="text-sm font-medium hidden sm:table-cell">
                       {formatCost(modelGroups.reduce((s, g) => s + g.estimatedCost, 0))}
-                    </td>
-                    <td className="px-4 py-3 hidden md:table-cell" />
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell" />
+                  </TableRow>
+                </TableFooter>
+              </Table>
+            </LayerCard>
           </>
         ))}
     </div>

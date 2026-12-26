@@ -19,6 +19,15 @@ import { Skeleton } from "@nocoo/basalt/components/skeleton";
 import { ChartCardSkeleton } from "@/components/dashboard/chart-card-skeleton";
 import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@nocoo/basalt/components/table";
 import { CHART_COLORS } from "@/lib/palette";
 import { DeviceTrendChart } from "@/components/dashboard/device-trend-chart";
 import { UsageInformation } from "@/components/dashboard/usage-information";
@@ -76,75 +85,80 @@ function DevicesSkeleton() {
       <ChartCardSkeleton titleWidth="w-28" chartHeight="h-[200px] md:h-[240px]" />
 
       {/* Summary table */}
-      <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1">
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-basalt-border">
-              <th className="px-4 py-3 text-left">
+      <LayerCard
+        padding="none"
+        data-basalt-table-container
+        data-edge="attached"
+        className="overflow-x-auto"
+      >
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>
                 <Skeleton style={{ width: undefined }} className="h-3 w-14" />
-              </th>
-              <th className="px-4 py-3 text-left hidden lg:table-cell">
+              </TableHead>
+              <TableHead className="hidden lg:table-cell">
                 <Skeleton style={{ width: undefined }} className="h-3 w-10" />
-              </th>
-              <th className="px-4 py-3 text-left hidden xl:table-cell">
+              </TableHead>
+              <TableHead className="hidden xl:table-cell">
                 <Skeleton style={{ width: undefined }} className="h-3 w-12" />
-              </th>
-              <th className="px-4 py-3 text-right">
+              </TableHead>
+              <TableHead textAlign="end">
                 <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-              </th>
-              <th className="px-4 py-3 text-right">
+              </TableHead>
+              <TableHead textAlign="end">
                 <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-              </th>
-              <th className="px-4 py-3 text-right hidden md:table-cell">
+              </TableHead>
+              <TableHead textAlign="end" className="hidden md:table-cell">
                 <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-              </th>
-              <th className="px-4 py-3 text-right">
+              </TableHead>
+              <TableHead textAlign="end">
                 <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-              </th>
-              <th className="px-4 py-3 text-right hidden sm:table-cell">
+              </TableHead>
+              <TableHead textAlign="end" className="hidden sm:table-cell">
                 <Skeleton style={{ width: undefined }} className="h-3 w-14 ml-auto" />
-              </th>
-              <th className="px-4 py-3 text-right hidden md:table-cell">
+              </TableHead>
+              <TableHead textAlign="end" className="hidden md:table-cell">
                 <Skeleton style={{ width: undefined }} className="h-3 w-10 ml-auto" />
-              </th>
-            </tr>
-          </thead>
-          <tbody>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {Array.from({ length: 4 }).map((_, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
-              <tr key={`slot-${i}`} className="border-b border-basalt-border/50 last:border-0">
-                <td className="px-4 py-3">
+              <TableRow key={`slot-${i}`}>
+                <TableCell>
                   <Skeleton style={{ width: undefined }} className="h-4 w-28" />
-                </td>
-                <td className="px-4 py-3 hidden lg:table-cell">
+                </TableCell>
+                <TableCell className="hidden lg:table-cell">
                   <Skeleton style={{ width: undefined }} className="h-4 w-16" />
-                </td>
-                <td className="px-4 py-3 hidden xl:table-cell">
+                </TableCell>
+                <TableCell className="hidden xl:table-cell">
                   <Skeleton style={{ width: undefined }} className="h-4 w-16" />
-                </td>
-                <td className="px-4 py-3">
+                </TableCell>
+                <TableCell>
                   <Skeleton style={{ width: undefined }} className="h-4 w-14 ml-auto" />
-                </td>
-                <td className="px-4 py-3">
+                </TableCell>
+                <TableCell>
                   <Skeleton style={{ width: undefined }} className="h-4 w-14 ml-auto" />
-                </td>
-                <td className="px-4 py-3 hidden md:table-cell">
+                </TableCell>
+                <TableCell className="hidden md:table-cell">
                   <Skeleton style={{ width: undefined }} className="h-4 w-14 ml-auto" />
-                </td>
-                <td className="px-4 py-3">
+                </TableCell>
+                <TableCell>
                   <Skeleton style={{ width: undefined }} className="h-4 w-14 ml-auto" />
-                </td>
-                <td className="px-4 py-3 hidden sm:table-cell">
+                </TableCell>
+                <TableCell className="hidden sm:table-cell">
                   <Skeleton style={{ width: undefined }} className="h-4 w-14 ml-auto" />
-                </td>
-                <td className="px-4 py-3 hidden md:table-cell">
+                </TableCell>
+                <TableCell className="hidden md:table-cell">
                   <Skeleton style={{ width: undefined }} className="h-2 w-full rounded-full" />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+        </Table>
+      </LayerCard>
 
       {/* Deep Dive skeleton */}
       <div className="space-y-3 md:space-y-4">
@@ -353,49 +367,39 @@ export default function ByDevicePage() {
             </DashboardSegment>
 
             {/* Summary table */}
-            <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-basalt-border">
-                    <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground">
-                      Device
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground hidden lg:table-cell">
-                      Tools
-                    </th>
-                    <th className="px-4 py-3 text-left text-xs font-medium text-basalt-muted-foreground hidden xl:table-cell">
-                      Models
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground">
-                      Input
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground">
-                      Output
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground hidden md:table-cell">
+            <LayerCard
+              padding="none"
+              data-basalt-table-container
+              data-edge="attached"
+              className="overflow-x-auto"
+            >
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Device</TableHead>
+                    <TableHead className="hidden lg:table-cell">Tools</TableHead>
+                    <TableHead className="hidden xl:table-cell">Models</TableHead>
+                    <TableHead textAlign="end">Input</TableHead>
+                    <TableHead textAlign="end">Output</TableHead>
+                    <TableHead textAlign="end" className="hidden md:table-cell">
                       Cached
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground">
-                      Total
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground hidden sm:table-cell">
+                    </TableHead>
+                    <TableHead textAlign="end">Total</TableHead>
+                    <TableHead textAlign="end" className="hidden sm:table-cell">
                       Est. Cost
-                    </th>
-                    <th className="px-4 py-3 text-right text-xs font-medium text-basalt-muted-foreground w-32 hidden md:table-cell">
+                    </TableHead>
+                    <TableHead textAlign="end" className="w-32 hidden md:table-cell">
                       Share
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+                    </TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {devices.map((device, i) => {
                     const pct = grandTotal > 0 ? (device.total_tokens / grandTotal) * 100 : 0;
                     return (
-                      <tr
-                        key={device.device_id}
-                        className="border-b border-basalt-border/50 last:border-0 hover:bg-basalt-accent/50 transition-colors"
-                      >
-                        <td className="px-4 py-3">
-                          <div className="flex items-center gap-2.5">
+                      <TableRow key={device.device_id}>
+                        <TableCell>
+                          <div className="flex items-center gap-3">
                             <div
                               className="h-2.5 w-2.5 rounded-full shrink-0"
                               style={{
@@ -407,51 +411,51 @@ export default function ByDevicePage() {
                                 {deviceLabel(device)}
                               </span>
                               {device.device_id !== "default" && (
-                                <span className="ml-2 text-[10px] font-mono text-basalt-muted-foreground/60">
+                                <span className="ml-2 text-basalt-xs font-mono text-basalt-muted-foreground/60">
                                   {shortDeviceId(device.device_id)}
                                 </span>
                               )}
                             </div>
                           </div>
-                        </td>
-                        <td className="px-4 py-3 hidden lg:table-cell">
-                          <div className="flex gap-1.5">
+                        </TableCell>
+                        <TableCell className="hidden lg:table-cell">
+                          <div className="flex gap-2">
                             {device.sources.map((s) => (
                               <span
                                 key={s}
-                                className="rounded-full bg-basalt-accent px-2 py-0.5 text-[10px] font-medium text-basalt-muted-foreground"
+                                className="rounded-full bg-basalt-accent px-2 py-1 text-basalt-xs font-medium text-basalt-muted-foreground"
                               >
                                 {sourceLabel(s)}
                               </span>
                             ))}
                           </div>
-                        </td>
-                        <td className="px-4 py-3 hidden xl:table-cell">
-                          <span className="text-xs text-basalt-muted-foreground truncate block max-w-[200px]">
+                        </TableCell>
+                        <TableCell className="hidden xl:table-cell">
+                          <span className="text-xs text-basalt-muted-foreground truncate block max-w-50">
                             {device.models.length > 0 ? device.models.join(", ") : "—"}
                           </span>
-                        </td>
-                        <td className="px-4 py-3 text-sm text-right tabular-nums">
+                        </TableCell>
+                        <TableCell textAlign="end" className="text-sm">
                           {formatTokens(device.input_tokens)}
-                        </td>
-                        <td className="px-4 py-3 text-sm text-right tabular-nums">
+                        </TableCell>
+                        <TableCell textAlign="end" className="text-sm">
                           {formatTokens(device.output_tokens + device.reasoning_output_tokens)}
-                        </td>
-                        <td className="px-4 py-3 text-sm text-right tabular-nums hidden md:table-cell">
+                        </TableCell>
+                        <TableCell textAlign="end" className="text-sm hidden md:table-cell">
                           {formatTokens(device.cached_input_tokens)}
-                        </td>
-                        <td className="px-4 py-3 text-sm text-right tabular-nums font-medium">
+                        </TableCell>
+                        <TableCell textAlign="end" className="text-sm font-medium">
                           {formatTokens(device.total_tokens)}
-                        </td>
-                        <td className="px-4 py-3 text-sm text-right tabular-nums hidden sm:table-cell">
+                        </TableCell>
+                        <TableCell textAlign="end" className="text-sm hidden sm:table-cell">
                           {formatCost(device.estimated_cost)}
                           {device.estimated_cost_complete !== true && (
-                            <span className="block text-[10px] text-basalt-muted-foreground">
+                            <span className="block text-basalt-xs text-basalt-muted-foreground">
                               Includes assumptions
                             </span>
                           )}
-                        </td>
-                        <td className="px-4 py-3 hidden md:table-cell">
+                        </TableCell>
+                        <TableCell className="hidden md:table-cell">
                           <div className="flex items-center gap-2">
                             <div className="flex-1 h-2 rounded-full bg-basalt-background overflow-hidden">
                               <div
@@ -463,34 +467,37 @@ export default function ByDevicePage() {
                                 }}
                               />
                             </div>
-                            <span className="text-[10px] tabular-nums text-basalt-muted-foreground w-8 text-right">
+                            <span className="text-basalt-xs tabular-nums text-basalt-muted-foreground w-8 text-right">
                               {pct.toFixed(0)}%
                             </span>
                           </div>
-                        </td>
-                      </tr>
+                        </TableCell>
+                      </TableRow>
                     );
                   })}
-                </tbody>
-                <tfoot>
-                  <tr className="border-t border-basalt-border">
-                    <td className="px-4 py-3 text-sm font-medium" colSpan={3}>
+                </TableBody>
+                <TableFooter>
+                  <TableRow className="border-t border-basalt-border">
+                    <TableCell className="text-sm font-medium" colSpan={3}>
                       Total
-                    </td>
-                    <td className="px-4 py-3 text-sm text-right tabular-nums font-medium" />
-                    <td className="px-4 py-3 text-sm text-right tabular-nums font-medium" />
-                    <td className="px-4 py-3 text-sm text-right tabular-nums font-medium hidden md:table-cell" />
-                    <td className="px-4 py-3 text-sm text-right tabular-nums font-bold">
+                    </TableCell>
+                    <TableCell textAlign="end" className="text-sm font-medium" />
+                    <TableCell textAlign="end" className="text-sm font-medium" />
+                    <TableCell
+                      textAlign="end"
+                      className="text-sm font-medium hidden md:table-cell"
+                    />
+                    <TableCell textAlign="end" className="text-sm font-bold">
                       {formatTokens(grandTotal)}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-right tabular-nums font-medium hidden sm:table-cell">
+                    </TableCell>
+                    <TableCell textAlign="end" className="text-sm font-medium hidden sm:table-cell">
                       {formatCost(devices.reduce((s, d) => s + d.estimated_cost, 0))}
-                    </td>
-                    <td className="px-4 py-3 hidden md:table-cell" />
-                  </tr>
-                </tfoot>
-              </table>
-            </div>
+                    </TableCell>
+                    <TableCell className="hidden md:table-cell" />
+                  </TableRow>
+                </TableFooter>
+              </Table>
+            </LayerCard>
 
             {/* Deep Dive — agent × model drill-down */}
             <DashboardSegment
