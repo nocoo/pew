@@ -44,7 +44,7 @@ export function LeaderboardNav() {
             key={tab.href}
             href={tab.href}
             className={cn(
-              "relative shrink-0 whitespace-nowrap pb-2.5 text-sm font-semibold uppercase tracking-wider transition-colors",
+              "relative shrink-0 whitespace-nowrap pb-3 text-sm font-semibold uppercase tracking-wider transition-colors",
               isActive
                 ? "text-basalt-foreground"
                 : "text-basalt-muted-foreground hover:text-basalt-foreground",

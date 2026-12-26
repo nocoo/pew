@@ -87,7 +87,7 @@ export const LeaderboardRow = memo(function LeaderboardRow({
               {teams.map((team) => (
                 <span
                   key={team.id}
-                  className="inline-flex items-center gap-1 text-xs leading-tight text-basalt-muted-foreground bg-basalt-muted px-1.5 py-0.5 rounded"
+                  className="inline-flex items-center gap-1 text-xs leading-tight text-basalt-muted-foreground bg-basalt-muted px-2 py-1 rounded"
                 >
                   <TeamLogoBadge logoUrl={team.logoUrl} name={team.name} />
                   {team.name}
@@ -114,7 +114,7 @@ export const LeaderboardRow = memo(function LeaderboardRow({
 
       {/* Total — check-style handwriting font, full number */}
       <div className={cn(COL_TOKENS, "relative z-10 text-right flex items-center justify-end")}>
-        <span className="font-handwriting text-[28px] sm:text-[39px] leading-none tracking-tight text-basalt-foreground whitespace-nowrap">
+        <span className="font-handwriting text-3xl sm:text-4xl leading-none tracking-tight text-basalt-foreground whitespace-nowrap">
           {formatTokensFull(total_tokens)}
         </span>
       </div>

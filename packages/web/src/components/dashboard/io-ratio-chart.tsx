@@ -102,7 +102,7 @@ export function IoRatioChart({ inputTokens, outputTokens, className }: IoRatioCh
       <p className="mb-3 text-xs md:text-sm text-basalt-muted-foreground">Input / Output</p>
 
       <div className="flex flex-col items-center">
-        <div className="relative h-[180px] w-[180px]">
+        <div className="relative h-45 w-45">
           <DashboardResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -126,7 +126,7 @@ export function IoRatioChart({ inputTokens, outputTokens, className }: IoRatioCh
           {/* Center label showing I/O ratio */}
           <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
             <span className="text-lg font-semibold text-basalt-foreground">{ratioLabel}</span>
-            <span className="text-[10px] text-basalt-muted-foreground">I/O ratio</span>
+            <span className="text-basalt-xs text-basalt-muted-foreground">I/O ratio</span>
           </div>
         </div>
 

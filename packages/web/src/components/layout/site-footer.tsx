@@ -11,7 +11,7 @@ const GITHUB_URL = "https://github.com/nocoo/pew";
 export function SiteFooter() {
   return (
     <footer className="px-6 py-3">
-      <p className="text-center text-xs text-basalt-muted-foreground flex items-center justify-center gap-1.5 flex-wrap">
+      <p className="text-center text-xs text-basalt-muted-foreground flex items-center justify-center gap-2 flex-wrap">
         <span>&copy; {new Date().getFullYear()} pew.md</span>
         <span className="text-basalt-muted-foreground/40">&middot;</span>
         <a

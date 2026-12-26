@@ -173,7 +173,7 @@ export function SourceAreaChart({ data, padToDate, className }: SourceAreaChartP
         <p className="text-xs md:text-sm text-basalt-muted-foreground">By Agent</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {sourceKeys.map((source) => (
-            <div key={source} className="flex items-center gap-1.5">
+            <div key={source} className="flex items-center gap-2">
               <div
                 className="h-2 w-2 rounded-full"
                 style={{ background: agentColor(source).color }}
@@ -184,7 +184,7 @@ export function SourceAreaChart({ data, padToDate, className }: SourceAreaChartP
         </div>
       </div>
 
-      <div className="h-[200px]">
+      <div className="h-50">
         <DashboardResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
             <defs>

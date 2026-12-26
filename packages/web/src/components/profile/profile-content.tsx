@@ -72,12 +72,12 @@ function ContentSkeleton() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-3">
         <div className="rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5">
           <Skeleton style={{ width: undefined }} className="h-4 w-24 mb-3" />
-          <Skeleton style={{ width: undefined }} className="h-[220px] w-full" />
+          <Skeleton style={{ width: undefined }} className="h-55 w-full" />
         </div>
         <div className="rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5 flex flex-col">
           <Skeleton style={{ width: undefined }} className="h-4 w-20 mb-3" />
           <div className="flex flex-1 items-center justify-center">
-            <Skeleton style={{ width: undefined }} className="h-[180px] w-[180px] rounded-full" />
+            <Skeleton style={{ width: undefined }} className="h-45 w-45 rounded-full" />
           </div>
         </div>
       </div>
@@ -85,7 +85,7 @@ function ContentSkeleton() {
       {/* Model breakdown skeleton */}
       <div className="rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5">
         <Skeleton style={{ width: undefined }} className="h-4 w-20 mb-4" />
-        <Skeleton style={{ width: undefined }} className="h-[200px] w-full" />
+        <Skeleton style={{ width: undefined }} className="h-50 w-full" />
       </div>
     </div>
   );
@@ -208,7 +208,7 @@ export function ProfileContent({
 
       {/* Season date range indicator */}
       {tab === "season" && season && (
-        <div className="flex items-center gap-1.5 text-sm text-basalt-muted-foreground mb-5">
+        <div className="flex items-center gap-2 text-sm text-basalt-muted-foreground mb-5">
           <Calendar className="h-3.5 w-3.5" />
           <span>
             {new Date(season.start).toLocaleDateString()} –{" "}
@@ -301,7 +301,7 @@ export function ProfileContent({
                 {currentYear} Activity
               </p>
               {yearData.loading ? (
-                <Skeleton style={{ width: undefined }} className="h-[120px] w-full" />
+                <Skeleton style={{ width: undefined }} className="h-30 w-full" />
               ) : (
                 <HeatmapCalendar
                   data={yearData.heatmap}

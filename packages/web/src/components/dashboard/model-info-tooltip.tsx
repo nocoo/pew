@@ -58,7 +58,7 @@ export function ModelInfoTooltip({ model, className }: Props) {
         <div>
           <div className="font-mono text-xs text-basalt-foreground break-all">{model}</div>
           {matches[0]?.displayName && (
-            <div className="mt-0.5 text-xs text-basalt-muted-foreground">
+            <div className="mt-1 text-xs text-basalt-muted-foreground">
               {matches[0].displayName}
             </div>
           )}
@@ -99,7 +99,7 @@ function ModelPricingRow({
   const ctx = formatContextWindow(entry.contextWindow);
   return (
     <div className="rounded-basalt-sm border border-basalt-border/50 p-2 space-y-1">
-      <div className="flex items-center justify-between gap-2 text-[11px]">
+      <div className="flex items-center justify-between gap-2 text-basalt-xs">
         <span className="flex items-center gap-1 font-medium text-basalt-foreground">
           {(() => {
             const icon =
@@ -115,20 +115,20 @@ function ModelPricingRow({
         </span>
         <span
           className={cn(
-            "rounded-full px-1.5 py-0.5 text-[10px] font-medium",
+            "rounded-full px-2 py-1 text-basalt-xs font-medium",
             originChipClass(entry.origin),
           )}
         >
           {entry.origin}
         </span>
       </div>
-      <div className="grid grid-cols-3 gap-1 text-[11px]">
+      <div className="grid grid-cols-3 gap-1 text-basalt-xs">
         <PricingCell label="Input" value={formatPerMillion(entry.inputPerMillion)} />
         <PricingCell label="Output" value={formatPerMillion(entry.outputPerMillion)} />
         <PricingCell label="Cached" value={formatPerMillion(entry.cachedPerMillion)} />
       </div>
       {ctx && (
-        <div className="text-[11px] text-basalt-muted-foreground">
+        <div className="text-basalt-xs text-basalt-muted-foreground">
           Context: <span className="font-mono">{ctx}</span>
         </div>
       )}

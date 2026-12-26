@@ -185,7 +185,7 @@ export default function SettingsPage() {
               <p className="text-sm font-medium text-basalt-foreground truncate">{userName}</p>
               <p className="text-xs text-basalt-muted-foreground truncate">{userEmail}</p>
             </div>
-            <span className="rounded-full bg-basalt-accent px-2.5 py-0.5 text-[10px] font-medium text-basalt-muted-foreground">
+            <span className="rounded-full bg-basalt-accent px-3 py-1 text-basalt-xs font-medium text-basalt-muted-foreground">
               Google
             </span>
           </div>
@@ -217,7 +217,7 @@ export default function SettingsPage() {
             />
           </Field>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <Label htmlFor="slug">Profile URL</Label>
             <InputGroup>
               <InputGroup.Addon>pew.md/u/</InputGroup.Addon>
@@ -241,13 +241,13 @@ export default function SettingsPage() {
               id="public-profile"
               checked={isPublic}
               onCheckedChange={setIsPublic}
-              className="mt-0.5"
+              className="mt-1"
             />
             <div className="flex-1 min-w-0">
               <Label htmlFor="public-profile" className="text-xs">
                 Show my profile publicly
               </Label>
-              <p className="mt-0.5 text-[10px] text-basalt-muted-foreground">
+              <p className="mt-1 text-basalt-xs text-basalt-muted-foreground">
                 When enabled, your profile appears on the leaderboard and is accessible at your
                 public URL.
               </p>

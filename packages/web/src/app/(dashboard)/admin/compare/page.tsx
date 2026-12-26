@@ -272,11 +272,11 @@ function ComparePageContent() {
             {selectedUsers.map((user, i) => (
               <div
                 key={user.user_id}
-                className="flex items-center gap-2 rounded-full border border-basalt-border bg-basalt-background pl-1 pr-2 py-0.5"
+                className="flex items-center gap-2 rounded-full border border-basalt-border bg-basalt-background pl-1 pr-2 py-1"
               >
                 <Avatar className="h-5 w-5 shrink-0">
                   {user.image && <AvatarImage src={user.image} alt={user.name ?? ""} />}
-                  <AvatarFallback className="text-[8px] bg-basalt-primary text-basalt-primary-foreground">
+                  <AvatarFallback className="text-basalt-xs bg-basalt-primary text-basalt-primary-foreground">
                     {(user.name ?? user.email ?? "?")[0]?.toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
@@ -286,7 +286,7 @@ function ComparePageContent() {
                     backgroundColor: CHART_COLORS[i % CHART_COLORS.length] as string,
                   }}
                 />
-                <span className="text-xs font-medium truncate max-w-[120px]">
+                <span className="text-xs font-medium truncate max-w-30">
                   {user.name ?? user.email}
                 </span>
                 <Button

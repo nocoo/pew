@@ -131,9 +131,9 @@ export function HourlyDeviceChart({
         {!compact && (
           <div className="flex flex-wrap items-center gap-3">
             {legendItems.slice(0, 6).map(({ key, label, color }) => (
-              <div key={key} className="flex items-center gap-1.5">
+              <div key={key} className="flex items-center gap-2">
                 <div className="h-2 w-2 rounded-full" style={{ background: color }} />
-                <span className="text-xs text-basalt-muted-foreground truncate max-w-[100px]">
+                <span className="text-xs text-basalt-muted-foreground truncate max-w-25">
                   {label}
                 </span>
               </div>

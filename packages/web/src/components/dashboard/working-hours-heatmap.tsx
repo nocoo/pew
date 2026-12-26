@@ -94,7 +94,7 @@ export function WorkingHoursHeatmap({ data, className }: WorkingHoursHeatmapProp
           <div className="inline-block">
             {/* Hour labels */}
             <div
-              className="flex text-[10px] text-basalt-muted-foreground mb-1"
+              className="flex text-basalt-xs text-basalt-muted-foreground mb-1"
               style={{ paddingLeft: 36 }}
             >
               {HOUR_LABELS.map((label, i) => (
@@ -117,7 +117,7 @@ export function WorkingHoursHeatmap({ data, className }: WorkingHoursHeatmapProp
               <div key={day.day} className="flex items-center" style={{ gap: 0 }}>
                 {/* Day label */}
                 <div
-                  className="text-[11px] text-basalt-muted-foreground shrink-0 text-right pr-2"
+                  className="text-basalt-xs text-basalt-muted-foreground shrink-0 text-right pr-2"
                   style={{ width: 36 }}
                 >
                   {day.day}

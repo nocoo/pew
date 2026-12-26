@@ -27,4 +27,4 @@ export const COL_SESSIONS = "hidden sm:block w-24 shrink-0";
 export const COL_DURATION = "hidden sm:block w-24 shrink-0";
 
 /** Total-tokens column (responsive width). */
-export const COL_TOKENS = "w-[120px] sm:w-[280px] shrink-0";
+export const COL_TOKENS = "w-30 sm:w-70 shrink-0";

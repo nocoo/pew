@@ -135,7 +135,7 @@ export function TimelineInOutChart({ data, className }: TimelineInOutChartProps)
         <p className="text-xs md:text-sm text-basalt-muted-foreground">Input / Output</p>
         <div className="flex flex-wrap items-center gap-4">
           {legendItems.map(({ key, label, color }) => (
-            <div key={key} className="flex items-center gap-1.5">
+            <div key={key} className="flex items-center gap-2">
               <div className="h-2 w-2 rounded-full" style={{ background: color }} />
               <span className="text-xs text-basalt-muted-foreground">{label}</span>
             </div>
@@ -143,7 +143,7 @@ export function TimelineInOutChart({ data, className }: TimelineInOutChartProps)
         </div>
       </div>
 
-      <div className="h-[200px]">
+      <div className="h-50">
         <DashboardResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
             <CartesianGrid

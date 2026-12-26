@@ -177,7 +177,7 @@ function ChartSkeleton() {
           <Skeleton style={{ width: undefined }} className="h-2 w-12" />
         </div>
       </div>
-      <Skeleton style={{ width: undefined }} className="h-[200px] w-full rounded-basalt-md" />
+      <Skeleton style={{ width: undefined }} className="h-50 w-full rounded-basalt-md" />
     </div>
   );
 }
@@ -188,15 +188,12 @@ function DonutSkeleton() {
       <Skeleton style={{ width: undefined }} className="h-3 w-16 mb-2" />
       <div className="flex items-center gap-3">
         {/* Donut placeholder */}
-        <Skeleton
-          style={{ width: undefined }}
-          className="w-[80px] h-[80px] rounded-full shrink-0"
-        />
+        <Skeleton style={{ width: undefined }} className="w-20 h-20 rounded-full shrink-0" />
         {/* Legend */}
         <div className="flex-1 space-y-1">
           {Array.from({ length: 5 }).map((_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
-            <div key={`slot-${i}`} className="flex items-center gap-1.5">
+            <div key={`slot-${i}`} className="flex items-center gap-2">
               <Skeleton style={{ width: undefined }} className="h-2 w-2 rounded-full shrink-0" />
               <Skeleton style={{ width: undefined }} className="h-3 flex-1" />
               <Skeleton style={{ width: undefined }} className="h-3 w-8 shrink-0" />
@@ -407,7 +404,7 @@ export default function DailyUsagePage() {
             >
               <ChevronLeft strokeWidth={1.5} />
             </Button>
-            <span className="min-w-[140px] text-center text-sm font-medium">
+            <span className="min-w-35 text-center text-sm font-medium">
               {formatMonth(year, month)}
             </span>
             <Button

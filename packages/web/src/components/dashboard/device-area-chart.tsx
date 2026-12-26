@@ -157,14 +157,14 @@ export function DeviceAreaChart({ timeline, devices, padToDate, className }: Dev
         <p className="text-xs md:text-sm text-basalt-muted-foreground">By Device</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {deviceKeys.slice(0, 6).map((deviceId, i) => (
-            <div key={deviceId} className="flex items-center gap-1.5">
+            <div key={deviceId} className="flex items-center gap-2">
               <div
                 className="h-2 w-2 rounded-full"
                 style={{
                   background: CHART_COLORS[i % CHART_COLORS.length],
                 }}
               />
-              <span className="text-xs text-basalt-muted-foreground truncate max-w-[80px]">
+              <span className="text-xs text-basalt-muted-foreground truncate max-w-20">
                 {labelMap.get(deviceId) ?? deviceId.slice(0, 8)}
               </span>
             </div>
@@ -172,7 +172,7 @@ export function DeviceAreaChart({ timeline, devices, padToDate, className }: Dev
         </div>
       </div>
 
-      <div className="h-[200px]">
+      <div className="h-50">
         <DashboardResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
             <defs>

@@ -127,7 +127,7 @@ export function CostTrendChart({ data, className }: CostTrendChartProps) {
             { key: "cachedCost", label: "Cache read", color: chartMuted },
             { key: "cacheWriteCost", label: "Cache write", color: CHART_COLORS[3] as string },
           ].map(({ key, label, color }) => (
-            <div key={key} className="flex items-center gap-1.5">
+            <div key={key} className="flex items-center gap-2">
               <div className="h-2 w-2 rounded-full" style={{ background: color }} />
               <span className="text-xs text-basalt-muted-foreground">{label}</span>
             </div>
@@ -135,7 +135,7 @@ export function CostTrendChart({ data, className }: CostTrendChartProps) {
         </div>
       </div>
 
-      <div className="h-[240px] md:h-[280px]">
+      <div className="h-60 md:h-70">
         <DashboardResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={data.map((d) => ({ ...d, cacheWriteCost: d.cacheWriteCost ?? 0 }))}

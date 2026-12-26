@@ -40,7 +40,7 @@ function ComparisonRow({
   return (
     <div className="space-y-2">
       <p className="text-xs font-medium text-basalt-muted-foreground">{label}</p>
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <div className="flex items-center gap-3">
           <span className="w-16 shrink-0 text-xs text-basalt-muted-foreground">Weekday</span>
           <div className="flex-1 h-5 rounded bg-basalt-muted/50 overflow-hidden">

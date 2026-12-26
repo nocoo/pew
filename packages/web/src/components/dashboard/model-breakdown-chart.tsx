@@ -172,7 +172,7 @@ export function ModelBreakdownChart({ data, className }: ModelBreakdownChartProp
             { key: "output", label: "Output", color: colorOutput },
             { key: "cached", label: "Cached", color: colorCached },
           ].map(({ key, label, color }) => (
-            <div key={key} className="flex items-center gap-1.5">
+            <div key={key} className="flex items-center gap-2">
               <div className="h-2 w-2 rounded-full" style={{ background: color }} />
               <span className="text-xs text-basalt-muted-foreground">{label}</span>
             </div>

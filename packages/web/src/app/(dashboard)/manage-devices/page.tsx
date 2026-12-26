@@ -211,7 +211,7 @@ function DeviceCard({
 
           {/* Meta row */}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1 text-xs text-basalt-muted-foreground">
-            <span className="font-mono text-[10px] text-basalt-muted-foreground/60">
+            <span className="font-mono text-basalt-xs text-basalt-muted-foreground/60">
               {isDefault ? "default" : shortDeviceId(device.device_id)}
             </span>
             {device.first_seen && (
@@ -331,7 +331,7 @@ function DeviceCard({
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {/* Tools */}
           {device.sources.length > 0 && (
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <span className="text-xs text-basalt-muted-foreground">Tools:</span>
               <div className="flex gap-1">
                 {device.sources.map((s) => (
@@ -420,10 +420,10 @@ function DeviceCard({
                 .map((record) => (
                   <div
                     key={`${record.source}:${record.model}:${record.hour_start}`}
-                    className="flex items-start justify-between gap-3 rounded-basalt-md bg-basalt-secondary px-3 py-2.5"
+                    className="flex items-start justify-between gap-3 rounded-basalt-md bg-basalt-secondary px-3 py-3"
                   >
                     <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <div className="flex flex-wrap items-center gap-2">
                         <SourceBadge source={record.source} />
                         <span className="truncate text-xs font-mono text-basalt-foreground">
                           {record.model}
@@ -542,7 +542,7 @@ function AuthCodeModal({
           </Button>
         </DialogClose>
         <DialogHeader>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-basalt-md bg-basalt-primary/10">
               <Terminal className="h-4 w-4 text-basalt-primary" strokeWidth={1.5} />
             </div>
@@ -574,7 +574,7 @@ function AuthCodeModal({
 
             {/* Command preview */}
             <div className="rounded-basalt-md bg-basalt-secondary/50 border border-basalt-border/50 p-3">
-              <p className="text-[11px] text-basalt-muted-foreground mb-1.5">
+              <p className="text-basalt-xs text-basalt-muted-foreground mb-2">
                 Run on your machine:
               </p>
               <code className="block text-sm font-mono text-basalt-foreground">
@@ -694,7 +694,7 @@ export default function ManageDevicesPage() {
             <h2 className="flex items-center gap-2 text-sm font-medium text-basalt-foreground">
               <Monitor className="h-4 w-4" strokeWidth={1.5} />
               Your Devices
-              <span className="rounded-full bg-basalt-accent px-2 py-0.5 text-[10px] font-medium text-basalt-muted-foreground">
+              <span className="rounded-full bg-basalt-accent px-2 py-1 text-basalt-xs font-medium text-basalt-muted-foreground">
                 {devices.length}
               </span>
             </h2>
@@ -717,13 +717,10 @@ export default function ManageDevicesPage() {
       {/* Footer info */}
       {devices.length > 0 && (
         <div className="flex items-start gap-2 rounded-basalt-md bg-basalt-accent/30 px-4 py-3">
-          <Info
-            className="h-4 w-4 text-basalt-muted-foreground mt-0.5 shrink-0"
-            strokeWidth={1.5}
-          />
+          <Info className="h-4 w-4 text-basalt-muted-foreground mt-1 shrink-0" strokeWidth={1.5} />
           <p className="text-xs text-basalt-muted-foreground">
             Device IDs are auto-generated per machine when you first run{" "}
-            <code className="font-mono text-[11px]">pew sync</code>.
+            <code className="font-mono text-basalt-xs">pew sync</code>.
           </p>
         </div>
       )}

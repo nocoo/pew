@@ -76,7 +76,7 @@ export function TokenTierBadge({ totalTokens }: { totalTokens: number }) {
     <Tooltip>
       <TooltipTrigger asChild>
         <span
-          className="inline-flex items-center justify-center rounded-full px-1.5 py-px text-[10px] font-bold leading-tight tracking-wide cursor-default"
+          className="inline-flex items-center justify-center rounded-full px-2 py-px text-basalt-xs font-bold leading-tight tracking-wide cursor-default"
           style={{ backgroundColor: bg, color: fg }}
         >
           {tier.label}

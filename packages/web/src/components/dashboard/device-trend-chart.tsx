@@ -135,7 +135,7 @@ export function DeviceTrendChart({ timeline, devices, className }: DeviceTrendCh
                 aria-pressed={!isHidden}
                 onClick={(event) => handleLegendClick(deviceId, event.metaKey || event.ctrlKey)}
                 className={cn(
-                  "h-auto min-w-0 gap-1.5 p-0 text-xs font-normal transition-opacity",
+                  "h-auto min-w-0 gap-2 p-0 text-xs font-normal transition-opacity",
                   isHidden && "opacity-40",
                 )}
               >
@@ -145,7 +145,7 @@ export function DeviceTrendChart({ timeline, devices, className }: DeviceTrendCh
                     background: CHART_COLORS[i % CHART_COLORS.length],
                   }}
                 />
-                <span className="max-w-[160px] truncate text-xs text-basalt-muted-foreground">
+                <span className="max-w-40 truncate text-xs text-basalt-muted-foreground">
                   {labelMap.get(deviceId) ?? deviceId}
                 </span>
               </Button>
@@ -163,7 +163,7 @@ export function DeviceTrendChart({ timeline, devices, className }: DeviceTrendCh
         </div>
       </div>
 
-      <div className="h-[240px] md:h-[280px]">
+      <div className="h-60 md:h-70">
         <DashboardResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
             <CartesianGrid

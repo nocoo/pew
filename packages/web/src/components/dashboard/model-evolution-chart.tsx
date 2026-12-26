@@ -74,18 +74,18 @@ export function ModelEvolutionChart({
         {series.slice(0, 5).map((s) => (
           <span
             key={s.key}
-            className="flex min-w-0 items-center gap-1.5 text-xs text-basalt-muted-foreground"
+            className="flex min-w-0 items-center gap-2 text-xs text-basalt-muted-foreground"
             title={s.name}
           >
             <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: s.color }} />
-            <span className="max-w-[160px] truncate">{shortModel(s.name)}</span>
+            <span className="max-w-40 truncate">{shortModel(s.name)}</span>
           </span>
         ))}
         <ChartLegendMore
           items={series.map((s) => ({ key: s.key, label: s.name, color: s.color }))}
         />
       </div>
-      <div className="h-[240px] md:h-[280px]">
+      <div className="h-60 md:h-70">
         <DashboardResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
             <defs>

@@ -524,7 +524,7 @@ function SummaryDetails({
       <dl className="grid grid-cols-2 gap-3 border-t border-basalt-border/50 pt-3">
         {items.map(({ title, value, subtitle, icon: Icon, iconColor }) => (
           <div key={title} className="min-w-0">
-            <dt className="flex items-center gap-1.5 text-xs text-basalt-muted-foreground">
+            <dt className="flex items-center gap-2 text-xs text-basalt-muted-foreground">
               <Icon
                 className={`h-3.5 w-3.5 shrink-0 ${iconColor}`}
                 strokeWidth={1.5}

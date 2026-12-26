@@ -244,11 +244,11 @@ export function DailyActivityChart({
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-baseline gap-2">
           <p className="text-xs md:text-sm text-basalt-muted-foreground">Daily Activity</p>
-          <span className="text-[10px] uppercase tracking-wider text-basalt-muted-foreground/70">
+          <span className="text-basalt-xs uppercase tracking-wider text-basalt-muted-foreground/70">
             {view.unit}
           </span>
         </div>
-        <div className="inline-flex rounded-basalt-sm bg-basalt-background p-0.5">
+        <div className="inline-flex rounded-basalt-sm bg-basalt-background p-1">
           {DIMENSIONS.map((opt) => (
             <Button
               type="button"
@@ -268,9 +268,9 @@ export function DailyActivityChart({
 
       {/* Legend */}
       {!isEmpty && (
-        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           {view.series.map((s) => (
-            <div key={s.key} className="flex items-center gap-1.5">
+            <div key={s.key} className="flex items-center gap-2">
               <div className="h-2 w-2 rounded-full" style={{ background: s.color }} />
               <span className="text-xs text-basalt-muted-foreground">{s.label}</span>
             </div>
@@ -280,15 +280,15 @@ export function DailyActivityChart({
 
       {/* Chart */}
       {deviceLoading && dim === "device" ? (
-        <div className="flex h-[240px] items-center justify-center text-sm text-basalt-muted-foreground">
+        <div className="flex h-60 items-center justify-center text-sm text-basalt-muted-foreground">
           Loading device data…
         </div>
       ) : isEmpty ? (
-        <div className="flex h-[240px] items-center justify-center text-sm text-basalt-muted-foreground">
+        <div className="flex h-60 items-center justify-center text-sm text-basalt-muted-foreground">
           No {dim === "device" ? "device" : "message"} data yet
         </div>
       ) : (
-        <div className="h-[240px] md:h-[280px]">
+        <div className="h-60 md:h-70">
           <DashboardResponsiveContainer width="100%" height="100%">
             <BarChart data={view.data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
               <CartesianGrid

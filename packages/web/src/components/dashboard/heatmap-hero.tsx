@@ -71,7 +71,7 @@ export function HeatmapHero({
               </div>
               <Skeleton style={{ width: undefined }} className="h-8 w-16" />
             </div>
-            <Skeleton style={{ width: undefined }} className="h-[142px] w-full" />
+            <Skeleton style={{ width: undefined }} className="h-36 w-full" />
             <div className="mt-3 flex gap-5 border-t border-basalt-border/50 pt-3">
               <Skeleton style={{ width: undefined }} className="h-4 w-24" />
               <Skeleton style={{ width: undefined }} className="h-4 w-32" />
@@ -120,7 +120,7 @@ export function HeatmapHero({
           />
         </div>
 
-        <div className="mt-3 flex min-h-9 flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-basalt-border/50 pt-2">
+        <div className="mt-3 flex min-h-9 flex-wrap items-center gap-x-4 gap-y-2 border-t border-basalt-border/50 pt-2">
           <MiniStat icon={Calendar} value={activeDays} label="active days" />
           <MiniStat
             icon={Zap}

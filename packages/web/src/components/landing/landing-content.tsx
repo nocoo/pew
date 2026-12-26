@@ -22,7 +22,7 @@ const NO_HOOK_NOTE = "Some agents have no session-end hook — they sync on the 
 
 function FieldLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-basalt-muted-foreground/65">
+    <p className="text-basalt-xs font-medium uppercase tracking-[0.12em] text-basalt-muted-foreground/65">
       {children}
     </p>
   );
@@ -30,7 +30,7 @@ function FieldLabel({ children }: { children: React.ReactNode }) {
 
 function Code({ children }: { children: React.ReactNode }) {
   return (
-    <code className="rounded bg-basalt-foreground/[0.06] px-1.5 py-0.5 font-mono text-[11px] text-basalt-foreground sm:text-[12px]">
+    <code className="rounded bg-basalt-foreground/[0.06] px-2 py-1 font-mono text-basalt-xs text-basalt-foreground sm:text-basalt-sm">
       {children}
     </code>
   );
@@ -50,12 +50,12 @@ function Coupon({
   return (
     <section
       className={cn(
-        "flex min-w-0 flex-col px-3.5 pt-4 pb-5 sm:px-4 sm:pt-4 sm:pb-6",
+        "flex min-w-0 flex-col px-4 pt-4 pb-5 sm:px-4 sm:pt-4 sm:pb-6",
         tinted && "bg-basalt-secondary/40",
         className,
       )}
     >
-      <p className="mb-2.5 text-[10px] font-medium uppercase tracking-[0.14em] text-basalt-muted-foreground/70">
+      <p className="mb-3 text-basalt-xs font-medium uppercase tracking-[0.14em] text-basalt-muted-foreground/70">
         {title}
       </p>
       <div className="flex min-h-0 flex-1 flex-col">{children}</div>
@@ -101,7 +101,7 @@ function InstallCommand() {
 function PassengerCoupon() {
   return (
     <Coupon title="Passenger" className="lg:flex-[1.05]">
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-3">
         <Image
           src="/logo-80.png"
           alt=""
@@ -115,14 +115,14 @@ function PassengerCoupon() {
           <h1 className="font-handwriting text-3xl leading-none tracking-tight text-basalt-foreground">
             pew
           </h1>
-          <p className="mt-0.5 text-xs text-basalt-muted-foreground">Token tracker</p>
+          <p className="mt-1 text-xs text-basalt-muted-foreground">Token tracker</p>
         </div>
       </div>
 
       <p className="mt-3 font-display text-sm font-semibold leading-snug tracking-tight text-basalt-foreground">
         The contribution graph for AI-native devs.
       </p>
-      <p className="mt-1.5 text-xs leading-relaxed text-basalt-muted-foreground">
+      <p className="mt-2 text-xs leading-relaxed text-basalt-muted-foreground">
         Counts <span className="text-basalt-foreground">tokens</span>, never conversations.
         Local-first · privacy by default.
       </p>
@@ -130,11 +130,11 @@ function PassengerCoupon() {
       <div className="mt-auto grid grid-cols-2 gap-2 border-t border-basalt-border/70 pt-3">
         <div>
           <FieldLabel>Class</FieldLabel>
-          <p className="mt-0.5 text-xs font-semibold text-basalt-foreground">AI Native</p>
+          <p className="mt-1 text-xs font-semibold text-basalt-foreground">AI Native</p>
         </div>
         <div>
           <FieldLabel>Cabin</FieldLabel>
-          <p className="mt-0.5 text-xs font-semibold text-basalt-foreground">Local-first</p>
+          <p className="mt-1 text-xs font-semibold text-basalt-foreground">Local-first</p>
         </div>
       </div>
     </Coupon>
@@ -145,17 +145,17 @@ function FlightCoupon() {
   return (
     <Coupon title="Flight" className="lg:flex-[1.2]">
       {/* FROM → TO — boarding-pass route decoration */}
-      <div className="rounded-basalt-md border border-basalt-border/80 bg-basalt-secondary/30 px-2.5 py-2.5 sm:px-3">
-        <div className="flex items-center justify-between gap-1.5">
+      <div className="rounded-basalt-md border border-basalt-border/80 bg-basalt-secondary/30 px-3 py-3 sm:px-3">
+        <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
             <FieldLabel>From</FieldLabel>
             <p className="font-display text-xl font-bold tracking-tight text-basalt-foreground sm:text-2xl">
               LCL
             </p>
-            <p className="truncate text-[10px] text-basalt-muted-foreground">Local logs</p>
+            <p className="truncate text-basalt-xs text-basalt-muted-foreground">Local logs</p>
           </div>
 
-          <div className="flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1">
+          <div className="flex min-w-0 flex-1 flex-col items-center gap-1 px-1">
             <div className="flex w-full items-center gap-1">
               <div className="h-px flex-1 bg-gradient-to-r from-transparent via-basalt-border to-basalt-primary/40" />
               <SpaceshipIcon className="h-3.5 w-7 shrink-0 text-basalt-primary sm:h-4 sm:w-8" />
@@ -168,14 +168,14 @@ function FlightCoupon() {
             <p className="font-display text-xl font-bold tracking-tight text-basalt-primary sm:text-2xl">
               AIN
             </p>
-            <p className="truncate text-[10px] text-basalt-muted-foreground">AI Native</p>
+            <p className="truncate text-basalt-xs text-basalt-muted-foreground">AI Native</p>
           </div>
         </div>
       </div>
 
       <div className="mt-3">
         <FieldLabel>Fleet · agents</FieldLabel>
-        <ul className="mt-1.5 flex flex-wrap gap-1" aria-label="Supported agents">
+        <ul className="mt-2 flex flex-wrap gap-1" aria-label="Supported agents">
           {AGENTS.map((source) => {
             const { color } = agentColor(source);
             return (
@@ -183,8 +183,8 @@ function FlightCoupon() {
                 <span
                   className={cn(
                     "inline-flex items-center gap-1 rounded-full",
-                    "border border-basalt-border/70 bg-basalt-card px-1.5 py-0.5",
-                    "text-[10px] font-medium text-basalt-foreground/90",
+                    "border border-basalt-border/70 bg-basalt-card px-2 py-1",
+                    "text-basalt-xs font-medium text-basalt-foreground/90",
                   )}
                 >
                   <span
@@ -205,18 +205,18 @@ function FlightCoupon() {
 
 function BoardingCoupon() {
   return (
-    <Coupon title="Boarding" className="lg:min-w-[220px] lg:flex-[1.45]">
+    <Coupon title="Boarding" className="lg:min-w-55 lg:flex-[1.45]">
       <FieldLabel>Check-in</FieldLabel>
-      <div className="mt-1.5 min-w-0">
+      <div className="mt-2 min-w-0">
         <InstallCommand />
       </div>
 
       <ol
-        className="mt-3 space-y-1 text-xs text-basalt-muted-foreground sm:text-[13px]"
+        className="mt-3 space-y-1 text-xs text-basalt-muted-foreground sm:text-basalt-md"
         aria-label="Quick start"
       >
         <li className="flex items-baseline gap-2">
-          <span className="font-mono text-[10px] text-basalt-primary" aria-hidden="true">
+          <span className="font-mono text-basalt-xs text-basalt-primary" aria-hidden="true">
             1
           </span>
           <span>
@@ -224,7 +224,7 @@ function BoardingCoupon() {
           </span>
         </li>
         <li className="flex items-baseline gap-2">
-          <span className="font-mono text-[10px] text-basalt-primary" aria-hidden="true">
+          <span className="font-mono text-basalt-xs text-basalt-primary" aria-hidden="true">
             2
           </span>
           <span>
@@ -232,14 +232,14 @@ function BoardingCoupon() {
           </span>
         </li>
         <li className="flex items-baseline gap-2">
-          <span className="font-mono text-[10px] text-basalt-primary" aria-hidden="true">
+          <span className="font-mono text-basalt-xs text-basalt-primary" aria-hidden="true">
             3
           </span>
           <span>auto-sync after sessions</span>
         </li>
       </ol>
 
-      <p className="mt-2 text-[10px] leading-snug text-basalt-muted-foreground/60">
+      <p className="mt-2 text-basalt-xs leading-snug text-basalt-muted-foreground/60">
         {NO_HOOK_NOTE}
       </p>
 
@@ -256,27 +256,27 @@ function BoardingCoupon() {
 /** Tear-off stub — handy commands as 附卷 */
 function CommandsStub() {
   return (
-    <Coupon title="Commands" tinted className="lg:w-[152px] lg:flex-none lg:shrink-0 xl:w-[168px]">
-      <div className="space-y-2 text-xs text-basalt-muted-foreground sm:text-[13px]">
+    <Coupon title="Commands" tinted className="lg:w-38 lg:flex-none lg:shrink-0 xl:w-42">
+      <div className="space-y-2 text-xs text-basalt-muted-foreground sm:text-basalt-md">
         <div>
           <Code>pew sync</Code>
-          <p className="mt-0.5 text-[10px] text-basalt-muted-foreground/70">sync now</p>
+          <p className="mt-1 text-basalt-xs text-basalt-muted-foreground/70">sync now</p>
         </div>
         <div>
           <Code>pew status</Code>
-          <p className="mt-0.5 text-[10px] text-basalt-muted-foreground/70">local summary</p>
+          <p className="mt-1 text-basalt-xs text-basalt-muted-foreground/70">local summary</p>
         </div>
         <div>
           <Code>pew reset</Code>
-          <p className="mt-0.5 text-[10px] text-basalt-muted-foreground/70">full re-scan</p>
+          <p className="mt-1 text-basalt-xs text-basalt-muted-foreground/70">full re-scan</p>
         </div>
         <div>
           <Code>pew update</Code>
-          <p className="mt-0.5 text-[10px] text-basalt-muted-foreground/70">latest version</p>
+          <p className="mt-1 text-basalt-xs text-basalt-muted-foreground/70">latest version</p>
         </div>
       </div>
 
-      <p className="mt-auto pt-3 text-[10px] leading-snug text-basalt-muted-foreground/50">
+      <p className="mt-auto pt-3 text-basalt-xs leading-snug text-basalt-muted-foreground/50">
         Keep this stub · gate CLI
       </p>
     </Coupon>

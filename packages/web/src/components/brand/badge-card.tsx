@@ -66,11 +66,11 @@ export function PassHeader({
   className,
 }: PassHeaderProps) {
   return (
-    <div className={cn("bg-basalt-primary px-4 py-2.5 sm:px-5 sm:py-3", className)}>
+    <div className={cn("bg-basalt-primary px-4 py-3 sm:px-5 sm:py-3", className)}>
       <div className="flex items-center gap-3 sm:gap-4">
         <PunchHole />
 
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0.5">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
           <Image src="/logo-80.png" alt="" width={16} height={16} aria-hidden="true" />
           <span className="font-handwriting text-base font-semibold leading-none text-basalt-primary-foreground">
             pew
@@ -97,7 +97,7 @@ export function PassHeader({
         </div>
 
         <div className="flex shrink-0 items-center gap-3">
-          <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-basalt-primary-foreground/70">
+          <span className="text-basalt-xs font-medium uppercase tracking-[0.14em] text-basalt-primary-foreground/70">
             {badge}
           </span>
           <div className="h-5" aria-hidden="true">
@@ -106,7 +106,7 @@ export function PassHeader({
         </div>
       </div>
 
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 font-mono text-[9px] tracking-wider text-basalt-primary-foreground/40">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 font-mono text-basalt-xs tracking-wider text-basalt-primary-foreground/40">
         <span>{credentialId()}</span>
         {meta ? (
           <>

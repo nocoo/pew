@@ -88,7 +88,7 @@ function CompactDonutChart({ title, data, className }: CompactDonutChartProps) {
 
       <div className="flex items-center gap-3">
         {/* Donut chart */}
-        <div className="w-[80px] h-[80px] shrink-0">
+        <div className="w-20 h-20 shrink-0">
           <DashboardResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
@@ -114,7 +114,7 @@ function CompactDonutChart({ title, data, className }: CompactDonutChartProps) {
         {/* Legend */}
         <div className="flex-1 min-w-0 space-y-1">
           {data.slice(0, 5).map((item) => (
-            <div key={item.name} className="flex items-center gap-1.5">
+            <div key={item.name} className="flex items-center gap-2">
               <div className="h-2 w-2 shrink-0 rounded-full" style={{ background: item.color }} />
               <span className="text-xs text-basalt-muted-foreground truncate flex-1">
                 {item.name}

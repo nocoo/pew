@@ -109,7 +109,7 @@ export function CacheRateChart({ data, className }: CacheRateChartProps) {
         <div>
           <p className="text-xs md:text-sm text-basalt-muted-foreground">Daily Cache Hit Rate</p>
         </div>
-        <div className="flex items-center gap-1.5 text-xs text-basalt-muted-foreground">
+        <div className="flex items-center gap-2 text-xs text-basalt-muted-foreground">
           <div
             className="h-0.5 w-4"
             style={{
@@ -122,7 +122,7 @@ export function CacheRateChart({ data, className }: CacheRateChartProps) {
         </div>
       </div>
 
-      <div className="h-[200px] md:h-[240px]">
+      <div className="h-50 md:h-60">
         <DashboardResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
             <CartesianGrid

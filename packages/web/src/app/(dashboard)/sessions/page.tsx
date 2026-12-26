@@ -55,12 +55,12 @@ function SessionsSkeleton() {
 
       {/* 2-col chart row (heatmap + peak hours) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 md:gap-4">
-        <ChartCardSkeleton titleWidth="w-28" chartHeight="h-[200px]" />
-        <ChartCardSkeleton titleWidth="w-24" chartHeight="h-[200px]" />
+        <ChartCardSkeleton titleWidth="w-28" chartHeight="h-50" />
+        <ChartCardSkeleton titleWidth="w-24" chartHeight="h-50" />
       </div>
 
       {/* Message chart */}
-      <ChartCardSkeleton titleWidth="w-28" chartHeight="h-[240px] md:h-[280px]" />
+      <ChartCardSkeleton titleWidth="w-28" chartHeight="h-60 md:h-70" />
     </div>
   );
 }

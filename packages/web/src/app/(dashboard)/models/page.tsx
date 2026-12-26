@@ -43,13 +43,13 @@ function ModelsSkeleton() {
             // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
             key={`slot-${i}`}
             titleWidth="w-24"
-            chartHeight="h-[240px] md:h-[280px]"
+            chartHeight="h-60 md:h-70"
           />
         ))}
       </div>
 
       {/* Breakdown chart */}
-      <ChartCardSkeleton titleWidth="w-28" chartHeight="h-[200px] md:h-[240px]" />
+      <ChartCardSkeleton titleWidth="w-28" chartHeight="h-50 md:h-60" />
 
       {/* Summary table */}
       <LayerCard

@@ -146,21 +146,21 @@ export function UsageBreakdownCharts({
                 {series.slice(0, legendLimit).map((s) => (
                   <span
                     key={s.key}
-                    className="flex min-w-0 items-center gap-1.5 text-xs text-basalt-muted-foreground"
+                    className="flex min-w-0 items-center gap-2 text-xs text-basalt-muted-foreground"
                     title={s.name}
                   >
                     <span
                       className="h-2 w-2 shrink-0 rounded-full"
                       style={{ backgroundColor: s.color }}
                     />
-                    <span className="max-w-[160px] truncate">
+                    <span className="max-w-40 truncate">
                       {dimension === "model" ? shortModel(s.name) : s.name}
                     </span>
                   </span>
                 ))}
                 <ChartLegendMore items={legendItems} visibleCount={legendLimit} />
               </div>
-              <div className="min-h-[240px] flex-1 md:min-h-[280px]">
+              <div className="min-h-60 flex-1 md:min-h-70">
                 <DashboardResponsiveContainer width="100%" height="100%">
                   <BarChart
                     data={breakdown.daily}
@@ -205,7 +205,7 @@ export function UsageBreakdownCharts({
             </>
           ) : (
             <div
-              className="flex min-h-[280px] flex-1 items-center justify-center text-sm text-basalt-muted-foreground"
+              className="flex min-h-70 flex-1 items-center justify-center text-sm text-basalt-muted-foreground"
               role="status"
             >
               {emptyMessage}
@@ -224,7 +224,7 @@ export function UsageBreakdownCharts({
           </figcaption>
           {available ? (
             <>
-              <div className="mx-auto my-3 h-[160px] w-full max-w-[200px]">
+              <div className="mx-auto my-3 h-40 w-full max-w-50">
                 <DashboardResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
@@ -281,7 +281,7 @@ export function UsageBreakdownCharts({
               </div>
             </>
           ) : (
-            <div className="flex min-h-[280px] flex-1 items-center justify-center text-sm text-basalt-muted-foreground">
+            <div className="flex min-h-70 flex-1 items-center justify-center text-sm text-basalt-muted-foreground">
               {emptyMessage}
             </div>
           )}

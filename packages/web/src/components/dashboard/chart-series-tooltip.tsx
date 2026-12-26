@@ -23,7 +23,7 @@ export function ChartSeriesTooltip({
       title={title}
       className="pointer-events-auto max-h-[calc(100dvh-2rem)] w-80 max-w-[calc(100vw-2rem)] overflow-y-auto"
     >
-      <div className="space-y-0.5">
+      <div className="space-y-1">
         {visible.map((entry) => (
           <ChartTooltipRow
             key={entry.dataKey}

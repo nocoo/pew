@@ -52,7 +52,7 @@ function AgentCard({ group, color }: { group: AgentGroup; color: string }) {
         <div className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: color }} />
         <div className="flex-1 min-w-0">
           <h3 className="text-sm font-semibold text-basalt-foreground">{group.label}</h3>
-          <p className="text-xs text-basalt-muted-foreground mt-0.5">
+          <p className="text-xs text-basalt-muted-foreground mt-1">
             {group.models.length} model{group.models.length !== 1 ? "s" : ""} &middot;{" "}
             {formatCost(group.estimatedCost)} estimated
           </p>
@@ -100,7 +100,7 @@ function AgentCard({ group, color }: { group: AgentGroup; color: string }) {
             title={`Cached: ${formatTokens(group.cachedTokens)}`}
           />
         </div>
-        <div className="flex gap-4 mt-1.5 text-xs text-basalt-muted-foreground">
+        <div className="flex gap-4 mt-2 text-xs text-basalt-muted-foreground">
           <span>Input {formatTokens(group.inputTokens)}</span>
           <span>Output {formatTokens(group.outputTokens)}</span>
           <span>Cached {formatTokens(group.cachedTokens)}</span>
@@ -170,8 +170,8 @@ function AgentCard({ group, color }: { group: AgentGroup; color: string }) {
 function AgentsSkeleton() {
   return (
     <div className="space-y-4">
-      <ChartCardSkeleton titleWidth="w-24" chartHeight="h-[240px] md:h-[280px]" />
-      <ChartCardSkeleton titleWidth="w-24" chartHeight="h-[240px]" />
+      <ChartCardSkeleton titleWidth="w-24" chartHeight="h-60 md:h-70" />
+      <ChartCardSkeleton titleWidth="w-24" chartHeight="h-60" />
       {Array.from({ length: 3 }).map((_, i) => (
         <div
           // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.

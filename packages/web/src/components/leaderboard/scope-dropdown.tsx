@@ -72,7 +72,7 @@ export function ScopeDropdown({
           <DropdownMenuGroup aria-label="Organizations">
             <div
               role="presentation"
-              className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-basalt-muted-foreground"
+              className="px-3 py-2 text-basalt-xs font-semibold uppercase tracking-wider text-basalt-muted-foreground"
             >
               Organizations
             </div>
@@ -97,7 +97,7 @@ export function ScopeDropdown({
           <DropdownMenuGroup aria-label="Teams">
             <div
               role="presentation"
-              className="px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-basalt-muted-foreground"
+              className="px-3 py-2 text-basalt-xs font-semibold uppercase tracking-wider text-basalt-muted-foreground"
             >
               Teams
             </div>

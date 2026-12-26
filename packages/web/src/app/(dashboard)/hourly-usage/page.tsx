@@ -257,7 +257,7 @@ function ChartSkeleton() {
           <Skeleton style={{ width: undefined }} className="h-2 w-12" />
         </div>
       </div>
-      <Skeleton style={{ width: undefined }} className="h-[200px] w-full rounded-basalt-md" />
+      <Skeleton style={{ width: undefined }} className="h-50 w-full rounded-basalt-md" />
     </div>
   );
 }
@@ -272,7 +272,7 @@ function CompactChartSkeleton() {
           <Skeleton style={{ width: undefined }} className="h-2 w-12" />
         </div>
       </div>
-      <Skeleton style={{ width: undefined }} className="h-[160px] w-full rounded-basalt-md" />
+      <Skeleton style={{ width: undefined }} className="h-40 w-full rounded-basalt-md" />
     </div>
   );
 }

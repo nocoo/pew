@@ -114,14 +114,14 @@ export function DeviceShareChart({ timeline, devices, className }: DeviceShareCh
         <p className="text-xs md:text-sm text-basalt-muted-foreground">Device Share</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {deviceKeys.slice(0, 5).map((deviceId, i) => (
-            <div key={deviceId} className="flex min-w-0 items-center gap-1.5">
+            <div key={deviceId} className="flex min-w-0 items-center gap-2">
               <div
                 className="h-2 w-2 shrink-0 rounded-full"
                 style={{
                   background: CHART_COLORS[i % CHART_COLORS.length] as string,
                 }}
               />
-              <span className="max-w-[160px] truncate text-xs text-basalt-muted-foreground">
+              <span className="max-w-40 truncate text-xs text-basalt-muted-foreground">
                 {labelMap.get(deviceId) ?? deviceId}
               </span>
             </div>
@@ -136,7 +136,7 @@ export function DeviceShareChart({ timeline, devices, className }: DeviceShareCh
         </div>
       </div>
 
-      <div className="h-[240px] md:h-[280px]">
+      <div className="h-60 md:h-70">
         <DashboardResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={chartData}

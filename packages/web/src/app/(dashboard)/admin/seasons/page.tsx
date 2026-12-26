@@ -103,14 +103,14 @@ function SeasonRules({ season }: { season: SeasonRow }) {
   if (activeRules.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap gap-1 mt-1.5">
+    <div className="flex flex-wrap gap-1 mt-2">
       {activeRules.map((rule) => {
         const Icon = rule.icon;
         return (
           <span
             key={rule.key}
             title={rule.label}
-            className="inline-flex items-center gap-1 rounded-basalt-sm border border-basalt-border/60 bg-basalt-background px-1.5 py-0.5 text-[10px] font-medium text-basalt-muted-foreground transition-colors hover:text-basalt-foreground hover:border-basalt-border"
+            className="inline-flex items-center gap-1 rounded-basalt-sm border border-basalt-border/60 bg-basalt-background px-2 py-1 text-basalt-xs font-medium text-basalt-muted-foreground transition-colors hover:text-basalt-foreground hover:border-basalt-border"
           >
             <Icon className="h-2.5 w-2.5" strokeWidth={1.5} />
             {rule.shortLabel}
@@ -144,7 +144,7 @@ function SeasonProgress({ season }: { season: SeasonRow }) {
 
   return (
     <div className="mt-2 space-y-1">
-      <div className="flex items-center justify-between text-[10px] text-basalt-muted-foreground tabular-nums">
+      <div className="flex items-center justify-between text-basalt-xs text-basalt-muted-foreground tabular-nums">
         <span>{pct}% elapsed</span>
         <span>{daysLeft}d left</span>
       </div>

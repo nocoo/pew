@@ -3,7 +3,7 @@ import { Skeleton } from "@nocoo/basalt/components/skeleton";
 interface ChartCardSkeletonProps {
   /** Tailwind width class for the title bar (e.g. "w-24"). */
   titleWidth?: string;
-  /** Tailwind height class(es) for the chart body (e.g. "h-[200px]" or "h-[240px] md:h-[280px]"). */
+  /** Tailwind height class(es) for the chart body (e.g. "h-50" or "h-60 md:h-70"). */
   chartHeight: string;
 }
 

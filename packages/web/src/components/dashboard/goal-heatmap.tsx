@@ -104,7 +104,7 @@ export function GoalHeatmap({ data, year, className }: GoalHeatmapProps) {
         />
       </div>
 
-      <div className="mt-3 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-basalt-border/50 pt-2 text-xs text-basalt-muted-foreground">
+      <div className="mt-3 flex min-h-9 flex-wrap items-center gap-x-3 gap-y-2 border-t border-basalt-border/50 pt-2 text-xs text-basalt-muted-foreground">
         <span>
           <span
             className="inline-block w-2.5 h-2.5 rounded-full mr-1 align-[-1px]"

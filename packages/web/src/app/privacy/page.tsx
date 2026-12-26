@@ -56,7 +56,7 @@ export default function PrivacyPage() {
               pew collects two categories of usage metadata from your local AI tool log files:
             </p>
 
-            <h4 className="font-medium mb-1.5 text-sm text-basalt-foreground">
+            <h4 className="font-medium mb-2 text-sm text-basalt-foreground">
               Token usage (aggregated)
             </h4>
             <ul className="list-disc list-inside text-basalt-muted-foreground space-y-1 ml-2 mb-3">
@@ -67,7 +67,7 @@ export default function PrivacyPage() {
               <li>Device ID — random UUID, not a hardware identifier</li>
             </ul>
 
-            <h4 className="font-medium mb-1.5 text-sm text-basalt-foreground">Session metadata</h4>
+            <h4 className="font-medium mb-2 text-sm text-basalt-foreground">Session metadata</h4>
             <ul className="list-disc list-inside text-basalt-muted-foreground space-y-1 ml-2 mb-3">
               <li>Opaque session identifier from the AI tool</li>
               <li>Start and end timestamps, duration</li>
@@ -80,9 +80,7 @@ export default function PrivacyPage() {
               </li>
             </ul>
 
-            <h4 className="font-medium mb-1.5 text-sm text-basalt-foreground">
-              Account information
-            </h4>
+            <h4 className="font-medium mb-2 text-sm text-basalt-foreground">Account information</h4>
             <ul className="list-disc list-inside text-basalt-muted-foreground space-y-1 ml-2">
               <li>Email, display name, and profile photo from Google OAuth</li>
             </ul>
@@ -102,7 +100,7 @@ export default function PrivacyPage() {
               </li>
               <li>
                 The identifier is hashed:{" "}
-                <code className="text-xs bg-basalt-accent px-1 py-0.5 rounded font-mono">
+                <code className="text-xs bg-basalt-accent px-1 py-1 rounded font-mono">
                   SHA-256(raw)[0:16]
                 </code>{" "}
                 — an irreversible 16-char hex string
@@ -135,7 +133,7 @@ export default function PrivacyPage() {
             <ul className="list-disc list-inside text-basalt-muted-foreground space-y-1 ml-2">
               <li>
                 Cursor state with file paths and byte offsets (
-                <code className="text-xs bg-basalt-accent px-1 py-0.5 rounded font-mono">
+                <code className="text-xs bg-basalt-accent px-1 py-1 rounded font-mono">
                   ~/.config/pew/cursors.json
                 </code>
                 )

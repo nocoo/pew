@@ -38,12 +38,12 @@ import { Trophy } from "@nocoo/basalt/icons";
 function SeasonTableHeader() {
   return (
     <div className="animate-fade-up" style={{ animationDelay: "200ms" }}>
-      <div className="flex items-center gap-3 px-4 pb-2 text-[10px] font-semibold uppercase tracking-widest text-basalt-muted-foreground/60">
+      <div className="flex items-center gap-3 px-4 pb-2 text-basalt-xs font-semibold uppercase tracking-widest text-basalt-muted-foreground/60">
         <span className="w-8 shrink-0 text-center">Rank</span>
         <span className="flex-1">Team</span>
         <span className="hidden sm:block w-24 shrink-0 text-right">Sessions</span>
         <span className="hidden sm:block w-24 shrink-0 text-right">Duration</span>
-        <span className="w-[160px] sm:w-[280px] shrink-0 text-right">Tokens</span>
+        <span className="w-40 sm:w-70 shrink-0 text-right">Tokens</span>
         {/* Expand chevron spacer */}
         <span className="w-4 shrink-0" />
       </div>
@@ -150,7 +150,7 @@ function TeamRow({
               <TokenTierBadge totalTokens={entry.total_tokens} />
             </div>
             {hasMembers && (
-              <span className="text-[10px] text-basalt-muted-foreground">
+              <span className="text-basalt-xs text-basalt-muted-foreground">
                 {members.length} {members.length === 1 ? "member" : "members"}
               </span>
             )}
@@ -172,8 +172,8 @@ function TeamRow({
         </div>
 
         {/* Total */}
-        <div className="relative z-10 w-[160px] sm:w-[280px] shrink-0 text-right flex items-center justify-end">
-          <span className="font-handwriting text-[32px] sm:text-[39px] leading-none tracking-tight text-basalt-foreground whitespace-nowrap">
+        <div className="relative z-10 w-40 sm:w-70 shrink-0 text-right flex items-center justify-end">
+          <span className="font-handwriting text-3xl sm:text-4xl leading-none tracking-tight text-basalt-foreground whitespace-nowrap">
             {formatTokensFull(entry.total_tokens)}
           </span>
         </div>
@@ -202,7 +202,7 @@ function TeamRow({
               const displayName = member.name ?? "Anonymous";
               const initial = displayName[0]?.toUpperCase() ?? "?";
               return (
-                <div key={member.user_id} className="flex items-center gap-3 py-1.5">
+                <div key={member.user_id} className="flex items-center gap-3 py-2">
                   {/* Rank spacer — matches team row w-8 rank column */}
                   <div className="w-8 shrink-0" />
 
@@ -219,7 +219,7 @@ function TeamRow({
                     >
                       <Avatar className="h-8 w-8 shrink-0">
                         {member.image && <AvatarImage src={member.image} alt={displayName} />}
-                        <AvatarFallback className="text-[10px] bg-basalt-primary text-basalt-primary-foreground">
+                        <AvatarFallback className="text-basalt-xs bg-basalt-primary text-basalt-primary-foreground">
                           {initial}
                         </AvatarFallback>
                       </Avatar>
@@ -247,8 +247,8 @@ function TeamRow({
                   </div>
 
                   {/* Tokens — same width and font size as team row */}
-                  <div className="relative z-10 w-[160px] sm:w-[280px] shrink-0 text-right flex items-center justify-end">
-                    <span className="font-handwriting text-[32px] sm:text-[39px] leading-none tracking-tight text-basalt-muted-foreground whitespace-nowrap">
+                  <div className="relative z-10 w-40 sm:w-70 shrink-0 text-right flex items-center justify-end">
+                    <span className="font-handwriting text-3xl sm:text-4xl leading-none tracking-tight text-basalt-muted-foreground whitespace-nowrap">
                       {formatTokensFull(member.total_tokens)}
                     </span>
                   </div>
@@ -301,7 +301,7 @@ export default function SeasonLeaderboardPage() {
         {data ? (
           <>
             <h1 className="tracking-tight text-basalt-foreground">
-              <span className="text-[36px] font-bold font-handwriting leading-none mr-2">
+              <span className="text-4xl font-bold font-handwriting leading-none mr-2">
                 {data.season.name}
               </span>
             </h1>

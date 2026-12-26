@@ -92,7 +92,7 @@ function CompareSkeleton() {
   return (
     <div className="space-y-4">
       <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
-        <Skeleton style={{ width: undefined }} className="h-[280px] w-full" />
+        <Skeleton style={{ width: undefined }} className="h-70 w-full" />
       </div>
       <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
         {Array.from({ length: 3 }).map((_, i) => (
@@ -319,11 +319,11 @@ function CompareResultContent() {
             {data.users.map((user, i) => (
               <div
                 key={user.id}
-                className="flex items-center gap-2 rounded-full border border-basalt-border bg-basalt-secondary pl-1 pr-3 py-0.5"
+                className="flex items-center gap-2 rounded-full border border-basalt-border bg-basalt-secondary pl-1 pr-3 py-1"
               >
                 <Avatar className="h-5 w-5 shrink-0">
                   {user.image && <AvatarImage src={user.image} alt={user.name ?? ""} />}
-                  <AvatarFallback className="text-[8px] bg-basalt-primary text-basalt-primary-foreground">
+                  <AvatarFallback className="text-basalt-xs bg-basalt-primary text-basalt-primary-foreground">
                     {(user.name ?? user.email ?? "?")[0]?.toUpperCase()}
                   </AvatarFallback>
                 </Avatar>
@@ -333,7 +333,7 @@ function CompareResultContent() {
                     backgroundColor: CHART_COLORS[i % CHART_COLORS.length] as string,
                   }}
                 />
-                <span className="text-xs font-medium truncate max-w-[120px]">
+                <span className="text-xs font-medium truncate max-w-30">
                   {user.name ?? user.email}
                 </span>
               </div>
@@ -416,7 +416,7 @@ function CompareResultContent() {
               <p className="text-xs md:text-sm text-basalt-muted-foreground">Daily Token Usage</p>
               <div className="flex flex-wrap items-center gap-3">
                 {data.users.map((user, i) => (
-                  <div key={user.id} className="flex items-center gap-1.5">
+                  <div key={user.id} className="flex items-center gap-2">
                     <div
                       className="h-2 w-2 rounded-full"
                       style={{
@@ -431,7 +431,7 @@ function CompareResultContent() {
               </div>
             </div>
 
-            <div className="h-[240px] md:h-[320px]">
+            <div className="h-60 md:h-80">
               <DashboardResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
                   <CartesianGrid

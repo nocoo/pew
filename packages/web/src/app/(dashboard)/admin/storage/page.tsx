@@ -670,7 +670,7 @@ export default function AdminStoragePage() {
                     {Object.entries(cacheTypeCounts).map(([type, count]) => (
                       <span
                         key={type}
-                        className="inline-flex items-center gap-1 rounded-full bg-basalt-secondary px-2 py-0.5 text-xs"
+                        className="inline-flex items-center gap-1 rounded-full bg-basalt-secondary px-2 py-1 text-xs"
                       >
                         <span className="text-basalt-muted-foreground">{type}:</span>
                         <span className="font-medium tabular-nums">{count}</span>
@@ -715,7 +715,7 @@ export default function AdminStoragePage() {
                           <div className="flex items-center gap-2">
                             <span
                               className={cn(
-                                "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium",
+                                "inline-flex items-center rounded-full px-2 py-1 text-basalt-xs font-medium",
                                 type === "Pricing" && "bg-basalt-info-tint text-basalt-info",
                                 type === "Seasons" && "bg-basalt-success-tint text-basalt-success",
                                 type === "Snapshot" && "bg-basalt-primary/10 text-basalt-primary",
@@ -731,7 +731,7 @@ export default function AdminStoragePage() {
                           <p className="text-xs text-basalt-muted-foreground mt-1 truncate">
                             {description}
                           </p>
-                          <code className="text-[10px] text-basalt-muted-foreground/60 font-mono block mt-1 truncate">
+                          <code className="text-basalt-xs text-basalt-muted-foreground/60 font-mono block mt-1 truncate">
                             {key}
                           </code>
                         </div>

@@ -53,8 +53,8 @@ function PewPageHeader() {
   return (
     <PageHeader>
       <h1 className="tracking-tight text-basalt-foreground">
-        <span className="text-[36px] font-bold font-handwriting leading-none mr-2">pew</span>
-        <span className="text-[19px] font-normal text-basalt-muted-foreground">Profile</span>
+        <span className="text-4xl font-bold font-handwriting leading-none mr-2">pew</span>
+        <span className="text-lg font-normal text-basalt-muted-foreground">Profile</span>
       </h1>
     </PageHeader>
   );
@@ -155,7 +155,7 @@ export function PublicProfileView({ slug }: PublicProfileViewProps) {
                   <h2 className="text-2xl font-bold font-display text-basalt-foreground">
                     {user.name ?? slug}
                   </h2>
-                  <p className="flex items-center gap-1.5 text-sm text-basalt-muted-foreground">
+                  <p className="flex items-center gap-2 text-sm text-basalt-muted-foreground">
                     <Calendar className="h-3.5 w-3.5" />
                     Member since {formatMemberSince(user.created_at)}
                   </p>

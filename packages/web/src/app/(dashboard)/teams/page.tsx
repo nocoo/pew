@@ -331,7 +331,7 @@ export default function TeamsPage() {
         {showCreateTeam && (
           <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 mb-3">
             <Label htmlFor={newTeamNameId}>Team Name</Label>
-            <div className="mt-1.5 flex gap-2">
+            <div className="mt-2 flex gap-2">
               <Input
                 id={newTeamNameId}
                 type="text"
@@ -360,7 +360,7 @@ export default function TeamsPage() {
         {showJoinTeam && (
           <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 mb-3">
             <Label htmlFor={inviteCodeId}>Invite Code</Label>
-            <div className="mt-1.5 flex gap-2">
+            <div className="mt-2 flex gap-2">
               <Input
                 id={inviteCodeId}
                 type="text"

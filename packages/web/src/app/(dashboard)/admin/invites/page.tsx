@@ -321,11 +321,11 @@ export default function AdminInvitesPage() {
             checked={requireInvite}
             disabled={requireInviteLoading || togglingRequireInvite}
             onCheckedChange={handleToggleRequireInvite}
-            className="mt-0.5"
+            className="mt-1"
           />
           <div className="flex-1 min-w-0">
             <Label htmlFor={requireInviteId}>Require invite code for registration</Label>
-            <p className="mt-0.5 text-xs text-basalt-muted-foreground">
+            <p className="mt-1 text-xs text-basalt-muted-foreground">
               {requireInvite
                 ? "New users must enter a valid invite code to register."
                 : "Anyone can register without an invite code."}

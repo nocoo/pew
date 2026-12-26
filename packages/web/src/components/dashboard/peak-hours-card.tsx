@@ -76,7 +76,7 @@ export function PeakHoursCard({ hourly, slots, className }: PeakHoursCardProps) 
 
       {/* 24-bar histogram */}
       <TooltipProvider delayDuration={0}>
-        <div className="flex items-end gap-[3px] h-[120px] md:h-[140px]">
+        <div className="flex items-end gap-1 h-30 md:h-36">
           {hourly.map((tokens, h) => {
             const ratio = max > 0 ? tokens / max : 0;
             // Always render at least a 2px sliver so empty hours read as "0",
@@ -115,7 +115,7 @@ export function PeakHoursCard({ hourly, slots, className }: PeakHoursCardProps) 
       </TooltipProvider>
 
       {/* Hour axis ticks (every 6 hours) */}
-      <div className="mt-1 flex text-[10px] text-basalt-muted-foreground tabular-nums">
+      <div className="mt-1 flex text-basalt-xs text-basalt-muted-foreground tabular-nums">
         {Array.from({ length: 24 }).map((_, h) => (
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: compile-time constant tuple (24 hour buckets); positional key is authoritative.
@@ -130,8 +130,8 @@ export function PeakHoursCard({ hourly, slots, className }: PeakHoursCardProps) 
 
       {/* Ranked half-hour slots */}
       {slots.length > 0 && (
-        <div className="mt-4 space-y-1.5 border-t border-basalt-border/40 pt-3">
-          <p className="text-[11px] uppercase tracking-wider text-basalt-muted-foreground">
+        <div className="mt-4 space-y-2 border-t border-basalt-border/40 pt-3">
+          <p className="text-basalt-xs uppercase tracking-wider text-basalt-muted-foreground">
             Top slots
           </p>
           {slots.map((slot, i) => (

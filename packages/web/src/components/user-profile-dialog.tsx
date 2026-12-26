@@ -122,12 +122,12 @@ function ConfigLoadingSkeleton({
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-3">
           <div className="rounded-card bg-basalt-secondary p-4 md:p-5">
             <Skeleton style={{ width: undefined }} className="h-4 w-24 mb-3" />
-            <Skeleton style={{ width: undefined }} className="h-[220px] w-full" />
+            <Skeleton style={{ width: undefined }} className="h-55 w-full" />
           </div>
           <div className="rounded-card bg-basalt-secondary p-4 md:p-5 flex flex-col">
             <Skeleton style={{ width: undefined }} className="h-4 w-20 mb-3" />
             <div className="flex flex-1 items-center justify-center">
-              <Skeleton style={{ width: undefined }} className="h-[180px] w-[180px] rounded-full" />
+              <Skeleton style={{ width: undefined }} className="h-45 w-45 rounded-full" />
             </div>
           </div>
         </div>
@@ -179,7 +179,7 @@ function ProfileDialogHeader({
             )}
           </DialogTitle>
           {user && (
-            <p className="flex items-center gap-1.5 text-sm text-basalt-muted-foreground mt-0.5">
+            <p className="flex items-center gap-2 text-sm text-basalt-muted-foreground mt-1">
               <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} />
               Member since {formatMemberSince(user.created_at)}
               {isAdmin && user.first_seen && (

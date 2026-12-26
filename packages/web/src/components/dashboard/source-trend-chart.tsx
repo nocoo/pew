@@ -141,7 +141,7 @@ export function SourceTrendChart({
               aria-pressed={!isHidden}
               onClick={(event) => handleLegendClick(source, event.metaKey || event.ctrlKey)}
               className={cn(
-                "h-auto min-w-0 gap-1.5 p-0 text-xs font-normal transition-opacity",
+                "h-auto min-w-0 gap-2 p-0 text-xs font-normal transition-opacity",
                 isHidden && "opacity-40",
               )}
             >
@@ -149,7 +149,7 @@ export function SourceTrendChart({
                 className="h-2 w-2 shrink-0 rounded-full"
                 style={{ background: agentColor(source).color }}
               />
-              <span className="max-w-[160px] truncate text-xs text-basalt-muted-foreground">
+              <span className="max-w-40 truncate text-xs text-basalt-muted-foreground">
                 {sourceLabel(source)}
               </span>
             </Button>
@@ -166,7 +166,7 @@ export function SourceTrendChart({
         />
       </div>
 
-      <div className="h-[240px] md:h-[280px]">
+      <div className="h-60 md:h-70">
         <DashboardResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
             <CartesianGrid

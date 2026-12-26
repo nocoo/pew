@@ -192,7 +192,7 @@ function SalaryEstimatorCard({ dailyAvgCost, rangeLabel, className }: SalaryEsti
       {/* Info Section */}
       <div className="mt-5 space-y-2 border-t border-basalt-border/40 pt-4">
         <div className="flex items-start gap-2 text-xs text-basalt-muted-foreground">
-          <Info className="mt-0.5 h-3 w-3 shrink-0" />
+          <Info className="mt-1 h-3 w-3 shrink-0" />
           <p>
             <strong>Huang&apos;s 50% Theory:</strong> Jensen Huang suggests a $500K engineer should
             consume $250K in AI tokens yearly.{" "}
@@ -200,7 +200,7 @@ function SalaryEstimatorCard({ dailyAvgCost, rangeLabel, className }: SalaryEsti
               href="https://www.youtube.com/watch?v=tcwV0TFTPBI"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-0.5 text-basalt-primary hover:underline"
+              className="inline-flex items-center gap-1 text-basalt-primary hover:underline"
             >
               Watch interview
               <ExternalLink className="h-2.5 w-2.5" />
@@ -208,7 +208,7 @@ function SalaryEstimatorCard({ dailyAvgCost, rangeLabel, className }: SalaryEsti
           </p>
         </div>
         <div className="flex items-start gap-2 text-xs text-basalt-muted-foreground/70">
-          <Info className="mt-0.5 h-3 w-3 shrink-0 opacity-0" />
+          <Info className="mt-1 h-3 w-3 shrink-0 opacity-0" />
           <p>
             Note: Inference costs are dropping rapidly. Today&apos;s token spend may represent
             higher &quot;effective salary&quot; as prices decrease over time.
@@ -293,11 +293,11 @@ function SalaryTrendChart({ data, compact = false, className }: SalaryTrendChart
           <span className="text-xs text-basalt-muted-foreground">Annualized</span>
         ) : (
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <div className="h-0.5 w-3 rounded-full" style={{ background: chart.violet }} />
               <span className="text-xs text-basalt-muted-foreground">Estimated</span>
             </div>
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <div
                 className="h-0.5 w-3 rounded-full"
                 style={{ background: chartMuted, opacity: 0.6 }}
@@ -309,7 +309,7 @@ function SalaryTrendChart({ data, compact = false, className }: SalaryTrendChart
       </div>
 
       {/* Chart fills remaining height */}
-      <div className={compact ? "h-[90px]" : "min-h-[260px] flex-1"}>
+      <div className={compact ? "h-24" : "min-h-65 flex-1"}>
         <DashboardResponsiveContainer width="100%" height="100%">
           <LineChart data={chartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid
@@ -428,7 +428,9 @@ function SalaryDisplay({
         highlight ? "bg-basalt-secondary" : "bg-basalt-muted/30",
       )}
     >
-      <p className="text-[10px] uppercase tracking-wider text-basalt-muted-foreground">{label}</p>
+      <p className="text-basalt-xs uppercase tracking-wider text-basalt-muted-foreground">
+        {label}
+      </p>
       <p
         className={cn(
           "mt-1 font-display font-semibold tabular-nums tracking-tight",
@@ -491,7 +493,7 @@ function SliderControl({
         }}
         aria-label={label}
       />
-      <p className="text-[10px] text-basalt-muted-foreground/70">{description}</p>
+      <p className="text-basalt-xs text-basalt-muted-foreground/70">{description}</p>
     </div>
   );
 }
@@ -578,7 +580,7 @@ export function SalaryCalculatorCard({
           </div>
           <div className="flex-1">
             {disabled ? (
-              <div className="flex h-[114px] items-center justify-center text-sm text-basalt-muted-foreground">
+              <div className="flex h-28 items-center justify-center text-sm text-basalt-muted-foreground">
                 Salary estimate unavailable
               </div>
             ) : (

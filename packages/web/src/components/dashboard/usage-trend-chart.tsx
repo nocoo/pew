@@ -117,7 +117,7 @@ export function UsageTrendChart({ data, className }: UsageTrendChartProps) {
             { key: "output", label: "Output", color: colorOutput },
             { key: "cached", label: "Cached", color: chartMuted },
           ].map(({ key, label, color }) => (
-            <div key={key} className="flex items-center gap-1.5">
+            <div key={key} className="flex items-center gap-2">
               <div className="h-2 w-2 rounded-full" style={{ background: color }} />
               <span className="text-xs text-basalt-muted-foreground">{label}</span>
             </div>
@@ -125,7 +125,7 @@ export function UsageTrendChart({ data, className }: UsageTrendChartProps) {
         </div>
       </div>
 
-      <div className="h-[240px] md:h-[280px]">
+      <div className="h-60 md:h-70">
         <DashboardResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={data.map((d) => ({ ...d, output: d.output + (d.reasoning ?? 0) }))}

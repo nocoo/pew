@@ -76,13 +76,13 @@ function DevicesSkeleton() {
             // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
             key={`slot-${i}`}
             titleWidth="w-24"
-            chartHeight="h-[240px] md:h-[280px]"
+            chartHeight="h-60 md:h-70"
           />
         ))}
       </div>
 
       {/* Breakdown chart */}
-      <ChartCardSkeleton titleWidth="w-28" chartHeight="h-[200px] md:h-[240px]" />
+      <ChartCardSkeleton titleWidth="w-28" chartHeight="h-50 md:h-60" />
 
       {/* Summary table */}
       <LayerCard
@@ -170,7 +170,7 @@ function DevicesSkeleton() {
         <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
           {Array.from({ length: 2 }).map((_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
-            <ChartCardSkeleton key={`slot-${i}`} titleWidth="w-20" chartHeight="h-[200px]" />
+            <ChartCardSkeleton key={`slot-${i}`} titleWidth="w-20" chartHeight="h-50" />
           ))}
         </div>
         <div className="grid gap-4 md:gap-6">
@@ -179,7 +179,7 @@ function DevicesSkeleton() {
               // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
               key={`slot-${i}`}
               titleWidth="w-24"
-              chartHeight="h-[240px] md:h-[280px]"
+              chartHeight="h-60 md:h-70"
             />
           ))}
         </div>

@@ -87,7 +87,7 @@ function SeasonRow({
           <StatusBadge status={season.status} />
           {season.is_registered && <Badge tone="info">Registered</Badge>}
         </div>
-        <p className="mt-0.5 text-xs text-basalt-muted-foreground">
+        <p className="mt-1 text-xs text-basalt-muted-foreground">
           {formatSeasonDate(season.start_date)} – {formatSeasonDate(season.end_date)}
           {" · "}
           {season.team_count} team{season.team_count !== 1 ? "s" : ""}
@@ -184,7 +184,7 @@ function AutoRegisterToggle({
         checked={enabled}
         disabled={saving}
         onCheckedChange={handleToggle}
-        className="mt-0.5"
+        className="mt-1"
       />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
@@ -198,7 +198,7 @@ function AutoRegisterToggle({
             />
           )}
         </div>
-        <p className="mt-0.5 text-xs text-basalt-muted-foreground">
+        <p className="mt-1 text-xs text-basalt-muted-foreground">
           When enabled, your team will be automatically registered for new upcoming seasons. You can
           withdraw before a season starts; later withdrawal follows its rules.
         </p>
@@ -711,11 +711,11 @@ export default function TeamDetailPage() {
           <Users className="h-4 w-4" strokeWidth={1.5} />
           Members
         </h2>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {team.members.map((member) => (
             <div
               key={member.userId}
-              className="flex items-center gap-3 rounded-basalt-md bg-basalt-secondary px-4 py-2.5"
+              className="flex items-center gap-3 rounded-basalt-md bg-basalt-secondary px-4 py-3"
             >
               <Button
                 type="button"
