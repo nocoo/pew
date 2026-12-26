@@ -17,7 +17,7 @@ import {
 import { toSourceTrendPoints } from "@/lib/usage-helpers";
 import { Skeleton } from "@nocoo/basalt/components/skeleton";
 import { ChartCardSkeleton } from "@/components/dashboard/chart-card-skeleton";
-import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
 import { CHART_COLORS } from "@/lib/palette";
 import { DeviceTrendChart } from "@/components/dashboard/device-trend-chart";
@@ -76,7 +76,7 @@ function DevicesSkeleton() {
       <ChartCardSkeleton titleWidth="w-28" chartHeight="h-[200px] md:h-[240px]" />
 
       {/* Summary table */}
-      <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1">
+      <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1">
         <table className="w-full">
           <thead>
             <tr className="border-b border-basalt-border">
@@ -326,11 +326,12 @@ export default function ByDevicePage() {
       {!loading &&
         data &&
         (devices.length === 0 ? (
-          <Empty
-            title="No device data yet."
-            description="Sync from multiple devices to compare usage."
-            className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8"
-          />
+          <LayerCard>
+            <LayerCard.Empty
+              title="No device data yet."
+              description="Sync from multiple devices to compare usage."
+            />
+          </LayerCard>
         ) : (
           <>
             {/* Overview */}
@@ -352,7 +353,7 @@ export default function ByDevicePage() {
             </DashboardSegment>
 
             {/* Summary table */}
-            <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
+            <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-basalt-border">

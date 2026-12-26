@@ -9,7 +9,7 @@ import { cn, formatTokens, formatTokensFull } from "@/lib/utils";
 import { useAdmin } from "@/hooks/use-admin";
 import { ErrorBanner } from "@/components/error-banner";
 import { Button } from "@nocoo/basalt/components/button";
-import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { Checkbox } from "@nocoo/basalt/components/checkbox";
 import { Input } from "@nocoo/basalt/components/input";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
@@ -46,7 +46,7 @@ function SelectionSkeleton() {
         <div
           // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
           key={`slot-${i}`}
-          className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4"
+          className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4"
         >
           <div className="flex items-center gap-4">
             <Skeleton style={{ width: undefined }} className="h-5 w-5 rounded" />
@@ -266,7 +266,7 @@ function ComparePageContent() {
 
         {/* Selected user chips */}
         {selectedUsers.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2 p-3 rounded-xl bg-basalt-secondary/50 border border-basalt-border">
+          <div className="flex flex-wrap items-center gap-2 p-3 rounded-basalt-card bg-basalt-secondary/50 border border-basalt-border">
             <span className="text-xs text-basalt-muted-foreground mr-1">Selected:</span>
             {selectedUsers.map((user, i) => (
               <div
@@ -365,12 +365,11 @@ function ComparePageContent() {
         {/* Table */}
         {!loading &&
           (filteredUsers.length === 0 ? (
-            <Empty
-              title={search ? "No users match your filter." : "No users found."}
-              className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8"
-            />
+            <LayerCard>
+              <LayerCard.Empty title={search ? "No users match your filter." : "No users found."} />
+            </LayerCard>
           ) : (
-            <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
+            <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-basalt-border">

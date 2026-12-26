@@ -29,13 +29,11 @@ export function ChartTooltip({ title, children, className }: ChartTooltipProps) 
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-widget)] bg-basalt-popover p-2.5 shadow-lg ring-1 ring-basalt-border/50",
+        "rounded-basalt-md bg-basalt-popover p-3 shadow-basalt-floating ring-1 ring-basalt-border/50",
         className,
       )}
     >
-      {title && (
-        <p className="mb-1.5 text-xs font-medium text-basalt-popover-foreground">{title}</p>
-      )}
+      {title && <p className="mb-2 text-xs font-medium text-basalt-popover-foreground">{title}</p>}
       {children}
     </div>
   );

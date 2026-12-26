@@ -96,9 +96,9 @@ export function originChipClass(origin: DynamicPricingOrigin): string {
     case "baseline":
       return "bg-basalt-muted text-basalt-muted-foreground";
     case "openrouter":
-      return "bg-blue-500/10 text-blue-600 dark:text-blue-400";
+      return "bg-basalt-info-tint text-basalt-info";
     case "models.dev":
-      return "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400";
+      return "bg-basalt-success-tint text-basalt-success";
   }
 }
 

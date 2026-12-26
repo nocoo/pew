@@ -106,7 +106,7 @@ export function UsageBreakdownCharts({
     <section aria-label="Usage breakdown" className="space-y-3">
       <fieldset
         aria-label="Breakdown dimension"
-        className="flex w-fit items-center gap-1 rounded-lg bg-basalt-muted p-1"
+        className="flex w-fit items-center gap-1 rounded-basalt-md bg-basalt-muted p-1"
       >
         {(Object.keys(DIMENSIONS) as UsageDimension[]).map((value) => (
           <Button

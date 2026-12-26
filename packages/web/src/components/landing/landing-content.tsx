@@ -145,7 +145,7 @@ function FlightCoupon() {
   return (
     <Coupon title="Flight" className="lg:flex-[1.2]">
       {/* FROM → TO — boarding-pass route decoration */}
-      <div className="rounded-lg border border-basalt-border/80 bg-basalt-secondary/30 px-2.5 py-2.5 sm:px-3">
+      <div className="rounded-basalt-md border border-basalt-border/80 bg-basalt-secondary/30 px-2.5 py-2.5 sm:px-3">
         <div className="flex items-center justify-between gap-1.5">
           <div className="min-w-0">
             <FieldLabel>From</FieldLabel>
@@ -289,7 +289,7 @@ export function LandingContent() {
   return (
     <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-3 pt-16 pb-5 sm:px-5 sm:pt-16 sm:pb-8 lg:pt-8">
       <div
-        className="animate-fade-up overflow-hidden rounded-2xl bg-basalt-card ring-1 ring-black/[0.08] dark:ring-white/[0.06]"
+        className="animate-fade-up overflow-hidden rounded-basalt-xl bg-basalt-card ring-1 ring-black/[0.08] dark:ring-white/[0.06]"
         style={{ boxShadow: BADGE_CARD_SHADOW, animationDelay: "40ms" }}
       >
         <PassHeader badge="BOARDING PASS" meta="LOCAL-FIRST · READ-ONLY · TOKENS ONLY" />

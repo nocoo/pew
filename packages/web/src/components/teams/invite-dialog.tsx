@@ -46,7 +46,7 @@ How to join:
             <X aria-hidden="true" strokeWidth={1.5} />
           </Button>
         </DialogClose>
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-basalt-primary/10 text-basalt-primary">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-basalt-primary/10 text-basalt-primary">
           <UserPlus className="h-6 w-6" strokeWidth={1.5} />
         </div>
         <DialogHeader className="text-center">
@@ -56,18 +56,18 @@ How to join:
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mt-6 mb-4">
+        <div>
           <span className="mb-2 block text-xs font-medium text-basalt-muted-foreground">
             Invite Code
           </span>
           <ClipboardText text={inviteCode} />
         </div>
 
-        <div className="mb-2">
+        <div>
           <span className="mb-2 block text-xs font-medium text-basalt-muted-foreground">
             Invite Message
           </span>
-          <div className="rounded-lg bg-basalt-accent/50 p-4 ring-1 ring-basalt-border">
+          <div className="rounded-basalt-md bg-basalt-accent/50 p-4 ring-1 ring-basalt-border">
             <pre className="font-sans text-sm leading-relaxed whitespace-pre-wrap text-basalt-foreground">
               {inviteMessage}
             </pre>

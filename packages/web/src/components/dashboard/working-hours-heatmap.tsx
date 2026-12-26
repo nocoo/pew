@@ -77,7 +77,7 @@ export function WorkingHoursHeatmap({ data, className }: WorkingHoursHeatmapProp
           {[0, 0.3, 0.5, 0.75, 1].map((alpha) => (
             <div
               key={`legend-${alpha}`}
-              className="rounded-sm"
+              className="rounded-basalt-xs"
               style={{
                 width: 10,
                 height: 10,
@@ -131,7 +131,7 @@ export function WorkingHoursHeatmap({ data, className }: WorkingHoursHeatmapProp
                       <TooltipTrigger asChild>
                         <div
                           key={getHeatmapColor(count, maxValue)}
-                          className="chart-animate rounded-sm cursor-pointer hover:ring-1 hover:ring-basalt-foreground"
+                          className="chart-animate rounded-basalt-xs cursor-pointer hover:ring-1 hover:ring-basalt-foreground"
                           style={{
                             width: CELL_SIZE,
                             height: CELL_SIZE,

@@ -16,6 +16,7 @@ import {
 } from "@nocoo/basalt/components/dialog";
 import { Banner } from "@nocoo/basalt/components/banner";
 import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { chromeIconClassName } from "@/lib/ghost-icon";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
 
@@ -217,12 +218,11 @@ export default function OrganizationsPage() {
         </h2>
 
         {organizations.length === 0 ? (
-          <Empty
-            title="No organizations available yet."
-            className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8"
-          />
+          <LayerCard>
+            <LayerCard.Empty title="No organizations available yet." />
+          </LayerCard>
         ) : (
-          <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card divide-y divide-basalt-border overflow-hidden">
+          <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card divide-y divide-basalt-border overflow-hidden">
             {organizations.map((org) => {
               const isMember = myOrgIds.has(org.id);
               const isPending = pendingAction === org.id;
@@ -344,7 +344,7 @@ export default function OrganizationsPage() {
                     {members.map((member) => (
                       <div
                         key={member.id}
-                        className="flex items-center gap-3 rounded-lg bg-basalt-secondary p-3"
+                        className="flex items-center gap-3 rounded-basalt-md bg-basalt-secondary p-3"
                       >
                         <Avatar className="h-8 w-8">
                           {member.user.image && (

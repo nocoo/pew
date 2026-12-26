@@ -102,16 +102,20 @@ function TeamRow({
   };
 
   return (
-    <div className="animate-fade-up" style={{ animationDelay: `${index * 40}ms` }}>
+    <div
+      className={cn(
+        "animate-fade-up overflow-hidden rounded-basalt-card bg-basalt-secondary",
+        entry.rank <= 3 && "ring-1 ring-basalt-border/50",
+      )}
+      style={{ animationDelay: `${index * 40}ms` }}
+    >
       <Button
         type="button"
         variant="ghost"
         onClick={() => canExpand && handleToggle()}
         className={cn(
-          "relative flex h-auto w-full items-center gap-3 overflow-hidden rounded-card bg-basalt-secondary px-4 py-3 text-left hover:bg-basalt-secondary",
-          canExpand && "cursor-pointer hover:bg-basalt-accent",
-          entry.rank <= 3 && "ring-1 ring-basalt-border/50",
-          expanded && "rounded-b-none",
+          "relative flex h-auto w-full items-center gap-3 px-4 py-3 text-left",
+          canExpand ? "cursor-pointer hover:bg-basalt-accent" : "hover:bg-transparent",
         )}
       >
         <CheckRuling />

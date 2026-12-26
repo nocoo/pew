@@ -144,7 +144,7 @@ function SalaryEstimatorCard({ dailyAvgCost, rangeLabel, className }: SalaryEsti
       {/* Header */}
       <div className="mb-4 flex items-start justify-between gap-2">
         <div className="flex items-center gap-2">
-          <div className="rounded-md bg-basalt-background p-2 text-basalt-primary">
+          <div className="rounded-basalt-md bg-basalt-background p-2 text-basalt-primary">
             <Banknote className="h-4 w-4" strokeWidth={1.5} />
           </div>
           <div>
@@ -424,7 +424,7 @@ function SalaryDisplay({
   return (
     <div
       className={cn(
-        "rounded-lg p-3 text-center",
+        "rounded-basalt-md p-3 text-center",
         highlight ? "bg-basalt-secondary" : "bg-basalt-muted/30",
       )}
     >
@@ -600,8 +600,8 @@ export function SalaryCalculatorCard({
             </dl>
           </div>
         </section>
-        <DialogContent size="xl" showCloseButton={false} className="sm:w-[72rem] p-4 sm:p-7">
-          <div className="mb-6 flex items-start justify-between gap-3">
+        <DialogContent size="xl" showCloseButton={false} className="sm:w-full sm:max-w-6xl">
+          <div className="flex items-start justify-between gap-3">
             <DialogHeader>
               <DialogTitle>Salary settings</DialogTitle>
               <DialogDescription className="text-sm">

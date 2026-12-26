@@ -20,7 +20,7 @@ import { periodToDateRange, periodLabel, getLocalToday, fillDateRange } from "@/
 import type { Period } from "@/lib/date-helpers";
 import { useTzOffset } from "@/hooks/use-tz-offset";
 import { Button } from "@nocoo/basalt/components/button";
-import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
 
 // ---------------------------------------------------------------------------
@@ -33,13 +33,13 @@ function AgentCard({ group, color }: { group: AgentGroup; color: string }) {
     group.totalTokens > 0 ? ((v / group.totalTokens) * 100).toFixed(1) : "0";
 
   return (
-    <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card overflow-hidden">
+    <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card overflow-hidden">
       {/* Header */}
       <Button
         type="button"
         variant="ghost"
         onClick={() => setExpanded(!expanded)}
-        className="flex h-auto w-full items-center gap-4 rounded-none px-5 py-4 text-left hover:bg-basalt-accent/50"
+        className="flex h-auto w-full items-center gap-4 px-5 py-4 text-left hover:bg-basalt-accent/50"
       >
         <div className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: color }} />
         <div className="flex-1 min-w-0">
@@ -175,7 +175,7 @@ function AgentsSkeleton() {
         <div
           // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
           key={`slot-${i}`}
-          className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-5"
+          className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-5"
         >
           <div className="flex items-center gap-4">
             <Skeleton style={{ width: undefined }} className="h-3 w-3 rounded-full" />
@@ -250,11 +250,12 @@ export default function AgentsPage() {
       {!loading &&
         data &&
         (agentGroups.length === 0 ? (
-          <Empty
-            title="No usage data yet."
-            description="Start using your AI coding tools and sync with pew!"
-            className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8"
-          />
+          <LayerCard>
+            <LayerCard.Empty
+              title="No usage data yet."
+              description="Start using your AI coding tools and sync with pew!"
+            />
+          </LayerCard>
         ) : (
           <div className="space-y-4">
             <SourceTrendChart data={trend} />

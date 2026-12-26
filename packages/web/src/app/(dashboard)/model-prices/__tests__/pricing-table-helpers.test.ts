@@ -196,8 +196,8 @@ describe("pricing-table-helpers", () => {
   describe("originChipClass", () => {
     it("returns the expected color class per origin", () => {
       expect(originChipClass("baseline")).toContain("muted");
-      expect(originChipClass("openrouter")).toContain("blue");
-      expect(originChipClass("models.dev")).toContain("emerald");
+      expect(originChipClass("openrouter")).toContain("info");
+      expect(originChipClass("models.dev")).toContain("success");
     });
   });
 

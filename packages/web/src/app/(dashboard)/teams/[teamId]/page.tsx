@@ -21,7 +21,7 @@ import { Badge } from "@nocoo/basalt/components/badge";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
 import { Banner } from "@nocoo/basalt/components/banner";
 import { Button } from "@nocoo/basalt/components/button";
-import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { Input } from "@nocoo/basalt/components/input";
 import { Label } from "@nocoo/basalt/components/label";
 import { Switch } from "@nocoo/basalt/components/switch";
@@ -80,7 +80,7 @@ function SeasonRow({
   const isBusy = busy === season.id;
 
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg bg-basalt-accent/50 px-4 py-3">
+    <div className="flex items-center justify-between gap-3 rounded-basalt-md bg-basalt-accent/50 px-4 py-3">
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <p className="text-sm font-medium text-basalt-foreground truncate">{season.name}</p>
@@ -178,7 +178,7 @@ function AutoRegisterToggle({
   };
 
   return (
-    <div className="flex items-start gap-3 rounded-lg bg-basalt-accent/50 px-4 py-3">
+    <div className="flex items-start gap-3 rounded-basalt-md bg-basalt-accent/50 px-4 py-3">
       <Switch
         id={toggleId}
         checked={enabled}
@@ -249,8 +249,8 @@ function SeasonRegistration({
   if (loading) {
     return (
       <div className="space-y-2">
-        <Skeleton style={{ width: undefined }} className="h-14 w-full rounded-lg" />
-        <Skeleton style={{ width: undefined }} className="h-14 w-full rounded-lg" />
+        <Skeleton style={{ width: undefined }} className="h-14 w-full rounded-basalt-md" />
+        <Skeleton style={{ width: undefined }} className="h-14 w-full rounded-basalt-md" />
       </div>
     );
   }
@@ -265,10 +265,9 @@ function SeasonRegistration({
       <MessageBanner message={message} />
 
       {seasons.length === 0 ? (
-        <Empty
-          title="No upcoming or active seasons available."
-          className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8"
-        />
+        <LayerCard>
+          <LayerCard.Empty title="No upcoming or active seasons available." />
+        </LayerCard>
       ) : (
         <div className="space-y-2">
           {seasons.map((season) => (
@@ -551,8 +550,8 @@ export default function TeamDetailPage() {
       <div className="max-w-3xl space-y-8">
         <Skeleton style={{ width: undefined }} className="h-8 w-48" />
         <div className="space-y-4">
-          <Skeleton style={{ width: undefined }} className="h-24 w-full rounded-xl" />
-          <Skeleton style={{ width: undefined }} className="h-40 w-full rounded-xl" />
+          <Skeleton style={{ width: undefined }} className="h-24 w-full rounded-basalt-card" />
+          <Skeleton style={{ width: undefined }} className="h-40 w-full rounded-basalt-card" />
         </div>
       </div>
     );
@@ -596,7 +595,7 @@ export default function TeamDetailPage() {
       <div className="flex items-start gap-4">
         {/* Team Logo */}
         <div className="relative shrink-0 group">
-          <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-basalt-accent text-basalt-muted-foreground overflow-hidden">
+          <div className="relative flex h-14 w-14 items-center justify-center rounded-basalt-lg bg-basalt-accent text-basalt-muted-foreground overflow-hidden">
             {team.logoUrl ? (
               // biome-ignore lint/performance/noImgElement: user-supplied image URL, not amenable to next/image domain allowlist -- external team logos
               <img
@@ -607,37 +606,35 @@ export default function TeamDetailPage() {
             ) : (
               <Users className="h-6 w-6" strokeWidth={1.5} />
             )}
-          </div>
-          {/* Logo edit overlay (owner only, hover to show) */}
-          {isOwner && (
-            <>
+            {/* Logo edit overlay (owner only, hover to show) */}
+            {isOwner && (
               <Button
                 type="button"
                 variant="ghost"
                 onClick={() => logoInputRef.current?.click()}
                 disabled={uploadingLogo}
-                className="absolute inset-0 h-auto w-auto rounded-xl bg-black/50 opacity-0 group-hover:opacity-100 hover:bg-black/50"
+                className="absolute inset-0 h-auto w-auto bg-basalt-scrim text-basalt-primary-foreground opacity-0 group-hover:opacity-100 hover:bg-basalt-scrim hover:text-basalt-primary-foreground"
                 aria-label="Change logo"
               >
                 {uploadingLogo ? (
-                  <Loader2 className="h-4 w-4 text-white animate-spin" strokeWidth={2} />
+                  <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2} />
                 ) : (
-                  <Camera className="h-4 w-4 text-white" strokeWidth={1.5} />
+                  <Camera className="h-4 w-4" strokeWidth={1.5} />
                 )}
               </Button>
-              {team.logoUrl && (
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="icon"
-                  onClick={handleRemoveLogo}
-                  className="absolute -top-1 -right-1 h-5 w-5 opacity-0 group-hover:opacity-100"
-                  aria-label="Remove logo"
-                >
-                  <X className="h-3 w-3" strokeWidth={2} />
-                </Button>
-              )}
-            </>
+            )}
+          </div>
+          {isOwner && team.logoUrl && (
+            <Button
+              type="button"
+              variant="destructive"
+              size="icon"
+              onClick={handleRemoveLogo}
+              className="absolute -top-1 -right-1 h-5 w-5 opacity-0 group-hover:opacity-100"
+              aria-label="Remove logo"
+            >
+              <X className="h-3 w-3" strokeWidth={2} />
+            </Button>
           )}
           <input
             ref={logoInputRef}
@@ -718,7 +715,7 @@ export default function TeamDetailPage() {
           {team.members.map((member) => (
             <div
               key={member.userId}
-              className="flex items-center gap-3 rounded-lg bg-basalt-secondary px-4 py-2.5"
+              className="flex items-center gap-3 rounded-basalt-md bg-basalt-secondary px-4 py-2.5"
             >
               <Button
                 type="button"
@@ -743,7 +740,7 @@ export default function TeamDetailPage() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="shrink-0 hover:bg-basalt-destructive/10 hover:text-basalt-destructive"
+                  className="shrink-0 hover:bg-basalt-danger-tint hover:text-basalt-danger"
                   onClick={(e) => handleKick(e, member)}
                   aria-label={`Remove ${member.name ?? "member"}`}
                 >
@@ -785,7 +782,7 @@ export default function TeamDetailPage() {
 
       {/* Leave/Delete Team */}
       <section>
-        <div className="rounded-lg border border-basalt-border p-4">
+        <div className="rounded-basalt-md border border-basalt-border p-4">
           <h3 className="text-sm font-medium text-basalt-foreground mb-2">
             {isSoloOwner ? "Delete Team" : "Leave Team"}
           </h3>

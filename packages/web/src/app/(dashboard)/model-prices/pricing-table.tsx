@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight } from "@nocoo/basalt/icons";
 import { Button } from "@nocoo/basalt/components/button";
-import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { Input } from "@nocoo/basalt/components/input";
 import { InfoTooltip } from "@/components/info-tooltip";
 import {
@@ -94,11 +94,9 @@ export function PricingTable({ entries }: Props) {
 
   if (entries.length === 0) {
     return (
-      <Empty
-        className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8"
-        title="No pricing data available"
-        description="Try refreshing the page."
-      />
+      <LayerCard>
+        <LayerCard.Empty title="No pricing data available" description="Try refreshing the page." />
+      </LayerCard>
     );
   }
 
@@ -155,7 +153,7 @@ export function PricingTable({ entries }: Props) {
         </Select>
       </div>
 
-      <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
+      <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
         <table className="w-full">
           <thead>
             <tr className="border-b border-basalt-border">

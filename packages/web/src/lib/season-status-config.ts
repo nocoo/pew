@@ -24,8 +24,8 @@ export const STATUS_LABELS: Record<SeasonStatus, string> = {
 // ---------------------------------------------------------------------------
 
 export const STATUS_BADGE_STYLES: Record<SeasonStatus, string> = {
-  active: "bg-green-500/15 text-green-700 dark:text-green-400 border-green-500/25",
-  upcoming: "bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/25",
+  active: "bg-basalt-success-tint text-basalt-success border-basalt-success/25",
+  upcoming: "bg-basalt-info-tint text-basalt-info border-basalt-info/25",
   ended: "bg-basalt-muted text-basalt-muted-foreground border-basalt-border",
 };
 
@@ -34,8 +34,8 @@ export const STATUS_BADGE_STYLES: Record<SeasonStatus, string> = {
 // ---------------------------------------------------------------------------
 
 export const TIMELINE_DOT_COLORS: Record<SeasonStatus, string> = {
-  active: "bg-green-500",
-  upcoming: "bg-blue-500",
+  active: "bg-basalt-success-solid",
+  upcoming: "bg-basalt-info-solid",
   ended: "bg-basalt-muted-foreground",
 };
 
@@ -44,6 +44,6 @@ export const TIMELINE_DOT_COLORS: Record<SeasonStatus, string> = {
 // ---------------------------------------------------------------------------
 
 export const LIVE_PILL_STYLE =
-  "border-green-500/25 bg-green-500/15 text-green-700 dark:text-green-400";
+  "border-basalt-success/25 bg-basalt-success-tint text-basalt-success";
 
 export const FINAL_PILL_STYLE = "border-basalt-border bg-basalt-muted text-basalt-muted-foreground";

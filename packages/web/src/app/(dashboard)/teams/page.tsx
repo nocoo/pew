@@ -8,7 +8,7 @@ import { useSession } from "next-auth/react";
 import { Users, Plus, LogIn, LogOut, Trash2, ChevronRight, UserPlus } from "@nocoo/basalt/icons";
 import { ConfirmDialog, useConfirm } from "@nocoo/basalt/components/confirm-dialog";
 import { Button } from "@nocoo/basalt/components/button";
-import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { Input } from "@nocoo/basalt/components/input";
 import { Label } from "@nocoo/basalt/components/label";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
@@ -37,7 +37,7 @@ function TeamLogo({ team }: { team: Team }) {
   const hasLogo = !!team.logoUrl;
 
   return (
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-basalt-accent text-basalt-muted-foreground overflow-hidden">
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-basalt-md bg-basalt-accent text-basalt-muted-foreground overflow-hidden">
       {hasLogo ? (
         // biome-ignore lint/performance/noImgElement: user-supplied image URL, not amenable to next/image domain allowlist -- external team logos
         <img
@@ -110,7 +110,7 @@ function TeamCard({
   // -------------------------------------------------------------------------
 
   return (
-    <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
+    <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
       {/* Header row */}
       <div className="flex items-center gap-3">
         <TeamLogo team={team} />
@@ -149,7 +149,7 @@ function TeamCard({
               size="sm"
               onClick={handleLeave}
               className={
-                isOwner ? "hover:bg-basalt-destructive/10 hover:text-basalt-destructive" : undefined
+                isOwner ? "hover:bg-basalt-danger-tint hover:text-basalt-danger" : undefined
               }
               aria-label={isOwner ? "Delete team" : "Leave team"}
             >
@@ -169,7 +169,7 @@ function TeamCard({
           {/* Navigate to detail */}
           <Link
             href={`/teams/${team.id}`}
-            className="flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-basalt-muted-foreground hover:text-basalt-foreground hover:bg-basalt-accent transition-colors"
+            className="flex items-center gap-1 rounded-basalt-sm px-2 py-1 text-xs font-medium text-basalt-muted-foreground hover:text-basalt-foreground hover:bg-basalt-accent transition-colors"
             title="View team"
           >
             <span>Details</span>
@@ -329,7 +329,7 @@ export default function TeamsPage() {
 
         {/* Create team form */}
         {showCreateTeam && (
-          <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 mb-3">
+          <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 mb-3">
             <Label htmlFor={newTeamNameId}>Team Name</Label>
             <div className="mt-1.5 flex gap-2">
               <Input
@@ -358,7 +358,7 @@ export default function TeamsPage() {
 
         {/* Join team form */}
         {showJoinTeam && (
-          <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 mb-3">
+          <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 mb-3">
             <Label htmlFor={inviteCodeId}>Invite Code</Label>
             <div className="mt-1.5 flex gap-2">
               <Input
@@ -387,11 +387,12 @@ export default function TeamsPage() {
 
         {/* Teams list */}
         {teams.length === 0 ? (
-          <Empty
-            title="You're not in any teams yet."
-            description="Create one or join with an invite code."
-            className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-6"
-          />
+          <LayerCard>
+            <LayerCard.Empty
+              title="You're not in any teams yet."
+              description="Create one or join with an invite code."
+            />
+          </LayerCard>
         ) : (
           <div className="space-y-2">
             {teams.map((team) => (

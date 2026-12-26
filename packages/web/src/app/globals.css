@@ -42,7 +42,6 @@
   --color-rank-bronze: hsl(var(--rank-bronze));
 
   --radius-card: 14px;
-  --radius-widget: 10px;
 }
 
 :root {

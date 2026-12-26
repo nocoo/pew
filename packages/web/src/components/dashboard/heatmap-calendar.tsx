@@ -266,7 +266,7 @@ export function HeatmapCalendar({
       {hoveredCell && (
         <div
           role="tooltip"
-          className="pointer-events-none absolute z-50 w-fit max-w-full rounded-[var(--radius-widget)] bg-basalt-popover px-3 py-2 text-xs text-basalt-popover-foreground shadow-lg ring-1 ring-basalt-border/50 animate-in fade-in-0 zoom-in-95"
+          className="pointer-events-none absolute z-50 w-fit max-w-full rounded-basalt-md bg-basalt-popover px-3 py-2 text-xs text-basalt-popover-foreground shadow-basalt-floating ring-1 ring-basalt-border/50 animate-in fade-in-0 zoom-in-95"
           style={{
             top: hoveredCell.rect.top - 4,
             ...(hoveredCell.rect.left > hoveredCell.rect.right

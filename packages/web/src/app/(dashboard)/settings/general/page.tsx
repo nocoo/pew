@@ -173,7 +173,7 @@ export default function SettingsPage() {
           <User className="h-4 w-4" strokeWidth={1.5} />
           Account
         </h2>
-        <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-5">
+        <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-5">
           <div className="flex items-center gap-4">
             <Avatar className="h-12 w-12">
               {userImage && <AvatarImage src={userImage} alt={userName} />}
@@ -200,7 +200,7 @@ export default function SettingsPage() {
           <ExternalLink className="h-4 w-4" strokeWidth={1.5} />
           Public Profile
         </h2>
-        <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-5 space-y-4">
+        <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-5 space-y-4">
           {/* Nickname */}
           <Field
             label="Leaderboard Nickname"
@@ -267,11 +267,11 @@ export default function SettingsPage() {
 
       {/* Danger Zone */}
       <section>
-        <h2 className="flex items-center gap-2 text-sm font-medium text-basalt-destructive mb-3">
+        <h2 className="flex items-center gap-2 text-sm font-medium text-basalt-danger mb-3">
           <AlertTriangle className="h-4 w-4" strokeWidth={1.5} />
           Danger Zone
         </h2>
-        <div className="rounded-xl border border-basalt-destructive/30 bg-basalt-destructive/5 p-5 space-y-4">
+        <div className="rounded-basalt-card border border-basalt-danger/30 bg-basalt-danger-tint p-5 space-y-4">
           <div>
             <p className="text-sm font-medium text-basalt-foreground">Delete Account</p>
             <p className="mt-1 text-xs text-basalt-muted-foreground">

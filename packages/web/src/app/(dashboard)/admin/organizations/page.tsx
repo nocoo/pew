@@ -20,6 +20,7 @@ import { ErrorBanner } from "@/components/error-banner";
 import { Banner } from "@nocoo/basalt/components/banner";
 import { Button } from "@nocoo/basalt/components/button";
 import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import {
   Dialog,
   DialogClose,
@@ -73,7 +74,7 @@ function OrgsSkeleton() {
   return (
     <RowListSkeleton
       rows={4}
-      leadingClassName="h-10 w-10 rounded-lg"
+      leadingClassName="h-10 w-10 rounded-basalt-md"
       middle={["w-32", "w-16"]}
       tail={["w-16"]}
     />
@@ -105,7 +106,7 @@ function OrgLogo({
       <div
         className={cn(
           sizeClasses[size],
-          "rounded-lg bg-basalt-muted flex items-center justify-center",
+          "rounded-basalt-md bg-basalt-muted flex items-center justify-center",
         )}
       >
         <Building2
@@ -124,7 +125,7 @@ function OrgLogo({
     <img
       src={logoUrl}
       alt={name}
-      className={cn(sizeClasses[size], "rounded-lg object-cover")}
+      className={cn(sizeClasses[size], "rounded-basalt-md object-cover")}
       onError={() => setError(true)}
     />
   );
@@ -149,7 +150,7 @@ function LogoUploadButton({
         aria-label={`Upload logo for ${orgName}`}
         disabled={uploading}
         className={cn(
-          "absolute inset-0 h-auto w-auto rounded-lg bg-black/50 text-white opacity-0 hover:bg-black/50 hover:opacity-100 hover:text-white focus-visible:opacity-100",
+          "absolute inset-0 h-auto w-auto bg-basalt-scrim text-basalt-primary-foreground opacity-0 hover:bg-basalt-scrim hover:opacity-100 hover:text-basalt-primary-foreground focus-visible:opacity-100",
           uploading && "opacity-100",
         )}
         onClick={() => inputRef.current?.click()}
@@ -221,7 +222,7 @@ function CreateOrgForm({
   };
 
   return (
-    <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
+    <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
       <h3 className="text-sm font-medium text-basalt-foreground mb-3">Create Organization</h3>
       {error && <Banner tone="danger" size="sm" className="mb-3" description={error} />}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -554,7 +555,7 @@ function MembersModal({
                   {searchResults.map((user) => (
                     <div
                       key={user.id}
-                      className="flex items-center gap-3 p-2 rounded-lg hover:bg-basalt-accent transition-colors"
+                      className="flex items-center gap-3 p-2 rounded-basalt-md hover:bg-basalt-accent transition-colors"
                     >
                       {user.image ? (
                         // biome-ignore lint/performance/noImgElement: user-supplied image URL, not amenable to next/image domain allowlist
@@ -604,13 +605,13 @@ function MembersModal({
                 ))}
               </div>
             ) : members.length === 0 ? (
-              <Empty title="No members yet." className="py-8" />
+              <Empty title="No members yet." />
             ) : (
               <div className="space-y-2">
                 {members.map((member) => (
                   <div
                     key={member.id}
-                    className="flex items-center gap-3 p-2 rounded-lg hover:bg-basalt-accent/50 transition-colors"
+                    className="flex items-center gap-3 p-2 rounded-basalt-md hover:bg-basalt-accent/50 transition-colors"
                   >
                     {member.user.image ? (
                       // biome-ignore lint/performance/noImgElement: user-supplied image URL, not amenable to next/image domain allowlist
@@ -815,12 +816,11 @@ export default function AdminOrganizationsPage() {
       {/* Table */}
       {!loading &&
         (rows.length === 0 ? (
-          <Empty
-            title="No organizations yet. Create one to get started."
-            className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8"
-          />
+          <LayerCard>
+            <LayerCard.Empty title="No organizations yet. Create one to get started." />
+          </LayerCard>
         ) : (
-          <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
+          <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-basalt-border">
@@ -861,7 +861,7 @@ export default function AdminOrganizationsPage() {
                     >
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <div className="relative">
+                          <div className="relative overflow-hidden rounded-basalt-md">
                             <OrgLogo logoUrl={row.logoUrl} name={row.name} size="md" />
                             <LogoUploadButton
                               orgName={row.name}

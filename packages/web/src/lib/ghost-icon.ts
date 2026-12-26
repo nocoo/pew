@@ -9,4 +9,4 @@ export const rowIconClassName = `${ghostIconClassName} h-7 w-7 hover:bg-basalt-a
 
 /** Destructive row action (delete). */
 export const rowIconDangerClassName =
-  "h-7 w-7 text-basalt-muted-foreground hover:bg-basalt-destructive/10 hover:text-basalt-destructive [&_svg]:size-3.5";
+  "h-7 w-7 text-basalt-muted-foreground hover:bg-basalt-danger-tint hover:text-basalt-danger [&_svg]:size-3.5";

@@ -57,7 +57,7 @@ export function TeamLogoIcon({
       key={logoUrl}
       src={logoUrl}
       alt={name}
-      className={cn("h-3.5 w-3.5 shrink-0 rounded-sm object-cover", className)}
+      className={cn("h-3.5 w-3.5 shrink-0 rounded-basalt-xs object-cover", className)}
       fallback={fallback}
     />
   );
@@ -76,7 +76,7 @@ export function TeamLogoBadge({ logoUrl, name }: { logoUrl: string | null; name:
       key={logoUrl}
       src={logoUrl}
       alt={name}
-      className="h-2.5 w-2.5 shrink-0 rounded-[2px] object-cover"
+      className="h-2.5 w-2.5 shrink-0 rounded-basalt-xs object-cover"
       fallback={null}
     />
   );
@@ -110,7 +110,7 @@ export function OrgLogoIcon({
       key={logoUrl}
       src={logoUrl}
       alt={name}
-      className={cn("h-3.5 w-3.5 shrink-0 rounded-sm object-cover", className)}
+      className={cn("h-3.5 w-3.5 shrink-0 rounded-basalt-xs object-cover", className)}
       fallback={fallback}
     />
   );

@@ -188,14 +188,14 @@ export function ProfileContent({
       <div className="mb-5 flex items-start justify-end gap-2">
         {/* Tab bar — hidden when only 1 tab */}
         {tabs.length > 1 && (
-          <div className="flex min-w-0 flex-1 gap-1 rounded-lg bg-basalt-secondary p-1">
+          <div className="flex min-w-0 flex-1 gap-1 rounded-basalt-md bg-basalt-secondary p-1">
             {tabs.map((t) => (
               <button
                 type="button"
                 key={t.id}
                 onClick={() => setTab(t.id)}
                 className={cn(
-                  "flex-1 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "flex-1 rounded-basalt-sm px-3 py-2 text-sm font-medium transition-colors",
                   tab === t.id
                     ? "bg-basalt-secondary text-basalt-foreground shadow-sm"
                     : "text-basalt-muted-foreground hover:text-basalt-foreground",

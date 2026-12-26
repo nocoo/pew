@@ -30,17 +30,17 @@ describe("season-status-config", () => {
     }
   });
 
-  it("active badge contains green", () => {
-    expect(STATUS_BADGE_STYLES.active).toContain("green");
+  it("active badge contains success semantic token", () => {
+    expect(STATUS_BADGE_STYLES.active).toContain("success");
   });
 
-  it("upcoming badge contains blue", () => {
-    expect(STATUS_BADGE_STYLES.upcoming).toContain("blue");
+  it("upcoming badge contains info semantic token", () => {
+    expect(STATUS_BADGE_STYLES.upcoming).toContain("info");
   });
 
   it("LIVE_PILL_STYLE is a non-empty string", () => {
     expect(LIVE_PILL_STYLE.length).toBeGreaterThan(0);
-    expect(LIVE_PILL_STYLE).toContain("green");
+    expect(LIVE_PILL_STYLE).toContain("success");
   });
 
   it("FINAL_PILL_STYLE is a non-empty string", () => {

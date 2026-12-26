@@ -87,8 +87,8 @@ export function StatCard({
               <span
                 className={cn(
                   "font-medium",
-                  (trendUpIsGood ? isPos : isNeg) && "text-success",
-                  (trendUpIsGood ? isNeg : isPos) && "text-basalt-destructive",
+                  (trendUpIsGood ? isPos : isNeg) && "text-basalt-success",
+                  (trendUpIsGood ? isNeg : isPos) && "text-basalt-danger",
                   !isPos && !isNeg && "text-basalt-muted-foreground",
                 )}
               >
@@ -139,7 +139,7 @@ export function StatCard({
           {/* Right: icon */}
           {Icon && (
             <div className="hidden md:flex md:items-start md:shrink-0">
-              <div className={cn("rounded-md bg-basalt-background p-2", iconColor)}>
+              <div className={cn("rounded-basalt-md bg-basalt-background p-2", iconColor)}>
                 <Icon className={cn(isPrimary ? "h-6 w-6" : "h-5 w-5")} strokeWidth={1.5} />
               </div>
             </div>
@@ -148,7 +148,7 @@ export function StatCard({
           <div className="md:hidden mt-3 flex items-start justify-between">
             <div className="flex-1">{TrendsContent}</div>
             {Icon && (
-              <div className={cn("rounded-md bg-basalt-background p-2 shrink-0", iconColor)}>
+              <div className={cn("rounded-basalt-md bg-basalt-background p-2 shrink-0", iconColor)}>
                 <Icon className={cn(isPrimary ? "h-6 w-6" : "h-5 w-5")} strokeWidth={1.5} />
               </div>
             )}
@@ -178,7 +178,7 @@ export function StatCard({
               {subtitle && <p className="text-xs text-basalt-muted-foreground">{subtitle}</p>}
             </div>
             {Icon && (
-              <div className={cn("shrink-0 rounded-md bg-basalt-background p-2", iconColor)}>
+              <div className={cn("shrink-0 rounded-basalt-md bg-basalt-background p-2", iconColor)}>
                 <Icon className={cn(isPrimary ? "h-6 w-6" : "h-5 w-5")} strokeWidth={1.5} />
               </div>
             )}

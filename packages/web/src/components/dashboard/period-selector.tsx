@@ -16,7 +16,7 @@ export function PeriodSelector({ value, onChange, options = PERIOD_OPTIONS }: Pe
   return (
     <div
       className={cn(
-        "items-center gap-1 rounded-lg bg-basalt-muted p-1",
+        "items-center gap-1 rounded-basalt-md bg-basalt-muted p-1",
         options.length > 3 ? "grid grid-cols-2 sm:flex" : "flex",
       )}
     >
@@ -27,7 +27,7 @@ export function PeriodSelector({ value, onChange, options = PERIOD_OPTIONS }: Pe
           aria-pressed={value === opt.value}
           onClick={() => onChange(opt.value)}
           className={cn(
-            "whitespace-nowrap rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+            "whitespace-nowrap rounded-basalt-sm px-3 py-1.5 text-xs font-medium transition-colors",
             value === opt.value
               ? "bg-basalt-bright text-basalt-foreground shadow-sm"
               : "text-basalt-muted-foreground hover:text-basalt-foreground",

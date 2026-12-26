@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import type { LeaderboardEntry, LeaderboardPeriod } from "@/hooks/use-leaderboard";
 import { Button } from "@nocoo/basalt/components/button";
-import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { ErrorBanner } from "@/components/error-banner";
 import { TableHeader } from "@/components/leaderboard/table-header";
 import { LeaderboardSkeleton } from "@/components/leaderboard/leaderboard-skeleton";
@@ -118,10 +118,9 @@ export function LeaderboardPageShell({
 
       {/* Empty state — only show after loading completes with no results */}
       {!loading && entries.length === 0 && !error && (
-        <Empty
-          title={emptyMessage}
-          className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8"
-        />
+        <LayerCard>
+          <LayerCard.Empty title={emptyMessage} />
+        </LayerCard>
       )}
 
       {/* User profile dialog — lazy mounted to avoid useAdmin/useSeasons firing while closed */}

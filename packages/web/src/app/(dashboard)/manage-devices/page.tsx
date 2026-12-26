@@ -37,10 +37,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@nocoo/basalt/component
 function SourceBadge({ source }: { source: string }) {
   const color = agentColor(source);
   return (
-    <Badge
-      className="rounded-full border-0 px-2 py-0.5 text-[11px] font-medium text-white"
-      style={{ backgroundColor: color.color }}
-    >
+    <Badge tone="info" variant="solid" style={{ backgroundColor: color.color }}>
       {sourceLabel(source)}
     </Badge>
   );
@@ -169,7 +166,7 @@ function DeviceCard({
   return (
     <div
       data-device-card
-      className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 space-y-3"
+      className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 space-y-3"
     >
       {/* Header row */}
       <div className="flex items-start justify-between gap-3">
@@ -238,7 +235,7 @@ function DeviceCard({
             {revoked && (
               <>
                 <span>·</span>
-                <Badge tone="danger" variant="solid" className="rounded-full">
+                <Badge tone="danger" variant="solid">
                   Revoked
                 </Badge>
               </>
@@ -405,7 +402,7 @@ function DeviceCard({
           </DialogHeader>
 
           {revoked && (
-            <Badge tone="danger" variant="solid" className="w-fit rounded-full">
+            <Badge tone="danger" variant="solid" className="w-fit">
               Revoked
             </Badge>
           )}
@@ -423,7 +420,7 @@ function DeviceCard({
                 .map((record) => (
                   <div
                     key={`${record.source}:${record.model}:${record.hour_start}`}
-                    className="flex items-start justify-between gap-3 rounded-lg bg-basalt-secondary px-3 py-2.5"
+                    className="flex items-start justify-between gap-3 rounded-basalt-md bg-basalt-secondary px-3 py-2.5"
                   >
                     <div className="min-w-0 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -546,7 +543,7 @@ function AuthCodeModal({
         </DialogClose>
         <DialogHeader>
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-basalt-primary/10">
+            <div className="flex h-9 w-9 items-center justify-center rounded-basalt-md bg-basalt-primary/10">
               <Terminal className="h-4 w-4 text-basalt-primary" strokeWidth={1.5} />
             </div>
             <DialogTitle className="text-base">CLI Login Code</DialogTitle>
@@ -567,7 +564,7 @@ function AuthCodeModal({
               <span
                 className={cn(
                   "font-mono font-semibold tabular-nums",
-                  authCodeRemaining <= 60 ? "text-basalt-destructive" : "text-basalt-foreground",
+                  authCodeRemaining <= 60 ? "text-basalt-danger" : "text-basalt-foreground",
                 )}
               >
                 {Math.floor(authCodeRemaining / 60)}:
@@ -576,7 +573,7 @@ function AuthCodeModal({
             </div>
 
             {/* Command preview */}
-            <div className="rounded-lg bg-basalt-secondary/50 border border-basalt-border/50 p-3">
+            <div className="rounded-basalt-md bg-basalt-secondary/50 border border-basalt-border/50 p-3">
               <p className="text-[11px] text-basalt-muted-foreground mb-1.5">
                 Run on your machine:
               </p>
@@ -631,7 +628,7 @@ export default function ManageDevicesPage() {
           {[1, 2, 3].map((i) => (
             <div
               key={i}
-              className="h-28 rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card animate-pulse"
+              className="h-28 rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card animate-pulse"
             />
           ))}
         </div>
@@ -719,7 +716,7 @@ export default function ManageDevicesPage() {
 
       {/* Footer info */}
       {devices.length > 0 && (
-        <div className="flex items-start gap-2 rounded-lg bg-basalt-accent/30 px-4 py-3">
+        <div className="flex items-start gap-2 rounded-basalt-md bg-basalt-accent/30 px-4 py-3">
           <Info
             className="h-4 w-4 text-basalt-muted-foreground mt-0.5 shrink-0"
             strokeWidth={1.5}

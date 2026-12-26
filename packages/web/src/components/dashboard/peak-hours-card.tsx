@@ -91,7 +91,7 @@ export function PeakHoursCard({ hourly, slots, className }: PeakHoursCardProps) 
                   <div className="flex-1 flex flex-col items-center justify-end h-full cursor-pointer group">
                     <div
                       key={heightPct}
-                      className="chart-animate chart-grow-y w-full rounded-sm group-hover:ring-1 group-hover:ring-basalt-foreground/40"
+                      className="chart-animate chart-grow-y w-full rounded-basalt-xs group-hover:ring-1 group-hover:ring-basalt-foreground/40"
                       style={{
                         height: `${heightPct}%`,
                         minHeight: tokens > 0 ? 2 : 0,

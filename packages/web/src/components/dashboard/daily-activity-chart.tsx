@@ -248,7 +248,7 @@ export function DailyActivityChart({
             {view.unit}
           </span>
         </div>
-        <div className="inline-flex rounded-md bg-basalt-background p-0.5">
+        <div className="inline-flex rounded-basalt-sm bg-basalt-background p-0.5">
           {DIMENSIONS.map((opt) => (
             <Button
               type="button"

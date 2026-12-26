@@ -98,7 +98,7 @@ function ModelPricingRow({
 }) {
   const ctx = formatContextWindow(entry.contextWindow);
   return (
-    <div className="rounded-md border border-basalt-border/50 p-2 space-y-1">
+    <div className="rounded-basalt-sm border border-basalt-border/50 p-2 space-y-1">
       <div className="flex items-center justify-between gap-2 text-[11px]">
         <span className="flex items-center gap-1 font-medium text-basalt-foreground">
           {(() => {

@@ -50,7 +50,7 @@ export function DashboardSkeleton() {
       <DashboardSegment title="Trends">
         <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
           <div className="space-y-4">
-            <Skeleton style={{ width: undefined }} className="h-8 w-36 rounded-lg" />
+            <Skeleton style={{ width: undefined }} className="h-8 w-36 rounded-basalt-md" />
             <ChartCardSkeleton titleWidth="w-24" chartHeight="h-[240px] md:h-[280px]" />
             <ChartCardSkeleton titleWidth="w-32" chartHeight="h-[200px] md:h-[240px]" />
           </div>
@@ -69,7 +69,7 @@ export function DashboardSkeleton() {
             ))}
           </div>
         </div>
-        <Skeleton style={{ width: undefined }} className="h-8 w-52 rounded-lg" />
+        <Skeleton style={{ width: undefined }} className="h-8 w-52 rounded-basalt-md" />
         <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
           <ChartCardSkeleton titleWidth="w-40" chartHeight="h-[280px]" />
           <ChartCardSkeleton titleWidth="w-24" chartHeight="h-[280px]" />

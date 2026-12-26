@@ -25,7 +25,7 @@ function TimelineDot({ status }: { status: "active" | "upcoming" | "ended" }) {
   if (status === "active") {
     return (
       <span className="relative flex h-3 w-3 shrink-0">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-75" />
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-basalt-success-solid opacity-75" />
         <span className={cn(baseClass, "relative", TIMELINE_DOT_COLORS[status])} />
       </span>
     );

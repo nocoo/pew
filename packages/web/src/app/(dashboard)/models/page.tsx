@@ -18,7 +18,7 @@ import { ModelInfoTooltip } from "@/components/dashboard/model-info-tooltip";
 import { PeriodSelector } from "@/components/dashboard/period-selector";
 import { periodToDateRange, periodLabel, getLocalToday, fillDateRange } from "@/lib/date-helpers";
 import type { Period } from "@/lib/date-helpers";
-import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
 
 // ---------------------------------------------------------------------------
@@ -43,7 +43,7 @@ function ModelsSkeleton() {
       <ChartCardSkeleton titleWidth="w-28" chartHeight="h-[200px] md:h-[240px]" />
 
       {/* Summary table */}
-      <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1">
+      <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1">
         <table className="w-full">
           <thead>
             <tr className="border-b border-basalt-border">
@@ -177,11 +177,12 @@ export default function ModelsPage() {
       {!loading &&
         data &&
         (modelGroups.length === 0 ? (
-          <Empty
-            title="No usage data yet."
-            description="Start using your AI coding tools and sync with pew!"
-            className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8"
-          />
+          <LayerCard>
+            <LayerCard.Empty
+              title="No usage data yet."
+              description="Start using your AI coding tools and sync with pew!"
+            />
+          </LayerCard>
         ) : (
           <>
             {/* Evolution charts */}
@@ -194,7 +195,7 @@ export default function ModelsPage() {
             <ModelBreakdownChart data={models} />
 
             {/* Summary table */}
-            <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
+            <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
               <table className="w-full">
                 <thead>
                   <tr className="border-b border-basalt-border">

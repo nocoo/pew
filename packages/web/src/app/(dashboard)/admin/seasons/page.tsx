@@ -23,6 +23,7 @@ import { ErrorBanner } from "@/components/error-banner";
 import { Banner } from "@nocoo/basalt/components/banner";
 import { Button } from "@nocoo/basalt/components/button";
 import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { StatusBadge as SharedStatusBadge } from "@/components/leaderboard/status-badge";
 import { Checkbox } from "@nocoo/basalt/components/checkbox";
 import { Field } from "@nocoo/basalt/components/field";
@@ -101,7 +102,7 @@ function SeasonRules({ season }: { season: SeasonRow }) {
           <span
             key={rule.key}
             title={rule.label}
-            className="inline-flex items-center gap-1 rounded-md border border-basalt-border/60 bg-basalt-background px-1.5 py-0.5 text-[10px] font-medium text-basalt-muted-foreground transition-colors hover:text-basalt-foreground hover:border-basalt-border"
+            className="inline-flex items-center gap-1 rounded-basalt-sm border border-basalt-border/60 bg-basalt-background px-1.5 py-0.5 text-[10px] font-medium text-basalt-muted-foreground transition-colors hover:text-basalt-foreground hover:border-basalt-border"
           >
             <Icon className="h-2.5 w-2.5" strokeWidth={1.5} />
             {rule.shortLabel}
@@ -217,7 +218,7 @@ function CreateSeasonForm({
   };
 
   return (
-    <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
+    <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
       <h3 className="text-sm font-medium text-basalt-foreground mb-3">Create Season</h3>
       {error && <Banner tone="danger" size="sm" className="mb-3" description={error} />}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -696,12 +697,11 @@ export default function AdminSeasonsPage() {
       {/* Table */}
       {!loading &&
         (rows.length === 0 ? (
-          <Empty
-            title="No seasons yet. Create one to get started."
-            className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8"
-          />
+          <LayerCard>
+            <LayerCard.Empty title="No seasons yet. Create one to get started." />
+          </LayerCard>
         ) : (
-          <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
+          <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-basalt-border">

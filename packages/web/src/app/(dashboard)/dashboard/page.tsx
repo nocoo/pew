@@ -283,7 +283,6 @@ export default function DashboardPage() {
                 icon={Zap}
                 iconColor="text-basalt-primary"
                 variant="primary"
-                className="p-4 md:p-5"
                 accentColor="bg-gradient-to-r from-basalt-primary to-chart-8"
                 trendsLayout="grid"
                 trends={[
@@ -322,7 +321,6 @@ export default function DashboardPage() {
               </StatCard>
               <StatCard
                 title="Cache Hit Rate"
-                className="p-4 md:p-5"
                 value={
                   accounting.readCoverage > 0 ? `${accounting.cacheReadRate.toFixed(1)}%` : "—"
                 }
@@ -409,7 +407,7 @@ export default function DashboardPage() {
                 iconColor="text-chart-6"
                 variant="primary"
                 accentColor="bg-chart-6"
-                className="p-4 md:p-5 lg:col-span-2 xl:col-span-1"
+                className="lg:col-span-2 xl:col-span-1"
                 trendsLayout="grid"
                 trendUpIsGood={false}
                 trends={[
@@ -467,7 +465,7 @@ export default function DashboardPage() {
             <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
               <div className="flex min-w-0 flex-col gap-3 md:gap-4">
                 <div>
-                  <div className="mb-3 flex w-fit items-center gap-1 rounded-lg bg-basalt-muted p-1">
+                  <div className="mb-3 flex w-fit items-center gap-1 rounded-basalt-md bg-basalt-muted p-1">
                     {(["tokens", "cost"] as const).map((tab) => (
                       <Button
                         key={tab}

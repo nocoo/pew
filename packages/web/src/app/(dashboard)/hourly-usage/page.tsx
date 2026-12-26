@@ -9,7 +9,7 @@ import { useTzOffset } from "@/hooks/use-tz-offset";
 import { ErrorBanner } from "@/components/error-banner";
 import { UsageInformation } from "@/components/dashboard/usage-information";
 import { Button } from "@nocoo/basalt/components/button";
-import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { useDeviceData } from "@/hooks/use-device-data";
 import { TimelineInOutChart } from "@/components/dashboard/timeline-inout-chart";
 import { TimelineDeviceChart } from "@/components/dashboard/timeline-device-chart";
@@ -249,7 +249,7 @@ function ChartSkeleton() {
           <Skeleton style={{ width: undefined }} className="h-2 w-12" />
         </div>
       </div>
-      <Skeleton style={{ width: undefined }} className="h-[200px] w-full rounded-lg" />
+      <Skeleton style={{ width: undefined }} className="h-[200px] w-full rounded-basalt-md" />
     </div>
   );
 }
@@ -264,7 +264,7 @@ function CompactChartSkeleton() {
           <Skeleton style={{ width: undefined }} className="h-2 w-12" />
         </div>
       </div>
-      <Skeleton style={{ width: undefined }} className="h-[160px] w-full rounded-lg" />
+      <Skeleton style={{ width: undefined }} className="h-[160px] w-full rounded-basalt-md" />
     </div>
   );
 }
@@ -285,7 +285,7 @@ function RecentSkeleton() {
             <ChartSkeleton />
           </div>
           {/* Table skeleton */}
-          <div className="mt-6 rounded-xl bg-basalt-background/50 p-1 overflow-x-auto">
+          <div className="mt-6 rounded-basalt-card bg-basalt-background/50 p-1 overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-basalt-border">
@@ -538,7 +538,7 @@ export default function RecentPage() {
 
                 {/* Per-day detail table */}
                 {dailyGroups.length > 0 && (
-                  <div className="mt-6 rounded-xl bg-basalt-background/50 p-1 overflow-x-auto">
+                  <div className="mt-6 rounded-basalt-card bg-basalt-background/50 p-1 overflow-x-auto">
                     <table className="w-full">
                       <thead>
                         <tr className="border-b border-basalt-border">
@@ -587,10 +587,9 @@ export default function RecentPage() {
             </div>
           </div>
         ) : (
-          <Empty
-            title="No usage data in the last 72 hours."
-            className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8"
-          />
+          <LayerCard>
+            <LayerCard.Empty title="No usage data in the last 72 hours." />
+          </LayerCard>
         ))}
     </div>
   );

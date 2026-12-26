@@ -30,7 +30,7 @@ function Command({ label, command }: { label: string; command: string }) {
   return (
     <fieldset
       aria-label={label}
-      className="min-w-0 rounded-basalt border border-basalt-border bg-basalt-muted/40 p-3"
+      className="min-w-0 rounded-basalt-md border border-basalt-border bg-basalt-muted/40 p-3"
     >
       <div className="mb-2 flex items-center justify-between gap-3">
         <span className="text-xs font-medium text-basalt-muted-foreground">{label}</span>
@@ -85,7 +85,7 @@ function UpgradeDialog() {
             <X aria-hidden="true" strokeWidth={1.5} />
           </Button>
         </DialogClose>
-        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-basalt-lg bg-basalt-primary/10 text-basalt-primary">
+        <div className="flex h-11 w-11 items-center justify-center rounded-basalt-lg bg-basalt-primary/10 text-basalt-primary">
           <Terminal className="h-5 w-5" aria-hidden="true" strokeWidth={1.5} />
         </div>
         <DialogHeader>
@@ -98,14 +98,14 @@ function UpgradeDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        <div className="mt-5 space-y-3">
+        <div className="space-y-3">
           <p className="text-sm text-basalt-muted-foreground">
             按原来的安装方式，选择 npm 或 Bun 中的一种即可。
           </p>
           {installers.map(({ name, command }) => (
             <Command key={name} label={name} command={command} />
           ))}
-          <details className="group rounded-basalt border border-basalt-border p-3">
+          <details className="group rounded-basalt-md border border-basalt-border p-3">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
               主镜像连接不畅？使用国内镜像
               <ChevronDown

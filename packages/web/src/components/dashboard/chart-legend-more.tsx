@@ -23,7 +23,7 @@ export function ChartLegendMore({
           type="button"
           variant="ghost"
           aria-label={`Show all ${items.length} series`}
-          className="h-auto rounded px-1 py-0.5 text-xs font-normal text-basalt-muted-foreground underline underline-offset-4"
+          className="h-auto px-1 py-0 text-xs font-normal text-basalt-muted-foreground underline underline-offset-4"
         >
           +{items.length - visibleCount} more
         </Button>

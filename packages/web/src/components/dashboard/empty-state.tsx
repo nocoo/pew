@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import { Button } from "@nocoo/basalt/components/button";
-import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { type LucideIcon, Rocket, Zap } from "@nocoo/basalt/icons";
-import { cn } from "@/lib/utils";
 
 interface EmptyStateProps {
   icon?: LucideIcon;
@@ -38,30 +37,28 @@ function EmptyState({
   ) : undefined;
 
   return (
-    <Empty
-      icon={<Icon strokeWidth={1.5} />}
-      title={title}
-      description={description}
-      className={cn(
-        "rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8 md:p-12",
-        className,
-      )}
-      {...(actionNode ? { action: actionNode } : {})}
-    >
-      {tips && tips.length > 0 ? (
-        <ol className="mx-auto max-w-sm space-y-2 text-left">
-          {tips.map((tip, i) => (
-            // biome-ignore lint/suspicious/noArrayIndexKey: `tips` is a compile-time constant array passed as a prop; positional key is authoritative for the numbered list.
-            <li key={`${tip}-${i}`} className="flex items-start gap-3">
-              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-basalt-primary/10 text-xs font-semibold text-basalt-primary">
-                {i + 1}
-              </span>
-              <span>{tip}</span>
-            </li>
-          ))}
-        </ol>
-      ) : null}
-    </Empty>
+    <LayerCard {...(className ? { className } : {})}>
+      <LayerCard.Empty
+        icon={<Icon strokeWidth={1.5} />}
+        title={title}
+        description={description}
+        {...(actionNode ? { action: actionNode } : {})}
+      >
+        {tips && tips.length > 0 ? (
+          <ol className="mx-auto max-w-sm space-y-2 text-left">
+            {tips.map((tip, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: `tips` is a compile-time constant array passed as a prop; positional key is authoritative for the numbered list.
+              <li key={`${tip}-${i}`} className="flex items-start gap-3">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-basalt-primary/10 text-xs font-semibold text-basalt-primary">
+                  {i + 1}
+                </span>
+                <span>{tip}</span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
+      </LayerCard.Empty>
+    </LayerCard>
   );
 }
 

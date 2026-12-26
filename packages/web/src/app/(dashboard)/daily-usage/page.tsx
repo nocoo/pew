@@ -24,7 +24,7 @@ import { DashboardSegment } from "@/components/dashboard/dashboard-segment";
 import { ModelInfoTooltip } from "@/components/dashboard/model-info-tooltip";
 import { Skeleton } from "@nocoo/basalt/components/skeleton";
 import { Button } from "@nocoo/basalt/components/button";
-import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { ghostIconClassName } from "@/lib/ghost-icon";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
 import { groupByDate, toSourceTrendPoints } from "@/lib/usage-helpers";
@@ -169,7 +169,7 @@ function ChartSkeleton() {
           <Skeleton style={{ width: undefined }} className="h-2 w-12" />
         </div>
       </div>
-      <Skeleton style={{ width: undefined }} className="h-[200px] w-full rounded-lg" />
+      <Skeleton style={{ width: undefined }} className="h-[200px] w-full rounded-basalt-md" />
     </div>
   );
 }
@@ -216,7 +216,7 @@ function DailySkeleton() {
             <ChartSkeleton />
           </div>
           {/* Table skeleton */}
-          <div className="mt-6 rounded-xl bg-basalt-background/50 p-1 overflow-x-auto">
+          <div className="mt-6 rounded-basalt-card bg-basalt-background/50 p-1 overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-basalt-border">
@@ -454,7 +454,7 @@ export default function DailyUsagePage() {
 
                 {/* Per-day detail table */}
                 {dailyGroups.length > 0 && (
-                  <div className="mt-6 rounded-xl bg-basalt-background/50 p-1 overflow-x-auto">
+                  <div className="mt-6 rounded-basalt-card bg-basalt-background/50 p-1 overflow-x-auto">
                     <table className="w-full">
                       <thead>
                         <tr className="border-b border-basalt-border">
@@ -508,10 +508,9 @@ export default function DailyUsagePage() {
             </div>
           </div>
         ) : (
-          <Empty
-            title={`No usage data for ${formatMonth(year, month)}.`}
-            className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8"
-          />
+          <LayerCard>
+            <LayerCard.Empty title={`No usage data for ${formatMonth(year, month)}.`} />
+          </LayerCard>
         ))}
     </div>
   );

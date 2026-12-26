@@ -16,7 +16,7 @@ import { CopyButton } from "@/components/copy-button";
 import { Badge } from "@nocoo/basalt/components/badge";
 import { Button } from "@nocoo/basalt/components/button";
 import { ClipboardText } from "@nocoo/basalt/components/clipboard-text";
-import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { Field } from "@nocoo/basalt/components/field";
 import { Input } from "@nocoo/basalt/components/input";
 import { Label } from "@nocoo/basalt/components/label";
@@ -305,7 +305,7 @@ export default function AdminInvitesPage() {
       />
 
       {/* Require invite code toggle */}
-      <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
+      <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
         <div className="flex items-start gap-3">
           <Switch
             id={requireInviteId}
@@ -333,7 +333,7 @@ export default function AdminInvitesPage() {
 
       {/* Generate form */}
       {showGenerate && (
-        <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
+        <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
           <h3 className="text-sm font-medium text-basalt-foreground mb-3">Generate Invite Codes</h3>
           <div className="flex items-end gap-3">
             <Field label="Count (1-20)" htmlFor={genCountId}>
@@ -374,7 +374,7 @@ export default function AdminInvitesPage() {
       {/* Toolbar: segment filter + copy available */}
       {!loading && rows.length > 0 && (
         <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-1 rounded-lg bg-basalt-secondary p-1">
+          <div className="flex items-center gap-1 rounded-basalt-md bg-basalt-secondary p-1">
             {(["all", "available"] as const).map((opt) => (
               <Button
                 type="button"
@@ -401,17 +401,18 @@ export default function AdminInvitesPage() {
       {/* Table */}
       {!loading &&
         (filteredRows.length === 0 ? (
-          <Empty
-            title={
-              statusFilter === "available" ? "No available invite codes." : "No invite codes yet."
-            }
-            {...(statusFilter === "available"
-              ? {}
-              : { description: "Generate some to get started." })}
-            className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8"
-          />
+          <LayerCard>
+            <LayerCard.Empty
+              title={
+                statusFilter === "available" ? "No available invite codes." : "No invite codes yet."
+              }
+              {...(statusFilter === "available"
+                ? {}
+                : { description: "Generate some to get started." })}
+            />
+          </LayerCard>
         ) : (
-          <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
+          <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-basalt-border">

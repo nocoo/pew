@@ -35,7 +35,7 @@ function SnapshotAlertInner() {
       <DialogContent>
         <DialogHeader>
           <div className="flex items-center gap-2">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-basalt-warning-tint">
+            <div className="flex size-8 items-center justify-center rounded-basalt-md bg-basalt-warning-tint">
               <AlertTriangle className="size-4 text-basalt-warning" strokeWidth={1.5} />
             </div>
             <DialogTitle className="text-lg">Seasons Pending Snapshot</DialogTitle>
@@ -46,7 +46,7 @@ function SnapshotAlertInner() {
           </DialogDescription>
         </DialogHeader>
 
-        <ul className="space-y-1.5">
+        <ul className="space-y-2">
           {unsnapshotted.map((s) => (
             <SeasonRow key={s.id} season={s} />
           ))}

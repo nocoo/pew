@@ -3,7 +3,7 @@ import { Skeleton } from "@nocoo/basalt/components/skeleton";
 interface RowListSkeletonProps {
   /** Number of rows to render. */
   rows: number;
-  /** Optional leading element className (e.g. "h-10 w-10 rounded-lg" for avatar, "h-8 w-8 rounded" for icon). Omit for no leading element. */
+  /** Optional leading element className (e.g. "h-10 w-10 rounded-basalt-md" for avatar, "h-8 w-8 rounded" for icon). Omit for no leading element. */
   leadingClassName?: string;
   /** Width classes for skeletons before the flex spacer (e.g. ["w-32", "w-16"]). Each renders as `h-4 <w>`. */
   middle?: string[];
@@ -14,7 +14,7 @@ interface RowListSkeletonProps {
 /**
  * Loading skeleton for admin row-list pages (organizations, seasons, invites).
  *
- * Renders the shared shell `rounded-xl bg-basalt-secondary p-4` containing a flex row of
+ * Renders the shared shell `rounded-basalt-card bg-basalt-secondary p-4` containing a flex row of
  * `h-4` skeletons separated by a flex spacer, with an optional leading element.
  */
 export function RowListSkeleton({
@@ -27,7 +27,7 @@ export function RowListSkeleton({
     <div className="space-y-3">
       {Array.from({ length: rows }).map((_, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
-        <div key={`row-${i}`} className="rounded-xl bg-basalt-secondary p-4">
+        <div key={`row-${i}`} className="rounded-basalt-card bg-basalt-secondary p-4">
           <div className="flex items-center gap-4">
             {leadingClassName ? (
               <Skeleton style={{ width: undefined }} className={leadingClassName} />

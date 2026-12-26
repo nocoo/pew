@@ -11,7 +11,7 @@ import { useAdmin } from "@/hooks/use-admin";
 import { useTzOffset } from "@/hooks/use-tz-offset";
 import { ErrorBanner } from "@/components/error-banner";
 import { Button } from "@nocoo/basalt/components/button";
-import { Empty } from "@nocoo/basalt/components/empty";
+import { LayerCard } from "@nocoo/basalt/components/layer-card";
 import { Input } from "@nocoo/basalt/components/input";
 import { PageHeader } from "@nocoo/basalt/components/page-header";
 import {
@@ -83,10 +83,10 @@ function getUserLabel(user: CompareUser): string {
 function CompareSkeleton() {
   return (
     <div className="space-y-4">
-      <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
+      <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
         <Skeleton style={{ width: undefined }} className="h-[280px] w-full" />
       </div>
-      <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
+      <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
         {Array.from({ length: 3 }).map((_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
           <div key={`slot-${i}`} className="flex items-center gap-4 py-3">
@@ -294,9 +294,9 @@ function CompareResultContent() {
           }
           actions={
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
-              className="h-8 w-8 text-basalt-muted-foreground"
+              className="text-basalt-muted-foreground"
               aria-label="Back to user selection"
               onClick={() => router.push(`/admin/compare?userIds=${userIdsParam}`)}
             >
@@ -471,15 +471,14 @@ function CompareResultContent() {
 
         {/* No data for range */}
         {!loading && data && chartData.length === 0 && (
-          <Empty
-            title="No usage data in the selected date range."
-            className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8"
-          />
+          <LayerCard>
+            <LayerCard.Empty title="No usage data in the selected date range." />
+          </LayerCard>
         )}
 
         {/* User Table */}
         {!loading && userTableData.length > 0 && (
-          <div className="rounded-xl bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
+          <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-1 overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-basalt-border">
