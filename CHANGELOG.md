@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+## v3.7.11
+
+### Changed
+
+- Add 60-second in-process DB health caching, passive RPC piggyback, single-flight coalescing, and `?fresh=1` bypass on `GET /api/live`; add process-only `GET /api/healthz` and switch the container `--healthcheck` probe to `/api/healthz`.
+- Short-circuit legacy Bearer CLI versions (`< MIN_CLIENT_VERSION`) before invoking `resolveUser`, add a bounded 5-minute SHA-256 LRU API-key cache in `@pew/web` (invalidated on account deletion), replace the single 300/min ingest limit with multi-window burst/hourly/daily limits (60/min, 500/hr, 2000/day), and forward Worker `429` responses with `Retry-After`.
+- Add per-user isolate sliding-window circuit breakers (120/min, 600/hr) in `@pew/worker` (`pew-ingest`) before touching D1.
+- Add D1 migration `032-drop-project-session-index.sql` to drop retired `idx_session_user_source_project`, stop persisting or reading retired `project_ref` in session ingest/read paths, and remove unused `sessions.*` and `live.*` RPC methods from `@pew/worker-read`.
+
+### Operations
+
+- Migration `032-drop-project-session-index.sql` applied to `pew-db`, `@pew/worker` bumped to `3.3.6`, `@pew/worker-read` bumped to `3.4.3`, and root/`@pew/web` bumped to `3.7.11`. `@nocoo/pew` CLI (`3.5.0`) and `@pew/core` (`3.5.0`) remain unchanged.
+
 ## v3.7.9
 
 ### Changed
