@@ -19,7 +19,14 @@ const { auth } = (await import("@/auth")) as unknown as {
 const { getDbRead } = (await import("@/lib/db")) as unknown as {
   getDbRead: ReturnType<typeof vi.fn>;
 };
-const { resolveUser, E2E_TEST_USER_ID, E2E_TEST_USER_EMAIL } = await import("@/lib/auth-helpers");
+const {
+  resolveUser,
+  clearApiKeyAuthCache,
+  invalidateApiKeyAuthCacheForUser,
+  API_KEY_CACHE_TTL_MS,
+  E2E_TEST_USER_ID,
+  E2E_TEST_USER_EMAIL,
+} = await import("@/lib/auth-helpers");
 
 import { createMockClient } from "./test-utils";
 
@@ -46,6 +53,7 @@ describe("resolveUser", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     vi.unstubAllEnvs();
+    clearApiKeyAuthCache();
     // Default: not in E2E mode
     delete process.env.E2E_SKIP_AUTH;
     // Ensure production-only guard is not set during tests
@@ -268,6 +276,34 @@ describe("resolveUser", () => {
 
       expect(result).toBeNull();
       expect(getDbRead).not.toHaveBeenCalled();
+    });
+
+    it("caches valid API keys in process memory and supports user invalidation", async () => {
+      vi.useFakeTimers();
+      try {
+        const mockClient = createMockClient();
+        mockClient.getUserByApiKey.mockResolvedValue({
+          id: "u-cached",
+          email: "cached@example.com",
+        });
+        getDbRead.mockResolvedValue(mockClient);
+
+        const first = await resolveUser(makeRequest("pk_cached_key"));
+        const second = await resolveUser(makeRequest("pk_cached_key"));
+        expect(first).toEqual({ userId: "u-cached", email: "cached@example.com" });
+        expect(second).toEqual({ userId: "u-cached", email: "cached@example.com" });
+        expect(mockClient.getUserByApiKey).toHaveBeenCalledTimes(1);
+
+        invalidateApiKeyAuthCacheForUser("u-cached");
+        await resolveUser(makeRequest("pk_cached_key"));
+        expect(mockClient.getUserByApiKey).toHaveBeenCalledTimes(2);
+
+        vi.advanceTimersByTime(API_KEY_CACHE_TTL_MS + 1);
+        await resolveUser(makeRequest("pk_cached_key"));
+        expect(mockClient.getUserByApiKey).toHaveBeenCalledTimes(3);
+      } finally {
+        vi.useRealTimers();
+      }
     });
   });
 

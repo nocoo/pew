@@ -101,6 +101,64 @@ class InMemoryRateLimiter {
     };
   }
 
+  checkAll(keyPrefix: string, configs: readonly RateLimitConfig[]): RateLimitResult {
+    const now = Date.now();
+    const evaluated = configs.map((config) => {
+      const windowMs = config.windowSeconds * 1000;
+      if (windowMs > this.maxWindowMs) {
+        this.maxWindowMs = windowMs;
+      }
+      const key = `${keyPrefix}:${config.windowSeconds}s`;
+      const cutoff = now - windowMs;
+      const timestamps = (this.windows.get(key) ?? []).filter((t) => t > cutoff);
+      return { key, config, windowMs, timestamps };
+    });
+
+    const violated = evaluated.filter((item) => item.timestamps.length >= item.config.maxRequests);
+    if (violated.length > 0) {
+      for (const item of evaluated) {
+        if (item.timestamps.length === 0) {
+          this.windows.delete(item.key);
+        } else {
+          this.windows.set(item.key, item.timestamps);
+        }
+      }
+      this.maybeSweep(now);
+      let worst = violated[0]!;
+      let maxRetryAfter = 1;
+      for (const item of violated) {
+        const retryAfter = Math.max(
+          1,
+          Math.ceil(((item.timestamps[0] ?? now) + item.windowMs - now) / 1000),
+        );
+        if (retryAfter >= maxRetryAfter) {
+          maxRetryAfter = retryAfter;
+          worst = item;
+        }
+      }
+      return {
+        allowed: false,
+        current: worst.timestamps.length,
+        limit: worst.config.maxRequests,
+        retryAfter: maxRetryAfter,
+      };
+    }
+
+    for (const item of evaluated) {
+      item.timestamps.push(now);
+      this.windows.set(item.key, item.timestamps);
+    }
+    this.maybeSweep(now);
+
+    const primary = evaluated[0];
+    return {
+      allowed: true,
+      current: primary?.timestamps.length ?? 0,
+      limit: primary?.config.maxRequests ?? 0,
+      retryAfter: 0,
+    };
+  }
+
   /**
    * Sweep all tracked keys at most once per {@link SWEEP_INTERVAL_MS}, dropping
    * entries whose timestamps are all older than the largest window seen.
@@ -154,11 +212,26 @@ export const AUTH_CLI_RATE_LIMIT: RateLimitConfig = {
   windowSeconds: 3600, // 1 hour
 };
 
-/** Rate limit for ingest endpoint: 300 per minute per user (or per IP if unauthenticated) */
-export const INGEST_RATE_LIMIT: RateLimitConfig = {
-  maxRequests: 300,
+export const INGEST_BURST_RATE_LIMIT: RateLimitConfig = {
+  maxRequests: 60,
   windowSeconds: 60,
 };
+
+export const INGEST_HOURLY_RATE_LIMIT: RateLimitConfig = {
+  maxRequests: 500,
+  windowSeconds: 3600,
+};
+
+export const INGEST_DAILY_RATE_LIMIT: RateLimitConfig = {
+  maxRequests: 2000,
+  windowSeconds: 86400,
+};
+
+export const INGEST_RATE_LIMITS: readonly RateLimitConfig[] = [
+  INGEST_BURST_RATE_LIMIT,
+  INGEST_HOURLY_RATE_LIMIT,
+  INGEST_DAILY_RATE_LIMIT,
+];
 
 // ---------------------------------------------------------------------------
 // Client IP extraction

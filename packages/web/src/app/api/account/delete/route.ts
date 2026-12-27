@@ -10,7 +10,7 @@
  */
 
 import { NextResponse } from "next/server";
-import { resolveUser } from "@/lib/auth-helpers";
+import { invalidateApiKeyAuthCacheForUser, resolveUser } from "@/lib/auth-helpers";
 import { unauthorizedResponse } from "@/lib/api-responses";
 import { getDbRead, getDbWrite } from "@/lib/db";
 
@@ -112,6 +112,7 @@ export async function DELETE(request: Request) {
       { sql: "DELETE FROM users WHERE id = ?", params: [userId] },
     ]);
 
+    invalidateApiKeyAuthCacheForUser(userId);
     return NextResponse.json({ success: true });
   } catch (err) {
     if (err instanceof Error && /FOREIGN KEY constraint failed/i.test(err.message)) {

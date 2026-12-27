@@ -135,11 +135,11 @@ describe("retired source ingress", () => {
   );
 
   it("rate limits retired requests instead of treating them as an unauthenticated bypass", async () => {
-    vi.spyOn(inMemoryRateLimiter, "check").mockReturnValueOnce({
+    vi.spyOn(inMemoryRateLimiter, "checkAll").mockReturnValueOnce({
       allowed: false,
       retryAfter: 60,
-      current: 300,
-      limit: 300,
+      current: 60,
+      limit: 60,
     });
     expect((await tokens(request([{ source: "omp" }]))).status).toBe(429);
     expect(fetch).not.toHaveBeenCalled();

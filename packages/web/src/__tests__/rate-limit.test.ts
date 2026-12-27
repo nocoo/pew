@@ -117,6 +117,33 @@ describe("inMemoryRateLimiter", () => {
       vi.useRealTimers();
     }
   });
+
+  it("checkAll enforces multiple windows atomically without burning burst slots on denial", () => {
+    vi.useFakeTimers();
+    try {
+      const limits: RateLimitConfig[] = [
+        { maxRequests: 2, windowSeconds: 60 },
+        { maxRequests: 3, windowSeconds: 3600 },
+      ];
+      expect(inMemoryRateLimiter.checkAll("u1", limits).allowed).toBe(true);
+      expect(inMemoryRateLimiter.checkAll("u1", limits).allowed).toBe(true);
+      const burstBlocked = inMemoryRateLimiter.checkAll("u1", limits);
+      expect(burstBlocked.allowed).toBe(false);
+      expect(burstBlocked.limit).toBe(2);
+
+      // Advance past the 60s burst window; hourly count should still be 2 (not 3).
+      vi.advanceTimersByTime(61_000);
+      expect(inMemoryRateLimiter.checkAll("u1", limits).allowed).toBe(true);
+
+      // Hourly window is now full (3/3); next call must fail with hourly Retry-After.
+      const hourlyBlocked = inMemoryRateLimiter.checkAll("u1", limits);
+      expect(hourlyBlocked.allowed).toBe(false);
+      expect(hourlyBlocked.limit).toBe(3);
+      expect(hourlyBlocked.retryAfter).toBeGreaterThan(60);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 // ---------------------------------------------------------------------------

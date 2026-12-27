@@ -15,6 +15,7 @@ vi.mock("@/lib/db", () => ({
 // Mock auth
 vi.mock("@/lib/auth-helpers", () => ({
   resolveUser: vi.fn(),
+  invalidateApiKeyAuthCacheForUser: vi.fn(),
 }));
 
 function makeDeleteRequest(body: Record<string, unknown>): Request {

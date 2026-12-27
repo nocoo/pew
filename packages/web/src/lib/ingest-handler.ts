@@ -22,7 +22,7 @@ import {
   isRetiredSourceRecord,
 } from "@pew/core";
 import type { AccountingAck, ValidationResult } from "@pew/core";
-import { INGEST_RATE_LIMIT, getClientIp, inMemoryRateLimiter } from "@/lib/rate-limit";
+import { INGEST_RATE_LIMITS, getClientIp, inMemoryRateLimiter } from "@/lib/rate-limit";
 
 // ---------------------------------------------------------------------------
 // Factory config
@@ -70,6 +70,24 @@ export function createIngestHandler<T>(
   const { validateRecord, getWorkerUrl, entityName } = config;
 
   return async (request: Request): Promise<Response> => {
+    const authHeader = request.headers.get("Authorization");
+    const clientVersion = request.headers.get("X-Pew-Client-Version");
+
+    // Fast-path version gate for legacy Bearer CLIs before hitting worker-read auth.
+    // Unauthenticated probes without Authorization still fall through to return 401.
+    if (
+      authHeader?.startsWith("Bearer ") &&
+      clientVersion &&
+      compareSemver(clientVersion, MIN_CLIENT_VERSION) < 0
+    ) {
+      return NextResponse.json(
+        {
+          error: `Client version too old (received ${clientVersion}; minimum ${MIN_CLIENT_VERSION}). Upgrade: npm install -g @nocoo/pew@latest OR bun add -g @nocoo/pew@latest. Then run: pew sync.`,
+        },
+        { status: 400 },
+      );
+    }
+
     // 1. Authenticate
     const authResult = await resolveUser(request);
     if (!authResult) {
@@ -78,10 +96,9 @@ export function createIngestHandler<T>(
 
     const { userId } = authResult;
 
-    // 2. Rate limit: 300 per minute per user
-    // (falls back to client IP if userId is somehow empty)
+    // 2. Rate limit: burst + hourly + daily per user
     const rateKey = userId || `ip:${getClientIp(request)}`;
-    const rl = inMemoryRateLimiter.check(`ingest:${rateKey}`, INGEST_RATE_LIMIT);
+    const rl = inMemoryRateLimiter.checkAll(`ingest:${rateKey}`, INGEST_RATE_LIMITS);
     if (!rl.allowed) {
       return NextResponse.json(
         { error: "Too many requests. Please try again later." },
@@ -90,7 +107,6 @@ export function createIngestHandler<T>(
     }
 
     // 3. Version gate — require a supported CLI before forwarding any data
-    const clientVersion = request.headers.get("X-Pew-Client-Version");
     if (!clientVersion || compareSemver(clientVersion, MIN_CLIENT_VERSION) < 0) {
       return NextResponse.json(
         {
@@ -179,6 +195,14 @@ export function createIngestHandler<T>(
         },
         body: JSON.stringify({ userId, records: validated }),
       });
+
+      if (res.status === 429) {
+        const retryAfter = res.headers.get("Retry-After") ?? "60";
+        return NextResponse.json(
+          { error: "Too many requests. Please try again later." },
+          { status: 429, headers: { "Retry-After": retryAfter } },
+        );
+      }
 
       if (!res.ok) {
         // Upstream bodies/exceptions can include credentials or submitted

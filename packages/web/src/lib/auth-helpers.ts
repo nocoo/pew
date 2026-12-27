@@ -8,12 +8,62 @@
  * prevent concurrent CI jobs from colliding on the shared test database.
  */
 
+import { createHash } from "node:crypto";
 import { auth } from "@/auth";
 import { getDbRead } from "@/lib/db";
+import type { UserApiKeyAuth } from "@/lib/rpc-types";
 
 /** The user ID used when E2E auth is bypassed (overridable via env) */
 export const E2E_TEST_USER_ID = process.env.E2E_TEST_USER_ID || "e2e-test-user-id";
 export const E2E_TEST_USER_EMAIL = process.env.E2E_TEST_USER_EMAIL || "e2e@test.local";
+
+export const API_KEY_CACHE_TTL_MS = 300_000;
+const API_KEY_CACHE_MAX_ENTRIES = 1_000;
+
+interface ApiKeyCacheEntry {
+  value: UserApiKeyAuth;
+  expiresAt: number;
+}
+
+const apiKeyAuthCache = new Map<string, ApiKeyCacheEntry>();
+
+function hashApiKey(apiKey: string): string {
+  return createHash("sha256").update(apiKey).digest("hex");
+}
+
+function getCachedApiKeyAuth(apiKey: string): UserApiKeyAuth | null {
+  const key = hashApiKey(apiKey);
+  const entry = apiKeyAuthCache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    apiKeyAuthCache.delete(key);
+    return null;
+  }
+  apiKeyAuthCache.delete(key);
+  apiKeyAuthCache.set(key, entry);
+  return entry.value;
+}
+
+function setCachedApiKeyAuth(apiKey: string, value: UserApiKeyAuth): void {
+  const key = hashApiKey(apiKey);
+  if (apiKeyAuthCache.size >= API_KEY_CACHE_MAX_ENTRIES && !apiKeyAuthCache.has(key)) {
+    const oldest = apiKeyAuthCache.keys().next().value;
+    if (oldest !== undefined) apiKeyAuthCache.delete(oldest);
+  }
+  apiKeyAuthCache.set(key, { value, expiresAt: Date.now() + API_KEY_CACHE_TTL_MS });
+}
+
+export function clearApiKeyAuthCache(): void {
+  apiKeyAuthCache.clear();
+}
+
+export function invalidateApiKeyAuthCacheForUser(userId: string): void {
+  for (const [key, entry] of apiKeyAuthCache) {
+    if (entry.value.id === userId) {
+      apiKeyAuthCache.delete(key);
+    }
+  }
+}
 
 export interface AuthResult {
   userId: string;
@@ -69,9 +119,15 @@ export async function resolveUser(
   const authHeader = request.headers.get("Authorization");
   if (authHeader?.startsWith("Bearer ")) {
     const apiKey = authHeader.slice(7);
+    if (!apiKey) return null;
+    const cached = getCachedApiKeyAuth(apiKey);
+    if (cached) {
+      return { userId: cached.id, email: cached.email };
+    }
     const db = await getDbRead();
     const row = await db.getUserByApiKey(apiKey);
     if (row) {
+      setCachedApiKeyAuth(apiKey, { id: row.id, email: row.email });
       return { userId: row.id, email: row.email };
     }
   }

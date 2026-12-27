@@ -332,6 +332,18 @@ describe("POST /api/ingest", () => {
 
       expect(res.status).toBe(401);
     });
+
+    it("short-circuits legacy Bearer CLI versions before calling resolveUser", async () => {
+      vi.mocked(resolveUser).mockClear();
+
+      const res = await POST(makeRequest([VALID_RECORD], "pk_legacy_key", "3.4.0"));
+
+      expect(res.status).toBe(400);
+      const body = await res.json();
+      expect(body.error).toContain("3.4.0");
+      expect(resolveUser).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
   });
 
   describe("validation edge cases", () => {
@@ -361,11 +373,7 @@ describe("POST /api/ingest", () => {
       vi.mocked(resolveUser).mockResolvedValue({ userId: "u1", email: "x@y.z" });
     });
 
-    it("returns 429 once the per-IP ingest budget is exhausted", async () => {
-      // INGEST_RATE_LIMIT is 300/minute. Send 300 requests from the same IP,
-      // then the 301st must be rate-limited. We stub the Worker fetch as 200 OK
-      // for the successful ones so the path through getDbWrite isn't required.
-      stubWorkerOk(1);
+    it("returns 429 once the per-user burst ingest budget is exhausted", async () => {
       const sharedIp = "203.0.113.99";
       const makeIpRequest = () =>
         new Request("http://localhost:7020/api/ingest", {
@@ -378,19 +386,29 @@ describe("POST /api/ingest", () => {
           body: JSON.stringify([VALID_RECORD]),
         });
 
-      // Burn through the budget. We don't care about each response's body here,
-      // only that we eventually trip the 429 branch.
-      for (let i = 0; i < 300; i++) {
-        // Refresh the worker stub each time we expect a 200 path; once the limit
-        // hits, the handler short-circuits before fetch.
+      for (let i = 0; i < 60; i++) {
         stubWorkerOk(1);
-        await POST(makeIpRequest());
+        const ok = await POST(makeIpRequest());
+        expect(ok.status).toBe(200);
       }
       const blocked = await POST(makeIpRequest());
       expect(blocked.status).toBe(429);
       expect(blocked.headers.get("Retry-After")).toBeTruthy();
       const body = (await blocked.json()) as { error: string };
       expect(body.error).toMatch(/Too many requests/);
+    });
+
+    it("forwards Worker 429 with Retry-After instead of masking as 500", async () => {
+      mockFetch.mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "Too many requests" }), {
+          status: 429,
+          headers: { "Retry-After": "42" },
+        }),
+      );
+
+      const res = await POST(makeRequest([VALID_RECORD], undefined, VALID_VERSION));
+      expect(res.status).toBe(429);
+      expect(res.headers.get("Retry-After")).toBe("42");
     });
   });
 });

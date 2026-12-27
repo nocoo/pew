@@ -17,6 +17,7 @@ vi.mock("../../packages/web/src/lib/admin", () => ({
 }));
 vi.mock("../../packages/web/src/lib/auth-helpers", () => ({
   resolveUser: vi.fn(async () => ({ userId: "deleted" })),
+  invalidateApiKeyAuthCacheForUser: vi.fn(),
 }));
 
 describe("account deletion concurrent with snapshot generation", () => {
