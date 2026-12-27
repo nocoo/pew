@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "bun:test";
 import type { Env, IngestRecord } from "./index";
 
 // Import the default export (Worker handler) and version constant
-import worker, { WORKER_VERSION } from "./index";
+import worker, { WORKER_VERSION, resetWorkerRateLimiter } from "./index";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -66,6 +66,7 @@ describe("Worker ingest endpoint", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    resetWorkerRateLimiter();
     env = createMockEnv();
   });
 
@@ -365,6 +366,26 @@ describe("Worker ingest endpoint", () => {
       const batchArgs = (env.DB.batch as ReturnType<typeof vi.fn>).mock.calls[0]!;
       expect(batchArgs[0]).toHaveLength(50);
     });
+
+    it("returns 429 before touching D1 once per-user burst budget is exceeded", async () => {
+      for (let i = 0; i < 120; i++) {
+        const ok = await worker.fetch(
+          makeRequest({ userId: "burst-user", records: [VALID_RECORD] }),
+          env,
+        );
+        expect(ok.status).toBe(200);
+      }
+
+      vi.clearAllMocks();
+      const blocked = await worker.fetch(
+        makeRequest({ userId: "burst-user", records: [VALID_RECORD] }),
+        env,
+      );
+      expect(blocked.status).toBe(429);
+      expect(Number(blocked.headers.get("Retry-After"))).toBeGreaterThan(0);
+      expect(env.DB.prepare).not.toHaveBeenCalled();
+      expect(env.DB.batch).not.toHaveBeenCalled();
+    });
   });
 });
 
@@ -377,6 +398,7 @@ describe("Worker /api/live endpoint", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    resetWorkerRateLimiter();
     env = createMockEnv();
   });
 

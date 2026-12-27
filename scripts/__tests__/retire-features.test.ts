@@ -90,8 +90,19 @@ describe("retired feature migration", () => {
     },
   );
 
-  it("reads scoped sessions without project tables and retains legacy project_ref values", async () => {
+  it("reads scoped sessions without project tables or project_ref and drops legacy index repeatably", async () => {
     db.exec(migration("023-retire-features.sql"));
+    db.exec(migration("032-drop-project-session-index.sql"));
+    db.exec(migration("032-drop-project-session-index.sql"));
+
+    expect(
+      db
+        .prepare(
+          "SELECT name FROM sqlite_schema WHERE type = 'index' AND name = 'idx_session_user_source_project'",
+        )
+        .get(),
+    ).toBeUndefined();
+
     const workerDb = {
       prepare: (sql: string) => ({
         bind: (...params: unknown[]) => ({
@@ -125,7 +136,6 @@ describe("retired feature migration", () => {
           user_messages: 2,
           assistant_messages: 3,
           total_messages: 5,
-          project_ref: null,
           model: "test-model",
         },
         {
@@ -138,7 +148,6 @@ describe("retired feature migration", () => {
           user_messages: 2,
           assistant_messages: 3,
           total_messages: 5,
-          project_ref: "abc123",
           model: "test-model",
         },
       ],

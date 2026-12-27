@@ -1291,7 +1291,7 @@ describe("POST /api/ingest/sessions", () => {
         `${BASE_URL}/api/sessions?source=${source}&kind=human&from=2026-09-13&to=2026-09-13`,
       );
       expect(response.status).toBe(200);
-      const { snapshot_at: _snapshot, ...expected } = record;
+      const { snapshot_at: _snapshot, project_ref: _projectRef, ...expected } = record;
       expect(await response.json()).toEqual({
         records: [expected],
         summary: {

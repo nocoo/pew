@@ -23,10 +23,14 @@ describe("versioned leaderboard snapshots against SQLite", () => {
     sqlite = new DatabaseSync(":memory:");
     for (const name of [
       "001-init",
+      "009-device-aliases",
       "019-organizations",
       "022-usage-evidence",
       "026-usage-accounting",
       "029-leaderboard-revision",
+      "030-device-revocations",
+      "031-d1-pressure-optimization",
+      "032-drop-project-session-index",
     ]) {
       sqlite.exec(readFileSync(`scripts/migrations/${name}.sql`, "utf8"));
     }
@@ -178,11 +182,10 @@ describe("versioned leaderboard snapshots against SQLite", () => {
         .all(...query.params)
         .map((row) => row.detail)
         .join("\n");
-      const access =
-        filters.source && !filters.fromDate
-          ? "idx_session_user_source_project (user_id=? AND source=?)"
-          : `idx_session_user_time (user_id=?${filters.fromDate ? " AND started_at>?" : ""})`;
-      expect(plan).toContain(`SEARCH sr USING INDEX ${access}`);
+      const access = filters.fromDate
+        ? /SEARCH sr USING (COVERING )?INDEX idx_session_user_time_duration \(user_id=\? AND started_at>\?\)/
+        : /SEARCH sr USING (COVERING )?INDEX (idx_session_user_time_duration|sqlite_autoindex_session_records_1) \(user_id=\?\)/;
+      expect(plan).toMatch(access);
       expect(plan).not.toMatch(/SCAN sr\b/);
     },
   );

@@ -370,7 +370,6 @@ export interface SessionRecordRow {
   user_messages: number;
   assistant_messages: number;
   total_messages: number;
-  project_ref: string | null;
   model: string | null;
 }
 

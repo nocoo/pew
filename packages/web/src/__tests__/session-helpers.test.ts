@@ -24,7 +24,6 @@ function makeSession(overrides: Partial<SessionRow> = {}): SessionRow {
     user_messages: 12,
     assistant_messages: 10,
     total_messages: 25,
-    project_ref: null,
     model: "claude-sonnet-4-20250514",
     ...overrides,
   };

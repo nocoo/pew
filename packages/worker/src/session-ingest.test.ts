@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "bun:test";
 import type { Env } from "./index";
 
 // Import the default export (Worker handler)
-import worker from "./index";
+import worker, { resetWorkerRateLimiter } from "./index";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -81,6 +81,7 @@ describe("Worker session ingest endpoint", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    resetWorkerRateLimiter();
     env = createMockEnv();
   });
 
@@ -289,7 +290,7 @@ describe("Worker session ingest endpoint", () => {
       );
     });
 
-    it("should bind correct session params in order", async () => {
+    it("should bind correct session params in order without storing retired project_ref", async () => {
       const req = makeRequest("/ingest/sessions", {
         userId: "u1",
         records: [VALID_SESSION_RECORD],
@@ -309,7 +310,6 @@ describe("Worker session ingest endpoint", () => {
         VALID_SESSION_RECORD.user_messages,
         VALID_SESSION_RECORD.assistant_messages,
         VALID_SESSION_RECORD.total_messages,
-        VALID_SESSION_RECORD.project_ref,
         VALID_SESSION_RECORD.model,
         VALID_SESSION_RECORD.snapshot_at,
       );

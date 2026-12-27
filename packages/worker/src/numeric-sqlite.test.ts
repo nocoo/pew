@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import worker, { type Env } from "./index";
+import worker, { resetWorkerRateLimiter, type Env } from "./index";
 import { checkedCountResponse } from "../../worker-read/src/count-response";
 import { accountingFixture } from "../../core/src/__test-helpers__/accounting";
 
@@ -21,6 +21,7 @@ const record = {
 };
 
 beforeEach(() => {
+  resetWorkerRateLimiter();
   batchCallSizes = [];
   sqlite = new DatabaseSync(":memory:");
   for (const file of [
@@ -30,6 +31,7 @@ beforeEach(() => {
     "026-usage-accounting.sql",
     "030-device-revocations.sql",
     "031-d1-pressure-optimization.sql",
+    "032-drop-project-session-index.sql",
   ]) {
     sqlite.exec(readFileSync(`scripts/migrations/${file}`, "utf8"));
   }
@@ -589,7 +591,7 @@ describe("numeric validation through SQLite integer affinity", () => {
     ).toBe(200);
     expect(totalChanges()).toBe(afterFirstSession);
 
-    // Changing a nullable field (project_ref null -> value) applies the update.
+    // Retired project_ref changes are ignored and never persisted; changing model still applies.
     expect(
       (
         await ingest("sessions", [
@@ -597,11 +599,24 @@ describe("numeric validation through SQLite integer affinity", () => {
         ])
       ).status,
     ).toBe(200);
-    expect(totalChanges() - afterFirstSession).toBe(1);
+    expect(totalChanges()).toBe(afterFirstSession);
     expect(
       sqlite.prepare("SELECT project_ref FROM session_records WHERE session_key='ag:steady'").get()
         ?.project_ref,
-    ).toBe("proj-hash");
+    ).toBeNull();
+
+    expect(
+      (
+        await ingest("sessions", [
+          { ...session, model: "gemini-3-flash", snapshot_at: "2026-09-01T03:00:00.000Z" },
+        ])
+      ).status,
+    ).toBe(200);
+    expect(totalChanges() - afterFirstSession).toBe(1);
+    expect(
+      sqlite.prepare("SELECT model FROM session_records WHERE session_key='ag:steady'").get()
+        ?.model,
+    ).toBe("gemini-3-flash");
   });
 
   it("skips STATE batch completely when all accounting details apply and queries STATE only for no-ops", async () => {

@@ -68,6 +68,66 @@ export interface Env {
   WORKER_SECRET: string;
 }
 
+const WORKER_INGEST_BURST_LIMIT = { maxRequests: 120, windowSeconds: 60 } as const;
+const WORKER_INGEST_HOURLY_LIMIT = { maxRequests: 600, windowSeconds: 3600 } as const;
+const WORKER_INGEST_LIMITS = [WORKER_INGEST_BURST_LIMIT, WORKER_INGEST_HOURLY_LIMIT] as const;
+const WORKER_LIMITER_SWEEP_MS = 60_000;
+
+const workerIngestWindows = new Map<string, number[]>();
+let workerLastSweepAt = 0;
+
+export function resetWorkerRateLimiter(): void {
+  workerIngestWindows.clear();
+  workerLastSweepAt = 0;
+}
+
+function checkWorkerIngestBudget(userId: string): { allowed: boolean; retryAfter: number } {
+  const now = Date.now();
+  const evaluated = WORKER_INGEST_LIMITS.map((limit) => {
+    const key = `${userId}:${limit.windowSeconds}s`;
+    const windowMs = limit.windowSeconds * 1000;
+    const cutoff = now - windowMs;
+    const timestamps = (workerIngestWindows.get(key) ?? []).filter((t) => t > cutoff);
+    return { key, limit, windowMs, timestamps };
+  });
+
+  const violated = evaluated.filter((item) => item.timestamps.length >= item.limit.maxRequests);
+  if (violated.length > 0) {
+    for (const item of evaluated) {
+      if (item.timestamps.length === 0) workerIngestWindows.delete(item.key);
+      else workerIngestWindows.set(item.key, item.timestamps);
+    }
+    let retryAfter = 1;
+    for (const item of violated) {
+      const waitSec = Math.max(
+        1,
+        Math.ceil(((item.timestamps[0] ?? now) + item.windowMs - now) / 1000),
+      );
+      if (waitSec > retryAfter) retryAfter = waitSec;
+    }
+    sweepWorkerRateLimiter(now);
+    return { allowed: false, retryAfter };
+  }
+
+  for (const item of evaluated) {
+    item.timestamps.push(now);
+    workerIngestWindows.set(item.key, item.timestamps);
+  }
+  sweepWorkerRateLimiter(now);
+  return { allowed: true, retryAfter: 0 };
+}
+
+function sweepWorkerRateLimiter(now: number): void {
+  if (now - workerLastSweepAt < WORKER_LIMITER_SWEEP_MS) return;
+  workerLastSweepAt = now;
+  const maxCutoff = now - WORKER_INGEST_HOURLY_LIMIT.windowSeconds * 1000;
+  for (const [key, timestamps] of workerIngestWindows) {
+    const live = timestamps.filter((t) => t > maxCutoff);
+    if (live.length === 0) workerIngestWindows.delete(key);
+    else if (live.length !== timestamps.length) workerIngestWindows.set(key, live);
+  }
+}
+
 // ---------------------------------------------------------------------------
 // SQL
 // ---------------------------------------------------------------------------
@@ -113,7 +173,7 @@ const SESSION_UPSERT_SQL = `INSERT INTO session_records
   (user_id, session_key, source, kind, started_at, last_message_at,
    duration_seconds, user_messages, assistant_messages, total_messages,
    project_ref, model, snapshot_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, datetime('now'))
 ON CONFLICT (user_id, session_key) DO UPDATE SET
   source = excluded.source,
   kind = excluded.kind,
@@ -123,7 +183,6 @@ ON CONFLICT (user_id, session_key) DO UPDATE SET
   user_messages = excluded.user_messages,
   assistant_messages = excluded.assistant_messages,
   total_messages = excluded.total_messages,
-  project_ref = excluded.project_ref,
   model = excluded.model,
   snapshot_at = excluded.snapshot_at,
   updated_at = datetime('now')
@@ -137,7 +196,6 @@ WHERE excluded.snapshot_at >= session_records.snapshot_at
     OR excluded.user_messages != session_records.user_messages
     OR excluded.assistant_messages != session_records.assistant_messages
     OR excluded.total_messages != session_records.total_messages
-    OR excluded.project_ref IS NOT session_records.project_ref
     OR excluded.model IS NOT session_records.model
   )`;
 
@@ -285,6 +343,14 @@ async function handleTokenIngest(body: unknown, env: Env): Promise<Response> {
   const counts = { ingested: records.length, ...(ignored ? { ignored } : {}) };
   if (records.length === 0) return Response.json(counts);
 
+  const budget = checkWorkerIngestBudget(userId);
+  if (!budget.allowed) {
+    return Response.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(budget.retryAfter) } },
+    );
+  }
+
   try {
     const stmts = records.map((r) => {
       const values = [
@@ -322,6 +388,14 @@ async function handleSessionIngest(body: unknown, env: Env): Promise<Response> {
   const counts = { ingested: records.length, ...(ignored ? { ignored } : {}) };
   if (records.length === 0) return Response.json(counts);
 
+  const budget = checkWorkerIngestBudget(userId);
+  if (!budget.allowed) {
+    return Response.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(budget.retryAfter) } },
+    );
+  }
+
   try {
     const stmts = records.map((r) =>
       env.DB.prepare(SESSION_UPSERT_SQL).bind(
@@ -335,7 +409,6 @@ async function handleSessionIngest(body: unknown, env: Env): Promise<Response> {
         r.user_messages,
         r.assistant_messages,
         r.total_messages,
-        r.project_ref,
         r.model,
         r.snapshot_at,
       ),
@@ -356,6 +429,13 @@ async function handleEvidenceIngest(body: unknown, env: Env): Promise<Response> 
   const { userId, records, ignored } = validation;
   const counts = { ingested: records.length, ...(ignored ? { ignored } : {}) };
   if (records.length === 0) return Response.json(counts);
+  const budget = checkWorkerIngestBudget(userId);
+  if (!budget.allowed) {
+    return Response.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(budget.retryAfter) } },
+    );
+  }
   try {
     await env.DB.batch(
       records.map((r) => {
@@ -453,6 +533,15 @@ export default {
         retiredAccountingAcknowledgment,
       );
       if (!validation.ok) return Response.json({ error: validation.error }, { status: 400 });
+      if (validation.records.length > 0) {
+        const budget = checkWorkerIngestBudget(validation.userId);
+        if (!budget.allowed) {
+          return Response.json(
+            { error: "Too many requests" },
+            { status: 429, headers: { "Retry-After": String(budget.retryAfter) } },
+          );
+        }
+      }
       try {
         const activeAcknowledgments =
           validation.records.length > 0

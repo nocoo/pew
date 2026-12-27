@@ -181,7 +181,6 @@ describe("GET /api/sessions", () => {
           user_messages: 12,
           assistant_messages: 10,
           total_messages: 25,
-          project_ref: "a1b2",
           model: "claude-sonnet-4-20250514",
         },
         {
@@ -194,7 +193,6 @@ describe("GET /api/sessions", () => {
           user_messages: 8,
           assistant_messages: 7,
           total_messages: 18,
-          project_ref: null,
           model: "o3",
         },
       ]);
@@ -220,7 +218,6 @@ describe("GET /api/sessions", () => {
           user_messages: 12,
           assistant_messages: 10,
           total_messages: 25,
-          project_ref: "a1b2",
           model: "claude-sonnet-4-20250514",
         },
         {
@@ -233,7 +230,6 @@ describe("GET /api/sessions", () => {
           user_messages: 8,
           assistant_messages: 7,
           total_messages: 18,
-          project_ref: null,
           model: "o3",
         },
       ]);
