@@ -15,7 +15,7 @@ function requestLocal(path: string, init: RequestInit = {}): Promise<Response> {
 
 async function runHealthcheck(): Promise<never> {
   try {
-    const res = await requestLocal("/api/live");
+    const res = await requestLocal("/api/healthz");
     process.exit(res.ok ? 0 : 1);
   } catch {
     process.exit(1);
@@ -74,6 +74,11 @@ async function runSmoke(expectedArch?: string): Promise<never> {
     }
     if (!ready) {
       throw new Error("Startup health check failed");
+    }
+
+    const healthz = await requestLocal("/api/healthz");
+    if (healthz.status !== 200 || healthz.headers.get("cache-control") !== "no-store") {
+      throw new Error("Process healthz check failed");
     }
 
     const logo = await requestLocal("/logo-80.png");

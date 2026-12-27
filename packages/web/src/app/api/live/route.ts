@@ -7,31 +7,25 @@
  */
 
 import { getDbRead } from "@/lib/db";
+import { checkDbHealth } from "@/lib/live-health";
 import { APP_VERSION } from "@/lib/version";
 
 export const dynamic = "force-dynamic";
 
-/** Timeout in ms for the DB health-check ping. */
 const DB_PING_TIMEOUT_MS = 3_000;
 
-export async function GET() {
+export async function GET(request?: Request) {
   const timestamp = new Date().toISOString();
   const uptime = Math.floor(process.uptime());
-  let database: { connected: boolean; error?: string };
+  const fresh = request ? new URL(request.url).searchParams.get("fresh") === "1" : false;
 
-  try {
-    const db = await getDbRead();
-    await Promise.race([
-      db.ping(),
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("DB ping timed out")), DB_PING_TIMEOUT_MS),
-      ),
-    ]);
-    database = { connected: true };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    database = { connected: false, error: msg.replace(/\bok\b/gi, "***") };
-  }
+  const database = await checkDbHealth(
+    async () => {
+      const db = await getDbRead();
+      await db.ping();
+    },
+    { fresh, timeoutMs: DB_PING_TIMEOUT_MS },
+  );
 
   const healthy = database.connected;
 

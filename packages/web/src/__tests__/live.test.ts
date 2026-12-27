@@ -239,4 +239,102 @@ describe("GET /api/live", () => {
     const ts = new Date(body.timestamp as string);
     expect(ts.toISOString()).toBe(body.timestamp as string);
   });
+
+  // -------------------------------------------------------------------------
+  // Health caching, coalescing, fresh bypass, and piggyback
+  // -------------------------------------------------------------------------
+
+  it("reuses recent healthy DB state within the TTL without re-pinging", async () => {
+    vi.useFakeTimers();
+    try {
+      const mockDbRead = createMockDbRead();
+      mockDbRead.ping.mockResolvedValue(undefined);
+      getDbRead.mockResolvedValue(mockDbRead);
+
+      const first = await GET(makeGetRequest());
+      const second = await GET(makeGetRequest());
+      expect(first.status).toBe(200);
+      expect(second.status).toBe(200);
+      expect(mockDbRead.ping).toHaveBeenCalledTimes(1);
+
+      vi.advanceTimersByTime(60_000);
+      const third = await GET(makeGetRequest());
+      expect(third.status).toBe(200);
+      expect(mockDbRead.ping).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("bypasses the healthy cache when ?fresh=1 is requested", async () => {
+    const mockDbRead = createMockDbRead();
+    mockDbRead.ping.mockResolvedValue(undefined);
+    getDbRead.mockResolvedValue(mockDbRead);
+
+    await GET(makeGetRequest());
+    const res = await GET(new Request("http://localhost:7020/api/live?fresh=1", { method: "GET" }));
+    expect(res.status).toBe(200);
+    expect(mockDbRead.ping).toHaveBeenCalledTimes(2);
+  });
+
+  it("coalesces concurrent probes into a single db.ping() call", async () => {
+    let resolvePing!: () => void;
+    const mockDbRead = createMockDbRead();
+    mockDbRead.ping.mockReturnValue(
+      new Promise<void>((resolve) => {
+        resolvePing = resolve;
+      }),
+    );
+    getDbRead.mockResolvedValue(mockDbRead);
+
+    const p1 = GET(makeGetRequest());
+    const p2 = GET(makeGetRequest());
+    resolvePing();
+    const [r1, r2] = await Promise.all([p1, p2]);
+    expect(r1.status).toBe(200);
+    expect(r2.status).toBe(200);
+    expect(mockDbRead.ping).toHaveBeenCalledTimes(1);
+  });
+
+  it("skips db.ping() when passive RPC traffic recently confirmed DB health", async () => {
+    const { recordDbHealthy } = await import("@/lib/live-health");
+    const mockDbRead = createMockDbRead();
+    mockDbRead.ping.mockResolvedValue(undefined);
+    getDbRead.mockResolvedValue(mockDbRead);
+
+    recordDbHealthy();
+    const res = await GET(makeGetRequest());
+    expect(res.status).toBe(200);
+    expect(mockDbRead.ping).not.toHaveBeenCalled();
+  });
+
+  it("never caches probe failures", async () => {
+    const mockDbRead = createMockDbRead();
+    mockDbRead.ping.mockRejectedValueOnce(new Error("D1 down")).mockResolvedValueOnce(undefined);
+    getDbRead.mockResolvedValue(mockDbRead);
+
+    const first = await GET(makeGetRequest());
+    expect(first.status).toBe(503);
+    const second = await GET(makeGetRequest());
+    expect(second.status).toBe(200);
+    expect(mockDbRead.ping).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("GET /api/healthz", () => {
+  it("returns 200 ok with no-store without touching the database", async () => {
+    vi.resetModules();
+    vi.doMock("@/lib/version", () => ({ APP_VERSION: "1.2.3" }));
+    const { GET } = await import("@/app/api/healthz/route");
+    const res = GET();
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body.status).toBe("ok");
+    expect(body.component).toBe("dashboard");
+    expect(body.version).toBe("1.2.3");
+    expect(typeof body.uptime).toBe("number");
+    expect(typeof body.timestamp).toBe("string");
+  });
 });
