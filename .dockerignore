@@ -5,6 +5,7 @@
 !packages/
 !packages/**
 !scripts/
+!scripts/container-main.ts
 !scripts/fix-standalone-swc-helpers.ts
 **/node_modules
 **/.next*

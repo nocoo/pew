@@ -47,9 +47,9 @@ describe("clean Linux image smoke", () => {
         "never",
         "--platform",
         "linux/amd64",
-        "--entrypoint",
-        "node",
-        "--inside",
+        "--smoke",
+        "--arch",
+        "x64",
       ]),
     );
     expect(args).toContain("AUTH_SECRET=pew-container-smoke-not-a-production-secret");

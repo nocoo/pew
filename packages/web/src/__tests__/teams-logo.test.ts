@@ -19,15 +19,6 @@ vi.mock("@/lib/r2", () => ({
   deleteTeamLogoByUrl: vi.fn(),
 }));
 
-vi.mock("sharp", () => {
-  const mockSharp = vi.fn(() => ({
-    resize: vi.fn().mockReturnThis(),
-    jpeg: vi.fn().mockReturnThis(),
-    toBuffer: vi.fn().mockResolvedValue(Buffer.from("fake-jpeg")),
-  }));
-  return { default: mockSharp };
-});
-
 import * as dbModule from "@/lib/db";
 
 const { resolveUser } = await loadMockedAuthHelpers();
@@ -37,7 +28,32 @@ const { putTeamLogo, deleteTeamLogoByUrl } = (await import("@/lib/r2")) as unkno
   deleteTeamLogoByUrl: ReturnType<typeof vi.fn>;
 };
 
-const sharp = (await import("sharp")).default as unknown as ReturnType<typeof vi.fn>;
+function makeValidPng(width = 256, height = 256): Uint8Array {
+  const buf = new Uint8Array(24);
+  buf.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+  buf.set([0x00, 0x00, 0x00, 0x0d], 8);
+  buf.set([0x49, 0x48, 0x44, 0x52], 12);
+  const view = new DataView(buf.buffer);
+  view.setUint32(16, width, false);
+  view.setUint32(20, height, false);
+  return buf;
+}
+
+function makeValidJpeg(width = 256, height = 256): Uint8Array {
+  const buf = new Uint8Array(17);
+  const view = new DataView(buf.buffer);
+  buf[0] = 0xff;
+  buf[1] = 0xd8;
+  buf[2] = 0xff;
+  buf[3] = 0xc0;
+  view.setUint16(4, 9, false);
+  buf[6] = 8;
+  view.setUint16(7, height, false);
+  view.setUint16(9, width, false);
+  buf[15] = 0xff;
+  buf[16] = 0xd9;
+  return buf;
+}
 
 function makeParams(teamId = "t1") {
   return { params: Promise.resolve({ teamId }) };
@@ -46,14 +62,20 @@ function makeParams(teamId = "t1") {
 /** Create a fake File wrapped in multipart FormData */
 function makeUploadRequest(
   teamId: string,
-  options?: { type?: string; size?: number; body?: FormData },
+  options?: { type?: string; size?: number; bytes?: Uint8Array; body?: FormData },
 ): Request {
   const formData = options?.body ?? new FormData();
   if (!options?.body) {
-    const blob = new Blob([new Uint8Array(options?.size ?? 100)], {
-      type: options?.type ?? "image/png",
-    });
-    const file = new File([blob], "logo.png", { type: options?.type ?? "image/png" });
+    const type = options?.type ?? "image/png";
+    const data =
+      options?.bytes ??
+      (options?.size !== undefined
+        ? new Uint8Array(options.size)
+        : type === "image/jpeg"
+          ? makeValidJpeg()
+          : makeValidPng());
+    const blob = new Blob([data as BlobPart], { type });
+    const file = new File([blob], type === "image/jpeg" ? "logo.jpg" : "logo.png", { type });
     formData.append("file", file);
   }
   return new Request(`http://localhost:7020/api/teams/${teamId}/logo`, {
@@ -83,12 +105,6 @@ describe("POST /api/teams/[teamId]/logo", () => {
     mockDbWrite = createMockDbWrite();
     vi.mocked(dbModule.getDbRead).mockResolvedValue(mockDbRead as never);
     vi.mocked(dbModule.getDbWrite).mockResolvedValue(mockDbWrite as never);
-    // Reset sharp mock to default
-    vi.mocked(sharp).mockReturnValue({
-      resize: vi.fn().mockReturnThis(),
-      jpeg: vi.fn().mockReturnThis(),
-      toBuffer: vi.fn().mockResolvedValue(Buffer.from("fake-jpeg")),
-    } as never);
     putTeamLogo.mockResolvedValue("https://s.zhe.to/apps/pew/teams-logo/t1/abc123.jpg");
     deleteTeamLogoByUrl.mockResolvedValue(undefined);
     mockDbRead.getTeamMembership.mockResolvedValue(null);
@@ -162,15 +178,11 @@ describe("POST /api/teams/[teamId]/logo", () => {
   it("should reject invalid image data", async () => {
     resolveUser.mockResolvedValueOnce({ userId: "u1" });
     mockDbRead.getTeamMembership.mockResolvedValueOnce("owner");
-    vi.mocked(sharp).mockReturnValue({
-      resize: vi.fn().mockReturnThis(),
-      jpeg: vi.fn().mockReturnThis(),
-      toBuffer: vi
-        .fn()
-        .mockRejectedValue(new Error("Input buffer contains unsupported image format")),
-    } as never);
 
-    const res = await POST(makeUploadRequest("t1"), makeParams());
+    const res = await POST(
+      makeUploadRequest("t1", { bytes: new Uint8Array([1, 2, 3, 4]) }),
+      makeParams(),
+    );
 
     expect(res.status).toBe(400);
     expect((await res.json()).error).toContain("Invalid image");
@@ -202,7 +214,7 @@ describe("POST /api/teams/[teamId]/logo", () => {
     const body = await res.json();
     expect(body.logoUrl).toBe(newUrl);
     expect(putTeamLogo).toHaveBeenCalledOnce();
-    expect(putTeamLogo).toHaveBeenCalledWith("t1", expect.any(Buffer));
+    expect(putTeamLogo).toHaveBeenCalledWith("t1", expect.any(Buffer), "image/png");
     // Should persist to DB
     expect(mockDbWrite.execute).toHaveBeenCalledWith("UPDATE teams SET logo_url = ? WHERE id = ?", [
       newUrl,

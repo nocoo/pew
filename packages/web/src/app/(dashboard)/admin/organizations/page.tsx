@@ -16,6 +16,7 @@ import {
   UserPlus,
 } from "@nocoo/basalt/icons";
 import { cn } from "@/lib/utils";
+import { cropLogoFile } from "@/components/crop-logo-file";
 import { ErrorBanner } from "@/components/error-banner";
 import { Banner } from "@nocoo/basalt/components/banner";
 import { Button } from "@nocoo/basalt/components/button";
@@ -743,10 +744,20 @@ export default function AdminOrganizationsPage() {
 
   // Upload logo
   const handleLogoUpload = async (org: OrgRow, file: File) => {
+    if (!file.type.startsWith("image/png") && !file.type.startsWith("image/jpeg")) {
+      setMessage({ type: "error", text: "Only PNG and JPEG images are accepted." });
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      setMessage({ type: "error", text: "File too large (max 2 MB)." });
+      return;
+    }
+
     setUploadingId(org.id);
     try {
+      const processedFile = await cropLogoFile(file);
       const formData = new FormData();
-      formData.append("file", file);
+      formData.append("file", processedFile);
       const res = await fetch(`/api/admin/organizations/${org.id}/logo`, {
         method: "POST",
         body: formData,

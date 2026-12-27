@@ -10,20 +10,18 @@
 
 import { BodyTooLargeError, readBoundedBody } from "@pew/core";
 import { NextResponse } from "next/server";
-import sharp from "sharp";
 import { resolveUser } from "@/lib/auth-helpers";
 import { unauthorizedResponse } from "@/lib/api-responses";
 import { getDbRead, getDbWrite } from "@/lib/db";
+import { MAX_LOGO_FILE_SIZE, validateLogoImage } from "@/lib/logo-image";
 import { putTeamLogo, deleteTeamLogoByUrl } from "@/lib/r2";
 
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
 
-const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2 MB
+const MAX_FILE_SIZE = MAX_LOGO_FILE_SIZE;
 const ACCEPTED_TYPES = new Set(["image/png", "image/jpeg", "image/jpg"]);
-const OUTPUT_SIZE = 256; // resize to 256x256 center-crop
-const JPEG_QUALITY = 80;
 
 // ---------------------------------------------------------------------------
 // POST — upload logo
@@ -90,21 +88,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ tea
   const arrayBuffer = await file.arrayBuffer();
   const inputBuffer = Buffer.from(arrayBuffer);
 
-  // Convert to JPEG, resize to 256x256 (center-crop), quality 80
-  let jpegBuffer: Buffer;
-  try {
-    jpegBuffer = await sharp(inputBuffer, { limitInputPixels: 16_777_216 })
-      .resize(OUTPUT_SIZE, OUTPUT_SIZE, { fit: "cover" })
-      .jpeg({ quality: JPEG_QUALITY })
-      .toBuffer();
-  } catch {
+  const validated = validateLogoImage(inputBuffer);
+  if (!validated) {
     return NextResponse.json({ error: "Invalid image file" }, { status: 400 });
   }
 
   // Upload to R2 (returns new unique CDN URL)
   let newLogoUrl: string;
   try {
-    newLogoUrl = await putTeamLogo(teamId, jpegBuffer);
+    newLogoUrl = await putTeamLogo(teamId, inputBuffer, validated.mime);
   } catch (err) {
     console.error("Failed to upload team logo to R2:", err);
     return NextResponse.json({ error: "Failed to store logo" }, { status: 500 });

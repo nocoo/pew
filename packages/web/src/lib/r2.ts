@@ -75,9 +75,9 @@ export function __resetR2ClientForTests(): void {
 // ---------------------------------------------------------------------------
 
 /** Generate a unique R2 key for a new team logo upload. */
-export function generateLogoKey(teamId: string): string {
+export function generateLogoKey(teamId: string, ext: "jpg" | "png" = "jpg"): string {
   const uniqueId = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
-  return `${TEAM_LOGO_PREFIX}/${teamId}/${uniqueId}.jpg`;
+  return `${TEAM_LOGO_PREFIX}/${teamId}/${uniqueId}.${ext}`;
 }
 
 /** Public CDN URL for a given R2 key. */
@@ -96,16 +96,20 @@ export function logoUrlToKey(url: string): string | null {
  * Store a team logo JPG in R2 with immutable caching.
  * Returns the full CDN URL.
  */
-export async function putTeamLogo(teamId: string, data: Buffer): Promise<string> {
+export async function putTeamLogo(
+  teamId: string,
+  data: Buffer,
+  contentType: "image/jpeg" | "image/png" = "image/jpeg",
+): Promise<string> {
   const { client, bucket } = getClient();
-  const key = generateLogoKey(teamId);
+  const key = generateLogoKey(teamId, contentType === "image/png" ? "png" : "jpg");
 
   await client.send(
     new PutObjectCommand({
       Bucket: bucket,
       Key: key,
       Body: data,
-      ContentType: "image/jpeg",
+      ContentType: contentType,
       CacheControl: "public, max-age=31536000, immutable",
     }),
   );
@@ -134,25 +138,29 @@ export async function deleteTeamLogoByUrl(url: string | null): Promise<void> {
 // ---------------------------------------------------------------------------
 
 /** Generate a unique R2 key for a new org logo upload. */
-export function generateOrgLogoKey(orgId: string): string {
+export function generateOrgLogoKey(orgId: string, ext: "jpg" | "png" = "jpg"): string {
   const uniqueId = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
-  return `${ORG_LOGO_PREFIX}/${orgId}/${uniqueId}.jpg`;
+  return `${ORG_LOGO_PREFIX}/${orgId}/${uniqueId}.${ext}`;
 }
 
 /**
- * Store an organization logo JPG in R2 with immutable caching.
+ * Store an organization logo in R2 with immutable caching.
  * Returns the full CDN URL.
  */
-export async function putOrgLogo(orgId: string, data: Buffer): Promise<string> {
+export async function putOrgLogo(
+  orgId: string,
+  data: Buffer,
+  contentType: "image/jpeg" | "image/png" = "image/jpeg",
+): Promise<string> {
   const { client, bucket } = getClient();
-  const key = generateOrgLogoKey(orgId);
+  const key = generateOrgLogoKey(orgId, contentType === "image/png" ? "png" : "jpg");
 
   await client.send(
     new PutObjectCommand({
       Bucket: bucket,
       Key: key,
       Body: data,
-      ContentType: "image/jpeg",
+      ContentType: contentType,
       CacheControl: "public, max-age=31536000, immutable",
     }),
   );

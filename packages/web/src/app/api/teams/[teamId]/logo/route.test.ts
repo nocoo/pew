@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "bun:test";
-import sharp from "sharp";
 import * as dbModule from "@/lib/db";
 import { POST, DELETE } from "./route";
 import { createMockDbRead, createMockDbWrite, loadMockedAuthHelpers } from "@/__tests__/test-utils";
@@ -18,15 +17,6 @@ vi.mock("@/lib/r2", () => ({
   deleteTeamLogoByUrl: vi.fn(),
 }));
 
-vi.mock("sharp", () => {
-  const mockSharp = vi.fn(() => ({
-    resize: vi.fn().mockReturnThis(),
-    jpeg: vi.fn().mockReturnThis(),
-    toBuffer: vi.fn().mockResolvedValue(Buffer.from("fake-jpeg")),
-  }));
-  return { default: mockSharp };
-});
-
 const { resolveUser } = await loadMockedAuthHelpers();
 
 const { putTeamLogo, deleteTeamLogoByUrl } = (await import("@/lib/r2")) as unknown as {
@@ -34,13 +24,24 @@ const { putTeamLogo, deleteTeamLogoByUrl } = (await import("@/lib/r2")) as unkno
   deleteTeamLogoByUrl: ReturnType<typeof vi.fn>;
 };
 
+function makeValidPng(width = 256, height = 256): Uint8Array {
+  const buf = new Uint8Array(24);
+  buf.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+  buf.set([0x00, 0x00, 0x00, 0x0d], 8);
+  buf.set([0x49, 0x48, 0x44, 0x52], 12);
+  const view = new DataView(buf.buffer);
+  view.setUint32(16, width, false);
+  view.setUint32(20, height, false);
+  return buf;
+}
+
 function makeParams(teamId = "t1") {
   return { params: Promise.resolve({ teamId }) };
 }
 
-function makeUploadRequest(teamId: string): Request {
+function makeUploadRequest(teamId: string, bytes: Uint8Array = makeValidPng()): Request {
   const formData = new FormData();
-  const blob = new Blob([new Uint8Array(100)], { type: "image/png" });
+  const blob = new Blob([bytes as BlobPart], { type: "image/png" });
   const file = new File([blob], "logo.png", { type: "image/png" });
   formData.append("file", file);
 
@@ -87,29 +88,34 @@ describe("POST /api/teams/[teamId]/logo route edge cases", () => {
     expect(response.status).toBe(413);
     expect(await response.json()).toEqual({ error: "Request body too large" });
     expect(cancel).toHaveBeenCalledOnce();
-    expect(sharp).not.toHaveBeenCalled();
     expect(putTeamLogo).not.toHaveBeenCalled();
   });
 
   it.each(["file", "extra"])("rejects extra multipart %s entries", async (field) => {
     const form = new FormData();
-    form.append("file", new File(["png"], "logo.png", { type: "image/png" }));
+    form.append("file", new File([makeValidPng() as BlobPart], "logo.png", { type: "image/png" }));
     form.append(
       field,
-      field === "file" ? new File(["png"], "other.png", { type: "image/png" }) : "value",
+      field === "file"
+        ? new File([makeValidPng() as BlobPart], "other.png", { type: "image/png" })
+        : "value",
     );
     const response = await POST(
       new Request("https://test.invalid", { method: "POST", body: form }),
       makeParams(),
     );
     expect(response.status).toBe(400);
-    expect(sharp).not.toHaveBeenCalled();
+    expect(putTeamLogo).not.toHaveBeenCalled();
   });
 
   it("limits decoded image pixels", async () => {
+    const oversized = await POST(makeUploadRequest("t1", makeValidPng(5000, 5000)), makeParams());
+    expect(oversized.status).toBe(400);
+    expect(putTeamLogo).not.toHaveBeenCalled();
+
     const response = await POST(makeUploadRequest("t1"), makeParams());
     expect(response.status).toBe(200);
-    expect(sharp).toHaveBeenCalledWith(expect.any(Buffer), { limitInputPixels: 16_777_216 });
+    expect(putTeamLogo).toHaveBeenCalledWith("t1", expect.any(Buffer), "image/png");
   });
 
   it("returns 401 when POST is unauthenticated", async () => {

@@ -30,18 +30,20 @@ vi.mock("@/lib/r2", () => ({
   deleteOrgLogoByUrl: vi.fn(),
 }));
 
-// Mock sharp
-vi.mock("sharp", () => ({
-  default: vi.fn(() => ({
-    resize: vi.fn().mockReturnThis(),
-    jpeg: vi.fn().mockReturnThis(),
-    toBuffer: vi.fn().mockResolvedValue(Buffer.from("jpeg-image")),
-  })),
-}));
-
 import { resolveAdmin } from "@/lib/admin";
 import { getDbRead, getDbWrite } from "@/lib/db";
 import { putOrgLogo, deleteOrgLogoByUrl } from "@/lib/r2";
+
+function makeValidPng(width = 256, height = 256): Uint8Array {
+  const buf = new Uint8Array(24);
+  buf.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
+  buf.set([0x00, 0x00, 0x00, 0x0d], 8);
+  buf.set([0x49, 0x48, 0x44, 0x52], 12);
+  const view = new DataView(buf.buffer);
+  view.setUint32(16, width, false);
+  view.setUint32(20, height, false);
+  return buf;
+}
 
 // ---------------------------------------------------------------------------
 // Test setup
@@ -451,14 +453,12 @@ describe("admin organization member management", () => {
       vi.mocked(putOrgLogo).mockResolvedValueOnce("https://cdn.example.com/logo.jpg");
       mockDbWrite.execute.mockResolvedValueOnce({});
 
-      const file = new File([new Uint8Array([1, 2, 3])], "logo.png", { type: "image/png" });
+      const file = new File([makeValidPng() as BlobPart], "logo.png", { type: "image/png" });
       const res = await UPLOAD_LOGO(makeFormRequest(file), makeParams("org-1"));
       expect(res.status).toBe(200);
       const json = await res.json();
       expect(json.logoUrl).toBe("https://cdn.example.com/logo.jpg");
-      expect((await import("sharp")).default).toHaveBeenCalledWith(expect.any(Buffer), {
-        limitInputPixels: 16_777_216,
-      });
+      expect(putOrgLogo).toHaveBeenCalledWith("org-1", expect.any(Buffer), "image/png");
     });
 
     it("should delete old logo when uploading new one", async () => {
@@ -470,7 +470,7 @@ describe("admin organization member management", () => {
       vi.mocked(putOrgLogo).mockResolvedValueOnce("https://cdn.example.com/new.jpg");
       mockDbWrite.execute.mockResolvedValueOnce({});
 
-      const file = new File([new Uint8Array([1, 2, 3])], "logo.png", { type: "image/png" });
+      const file = new File([makeValidPng() as BlobPart], "logo.png", { type: "image/png" });
       const res = await UPLOAD_LOGO(makeFormRequest(file), makeParams("org-1"));
       expect(res.status).toBe(200);
       expect(deleteOrgLogoByUrl).toHaveBeenCalledWith("https://cdn.example.com/old.jpg");
@@ -481,7 +481,7 @@ describe("admin organization member management", () => {
       mockDbRead.getOrganizationById.mockResolvedValueOnce({ id: "org-1" });
       vi.mocked(putOrgLogo).mockRejectedValueOnce(new Error("R2 unavailable"));
 
-      const file = new File([new Uint8Array([1, 2, 3])], "logo.png", { type: "image/png" });
+      const file = new File([makeValidPng() as BlobPart], "logo.png", { type: "image/png" });
       const res = await UPLOAD_LOGO(makeFormRequest(file), makeParams("org-1"));
       expect(res.status).toBe(500);
       const json = await res.json();
@@ -494,29 +494,28 @@ describe("admin organization member management", () => {
       mockDbRead.getOrganizationById.mockRejectedValueOnce(new Error("DB failed")); // fail on reading old logo
       vi.mocked(putOrgLogo).mockResolvedValueOnce("https://cdn.example.com/new.jpg");
 
-      const file = new File([new Uint8Array([1, 2, 3])], "logo.png", { type: "image/png" });
+      const file = new File([makeValidPng() as BlobPart], "logo.png", { type: "image/png" });
       const res = await UPLOAD_LOGO(makeFormRequest(file), makeParams("org-1"));
       expect(res.status).toBe(500);
       expect(deleteOrgLogoByUrl).toHaveBeenCalledWith("https://cdn.example.com/new.jpg");
     });
 
-    it("should return 400 when sharp fails to process the image", async () => {
+    it("should return 400 when image bytes are invalid or oversized", async () => {
       vi.mocked(resolveAdmin).mockResolvedValue(ADMIN);
       mockDbRead.getOrganizationById.mockResolvedValueOnce({ id: "org-1" });
-
-      // Make sharp throw an error
-      const sharp = (await import("sharp")) as unknown as { default: ReturnType<typeof vi.fn> };
-      sharp.default.mockImplementationOnce(() => ({
-        resize: vi.fn().mockReturnThis(),
-        jpeg: vi.fn().mockReturnThis(),
-        toBuffer: vi.fn().mockRejectedValue(new Error("Invalid image data")),
-      }));
 
       const file = new File([new Uint8Array([1, 2, 3])], "logo.png", { type: "image/png" });
       const res = await UPLOAD_LOGO(makeFormRequest(file), makeParams("org-1"));
       expect(res.status).toBe(400);
       const json = await res.json();
       expect(json.error).toBe("Invalid image file");
+
+      mockDbRead.getOrganizationById.mockResolvedValueOnce({ id: "org-1" });
+      const oversized = new File([makeValidPng(5000, 5000) as BlobPart], "big.png", {
+        type: "image/png",
+      });
+      const oversizedRes = await UPLOAD_LOGO(makeFormRequest(oversized), makeParams("org-1"));
+      expect(oversizedRes.status).toBe(400);
     });
 
     it("should handle compensating R2 delete also failing (double-fault)", async () => {
@@ -526,7 +525,7 @@ describe("admin organization member management", () => {
       vi.mocked(putOrgLogo).mockResolvedValueOnce("https://cdn.example.com/new.jpg");
       vi.mocked(deleteOrgLogoByUrl).mockRejectedValueOnce(new Error("R2 also down"));
 
-      const file = new File([new Uint8Array([1, 2, 3])], "logo.png", { type: "image/png" });
+      const file = new File([makeValidPng() as BlobPart], "logo.png", { type: "image/png" });
       const res = await UPLOAD_LOGO(makeFormRequest(file), makeParams("org-1"));
       expect(res.status).toBe(500);
     });
@@ -542,7 +541,7 @@ describe("admin organization member management", () => {
       // Old logo deletion fails — should not affect response
       vi.mocked(deleteOrgLogoByUrl).mockRejectedValueOnce(new Error("R2 cleanup failed"));
 
-      const file = new File([new Uint8Array([1, 2, 3])], "logo.png", { type: "image/png" });
+      const file = new File([makeValidPng() as BlobPart], "logo.png", { type: "image/png" });
       const res = await UPLOAD_LOGO(makeFormRequest(file), makeParams("org-1"));
       expect(res.status).toBe(200);
       const json = await res.json();

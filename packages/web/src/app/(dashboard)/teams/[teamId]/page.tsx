@@ -35,6 +35,7 @@ import { InviteDialog, useInviteDialog } from "@/components/teams/invite-dialog"
 import { useSeasonRegistration, type AvailableSeason } from "@/hooks/use-season-registration";
 import { formatSeasonDate } from "@/lib/seasons";
 import { UserProfileDialog } from "@/components/user-profile-dialog";
+import { cropLogoFile } from "@/components/crop-logo-file";
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -368,8 +369,17 @@ export default function TeamDetailPage() {
     }
 
     setUploadingLogo(true);
+    let processedFile: File;
+    try {
+      processedFile = await cropLogoFile(file);
+    } catch {
+      setMessage({ type: "error", text: "Invalid image file." });
+      setUploadingLogo(false);
+      return;
+    }
+
     const formData = new FormData();
-    formData.append("file", file);
+    formData.append("file", processedFile);
 
     try {
       const res = await fetch(`/api/teams/${teamId}/logo`, {

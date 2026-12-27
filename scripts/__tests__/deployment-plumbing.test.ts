@@ -79,8 +79,12 @@ describe("Docker CD contract", () => {
     expect(compose).toContain("127.0.0.1:17020:7020");
     expect(compose).toContain("mem_limit: 8000000000\n");
     expect(compose).toContain("networks:\n  edge:\n    external: true");
-    expect(compose).toContain("redirect:'error'");
-    expect(compose).toContain("Host:'pew.md','X-Forwarded-Proto':'https'");
+    expect(compose).toContain(
+      "      test:\n        - CMD\n        - /app/pew\n        - --healthcheck",
+    );
     expect(compose).not.toMatch(/NODE_OPTIONS|CF_|AUTH_|WORKER_|build:/);
+    const entrypoint = source("scripts/container-main.ts");
+    expect(entrypoint).toContain('redirect: "error"');
+    expect(entrypoint).toContain('Host: "pew.md", "X-Forwarded-Proto": "https"');
   });
 });

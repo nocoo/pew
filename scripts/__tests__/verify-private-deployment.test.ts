@@ -43,8 +43,7 @@ if scenario == 'stopped': container['State']['Running'] = False
 def command(args, **kwargs):
     if args == ['docker','image','inspect',reference]: return json.dumps([image])
     if args == ['docker','inspect','pew-app']: return json.dumps([container])
-    if args[:5] == ['docker','exec','pew-app','node','-p']:
-        assert args[5] == "JSON.parse(require('fs').readFileSync('/app/packages/web/package.json')).version"
+    if args == ['docker','exec','pew-app','/app/pew','--version']:
         return 'invalid' if scenario == 'package' else '3.4.0'
     raise AssertionError('Unexpected command')
 subprocess.check_output = command
