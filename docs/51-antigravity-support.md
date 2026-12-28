@@ -51,6 +51,13 @@ Missing or ambiguous attributions fail closed. Unknown fields are skipped
 without inspecting their opaque bytes. Invalid, unsafe or contradictory counters
 must not be guessed or silently clamped into valid usage.
 
+Steps with terminal `CortexStepStatus` values (`3 = DONE`, `5 = CLEARED`,
+`6 = CANCELED`, `7 = ERROR`, `12 = INTERRUPTED`) and nonzero `ModelUsageStats`
+are counted; non-terminal in-flight statuses (`0/1/2/8/9/11`) and `4 = INVALID`
+are excluded. Long conversations transition compacted earlier steps from `DONE`
+to `CLEARED` while retaining their `ModelUsageStats`, so counting `CLEARED`
+prevents both dropped historical usage and false zero-valued tombstones.
+
 The installed `codeium_common.proto` descriptor declares `proto3`. Usage fields
 2/3/4/5/9/10 are ordinary `uint64` scalars without `proto3_optional` or a oneof:
 they have implicit presence and omitted values mean zero, not unavailable data.

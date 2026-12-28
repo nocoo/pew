@@ -16,7 +16,7 @@ import { LocalQueue } from "../storage/local-queue.js";
 import { inclusiveAccounting } from "../utils/accounting.js";
 
 vi.mock("../parsers/antigravity.js", () => ({
-  ANTIGRAVITY_CACHE_VERSION: 1,
+  ANTIGRAVITY_CACHE_VERSION: 2,
   readAntigravitySource: vi.fn(),
 }));
 const reader = vi.mocked(readAntigravitySource);

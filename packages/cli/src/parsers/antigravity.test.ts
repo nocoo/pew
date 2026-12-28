@@ -154,6 +154,38 @@ describe("Antigravity private SQLite snapshot", () => {
     expect((await readAntigravitySource([f.root])).deltas).toEqual(result.deltas);
   });
 
+  it("counts all terminal usage statuses (DONE, CLEARED, CANCELED, ERROR, INTERRUPTED) and skips in-flight/INVALID", async () => {
+    const f = await fixture();
+    // Terminal statuses with usage: 3=DONE, 5=CLEARED, 6=CANCELED, 7=ERROR, 12=INTERRUPTED
+    f.step(1, metadata(1_700_000_001, { 1: 1533, 2: 100, 3: 10 }), 15, 3);
+    f.step(2, metadata(1_700_000_002, { 1: 1533, 2: 200, 3: 20 }), 15, 5);
+    f.step(3, metadata(1_700_000_003, { 1: 1533, 2: 300, 3: 30 }), 15, 6);
+    f.step(4, metadata(1_700_000_004, { 1: 1533, 2: 400, 3: 40 }), 15, 7);
+    f.step(5, metadata(1_700_000_005, { 1: 1533, 2: 500, 3: 50 }), 15, 12);
+    // Non-terminal & INVALID statuses must be excluded even if usage is present
+    for (const [idx, status] of [
+      [6, 0],
+      [7, 1],
+      [8, 2],
+      [9, 4],
+      [10, 8],
+      [11, 9],
+      [12, 11],
+    ] as const) {
+      f.step(idx, metadata(1_700_000_000 + idx, { 1: 1533, 2: 999, 3: 99 }), 15, status);
+    }
+    f.gen(1, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], "gemini-4-neon");
+
+    const before = await readAntigravitySource([f.root]);
+    expect(before.stepCount).toBe(5);
+    expect(before.deltas.map((d) => d.tokens.inputTokens)).toEqual([100, 200, 300, 400, 500]);
+
+    // Clearing a DONE step (3 -> 5) during context compaction must preserve identical deltas
+    f.db.prepare("UPDATE steps SET status = 5 WHERE idx = 1").run();
+    const after = await readAntigravitySource([f.root]);
+    expect(after.deltas).toEqual(before.deltas);
+  });
+
   it("reads WAL-only changes while leaving the main, WAL and shm byte-identical", async () => {
     const f = await fixture(true);
     f.step(1, metadata(1_700_000_000, { 2: 10, 3: 5 }));

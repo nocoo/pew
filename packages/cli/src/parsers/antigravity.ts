@@ -16,7 +16,8 @@ import { isAllZero } from "../utils/token-delta.js";
 import { usageLabel } from "../utils/usage-evidence.js";
 import type { ParsedDelta } from "./claude.js";
 
-export const ANTIGRAVITY_CACHE_VERSION = 1;
+export const ANTIGRAVITY_CACHE_VERSION = 2;
+const TERMINAL_USAGE_STATUSES = new Set([3, 5, 6, 7, 12]);
 
 export interface SqliteDb {
   prepare(sql: string): { all(): unknown[] };
@@ -485,7 +486,7 @@ async function readDatabase(path: string, opener: (path: string) => SqliteDb, sn
         decoded.usage?.modelEnum ?? null,
       );
       if (resolvedModel) lastModel = resolvedModel;
-      if (step.status !== 3 || !decoded.usage) continue;
+      if (!TERMINAL_USAGE_STATUSES.has(step.status) || !decoded.usage) continue;
       const usage = decoded.usage;
       const tokens = {
         inputTokens: usage.input,

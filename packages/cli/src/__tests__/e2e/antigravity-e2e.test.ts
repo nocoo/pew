@@ -440,7 +440,7 @@ describe("CLI E2E: real Antigravity SQLite/WAL accounting", () => {
       expect(sessions.sources.antigravity).toBe(2);
 
       const cursor = (await new CursorStore(stateDir).load()).antigravity;
-      expect(cursor).toMatchObject({ dbCount: 2, cacheVersion: 1 });
+      expect(cursor).toMatchObject({ dbCount: 2, cacheVersion: 2 });
       expect(Object.keys(cursor?.dbs ?? {}).sort()).toEqual([path, secondPath].sort());
 
       const remote = server();
