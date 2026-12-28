@@ -1,4 +1,9 @@
-import { describe, it, expect } from "bun:test";
+import { Database } from "bun:sqlite";
+import { describe, it, expect, beforeEach, afterEach } from "bun:test";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { openSessionDb } from "../parsers/opencode-sqlite-db.js";
 import {
   collectOpenCodeSqliteSessions,
   type SessionRow,
@@ -338,5 +343,112 @@ describe("collectOpenCodeSqliteSessions", () => {
     expect(result).toHaveLength(1);
     // Should use session table time_created / time_updated as fallback
     expect(result[0].durationSeconds).toBe(300);
+  });
+
+  it("should extract model.id from OpenCode v2 object model", () => {
+    const sessions = [sessionRow("ses_v2")];
+    const messages: SessionMessageRow[] = [
+      {
+        session_id: "ses_v2",
+        role: "assistant",
+        time_created: 1771120749000,
+        data: JSON.stringify({
+          model: { providerID: "anthropic", id: "claude-sonnet-4-5" },
+          time: { created: 1771120749059, completed: 1771120822000 },
+        }),
+      },
+    ];
+    const result = collectOpenCodeSqliteSessions(sessions, messages);
+    expect(result).toHaveLength(1);
+    expect(result[0].model).toBe("claude-sonnet-4-5");
+  });
+});
+
+describe("openSessionDb (OpenCode v1/v2 SQLite schemas)", () => {
+  let tempDir: string;
+
+  beforeEach(async () => {
+    tempDir = await mkdtemp(join(tmpdir(), "pew-opencode-sess-db-"));
+  });
+
+  afterEach(async () => {
+    await rm(tempDir, { recursive: true, force: true });
+  });
+
+  it("reads OpenCode v2-only databases (session_v2 + session_message) without session/message tables", () => {
+    const dbPath = join(tempDir, "opencode-v2.db");
+    const db = new Database(dbPath);
+    db.exec(`
+      CREATE TABLE session_v2 (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        title TEXT,
+        time_created INTEGER NOT NULL,
+        time_updated INTEGER NOT NULL
+      );
+      CREATE TABLE session_message (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        type TEXT NOT NULL,
+        seq INTEGER NOT NULL,
+        time_created INTEGER NOT NULL,
+        time_updated INTEGER NOT NULL,
+        data TEXT NOT NULL
+      );
+    `);
+    db.prepare("INSERT INTO session_v2 VALUES (?, ?, ?, ?, ?)").run(
+      "ses_v2",
+      "proj_1",
+      "V2 Session",
+      1771120700000,
+      1771120900000,
+    );
+    db.prepare("INSERT INTO session_message VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+      "m1",
+      "ses_v2",
+      "user",
+      1,
+      1771120700000,
+      1771120700000,
+      JSON.stringify({ text: "hi", time: { created: 1771120700000 } }),
+    );
+    db.prepare("INSERT INTO session_message VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+      "m2",
+      "ses_v2",
+      "assistant",
+      2,
+      1771120800000,
+      1771120800000,
+      JSON.stringify({
+        model: { providerID: "openai", id: "gpt-5.4" },
+        time: { created: 1771120800000, completed: 1771120850000 },
+      }),
+    );
+    db.close();
+
+    const handle = openSessionDb(dbPath);
+    expect(handle).not.toBeNull();
+    const sessions = handle!.querySessions(0);
+    const messages = handle!.querySessionMessages(sessions.map((s) => s.id));
+    handle!.close();
+
+    const snapshots = collectOpenCodeSqliteSessions(sessions, messages);
+    expect(snapshots).toHaveLength(1);
+    expect(snapshots[0]).toMatchObject({
+      sessionKey: "opencode:ses_v2",
+      userMessages: 1,
+      assistantMessages: 1,
+      totalMessages: 2,
+      model: "gpt-5.4",
+    });
+  });
+
+  it("returns null when database has neither session nor session_v2 table", () => {
+    const dbPath = join(tempDir, "opencode-empty.db");
+    const db = new Database(dbPath);
+    db.exec("CREATE TABLE migration (name TEXT PRIMARY KEY)");
+    db.close();
+
+    expect(openSessionDb(dbPath)).toBeNull();
   });
 });

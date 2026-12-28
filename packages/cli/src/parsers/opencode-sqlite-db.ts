@@ -89,13 +89,36 @@ function getSqliteOpener(): ((dbPath: string) => SqliteDb) | null {
   return null;
 }
 
+function listTables(db: SqliteDb): Set<string> {
+  const rows = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as Array<{
+    name: string;
+  }>;
+  return new Set(rows.map((row) => row.name));
+}
+
+function mergeById<T extends { id: string }>(
+  primary: T[],
+  fallback: T[],
+  compare: (a: T, b: T) => number,
+): T[] {
+  if (fallback.length === 0) return primary;
+  if (primary.length === 0) return fallback;
+  const seen = new Set(primary.map((row) => row.id));
+  const merged = [...primary];
+  for (const row of fallback) {
+    if (!seen.has(row.id)) merged.push(row);
+  }
+  merged.sort(compare);
+  return merged;
+}
+
 /**
  * Open an OpenCode SQLite database in read-only mode
  * and return a queryMessages function for use with parseOpenCodeSqlite().
  *
- * Uses bun:sqlite under Bun runtime and node:sqlite under Node.js (>= 22.5)
- * for cross-runtime SQLite access with zero native dependencies.
- * Returns null if the database cannot be opened.
+ * Supports both OpenCode v2 (`session_message` / `session_v2`) and v1 (`message`),
+ * as well as upgraded databases containing both table sets.
+ * Returns null if the database cannot be opened or contains no message table.
  */
 export function openMessageDb(
   dbPath: string,
@@ -110,15 +133,49 @@ export function openMessageDb(
     return null;
   }
 
-  const stmt = db.prepare(
-    `SELECT id, session_id, time_created, json_extract(data, '$.role') as role, data
-     FROM message
-     WHERE time_created >= ?
-     ORDER BY time_created ASC`,
-  );
+  let v2Stmt: SqliteStmt | null = null;
+  let v1Stmt: SqliteStmt | null = null;
+  try {
+    const tables = listTables(db);
+    if (tables.has("session_message")) {
+      v2Stmt = db.prepare(
+        tables.has("session_v2")
+          ? `SELECT m.id, m.session_id, m.time_created, m.type as role, m.data
+             FROM session_message m
+             LEFT JOIN session_v2 s ON s.id = m.session_id
+             WHERE m.time_created >= ?
+               AND (s.fork_session_id IS NULL OR m.time_created >= s.time_created)
+             ORDER BY m.time_created ASC`
+          : `SELECT id, session_id, time_created, type as role, data
+             FROM session_message
+             WHERE time_created >= ?
+             ORDER BY time_created ASC`,
+      );
+    }
+    if (tables.has("message")) {
+      v1Stmt = db.prepare(
+        `SELECT id, session_id, time_created, json_extract(data, '$.role') as role, data
+         FROM message
+         WHERE time_created >= ?
+         ORDER BY time_created ASC`,
+      );
+    }
+  } catch {
+    db.close();
+    return null;
+  }
+
+  if (!v2Stmt && !v1Stmt) {
+    db.close();
+    return null;
+  }
 
   return {
-    queryMessages: (lastTimeCreated: number) => stmt.all(lastTimeCreated) as MessageRow[],
+    queryMessages: (lastTimeCreated: number) => {
+      const v2Rows = v2Stmt ? (v2Stmt.all(lastTimeCreated) as MessageRow[]) : [];
+      const v1Rows = v1Stmt ? (v1Stmt.all(lastTimeCreated) as MessageRow[]) : [];
+      return mergeById(v2Rows, v1Rows, (a, b) => a.time_created - b.time_created);
+    },
     close: () => db.close(),
   };
 }
@@ -129,11 +186,16 @@ export type QuerySessionsFn = (lastTimeUpdated: number) => SessionRow[];
 /** Function type for querying messages belonging to given session IDs */
 export type QuerySessionMessagesFn = (sessionIds: string[]) => SessionMessageRow[];
 
+interface KeyedSessionMessageRow extends SessionMessageRow {
+  id: string;
+}
+
 /**
  * Open an OpenCode SQLite database in read-only mode
  * and return session query functions for use with collectOpenCodeSqliteSessions().
  *
- * Returns null if the database cannot be opened.
+ * Supports both OpenCode v2 (`session_v2` / `session_message`) and v1 (`session` / `message`).
+ * Returns null if the database cannot be opened or contains no session tables.
  */
 export function openSessionDb(dbPath: string): {
   querySessions: QuerySessionsFn;
@@ -150,38 +212,81 @@ export function openSessionDb(dbPath: string): {
     return null;
   }
 
-  const sessionStmt = db.prepare(
-    `SELECT id, project_id, title, time_created, time_updated
-     FROM session
-     WHERE time_updated >= ?
-     ORDER BY time_updated ASC`,
-  );
+  let v2SessionStmt: SqliteStmt | null = null;
+  let v1SessionStmt: SqliteStmt | null = null;
+  let hasV2Messages = false;
+  let hasV1Messages = false;
+  try {
+    const tables = listTables(db);
+    if (tables.has("session_v2")) {
+      v2SessionStmt = db.prepare(
+        `SELECT id, project_id, title, time_created, time_updated
+         FROM session_v2
+         WHERE time_updated >= ?
+         ORDER BY time_updated ASC`,
+      );
+      hasV2Messages = tables.has("session_message");
+    }
+    if (tables.has("session")) {
+      v1SessionStmt = db.prepare(
+        `SELECT id, project_id, title, time_created, time_updated
+         FROM session
+         WHERE time_updated >= ?
+         ORDER BY time_updated ASC`,
+      );
+      hasV1Messages = tables.has("message");
+    }
+  } catch {
+    db.close();
+    return null;
+  }
+
+  if (!v2SessionStmt && !v1SessionStmt) {
+    db.close();
+    return null;
+  }
 
   return {
-    querySessions: (lastTimeUpdated: number) => sessionStmt.all(lastTimeUpdated) as SessionRow[],
+    querySessions: (lastTimeUpdated: number) => {
+      const v2Rows = v2SessionStmt ? (v2SessionStmt.all(lastTimeUpdated) as SessionRow[]) : [];
+      const v1Rows = v1SessionStmt ? (v1SessionStmt.all(lastTimeUpdated) as SessionRow[]) : [];
+      return mergeById(v2Rows, v1Rows, (a, b) => a.time_updated - b.time_updated);
+    },
 
     querySessionMessages: (sessionIds: string[]) => {
       if (sessionIds.length === 0) return [];
-      // SQLite has a 999 parameter limit. Batch session IDs into chunks
-      // of 500 to stay well under the limit.
       const CHUNK_SIZE = 500;
-      const results: SessionMessageRow[] = [];
+      const v2Results: KeyedSessionMessageRow[] = [];
+      const v1Results: KeyedSessionMessageRow[] = [];
       for (let i = 0; i < sessionIds.length; i += CHUNK_SIZE) {
         const chunk = sessionIds.slice(i, i + CHUNK_SIZE);
         const placeholders = chunk.map(() => "?").join(",");
-        const stmt = db.prepare(
-          `SELECT session_id, json_extract(data, '$.role') as role, time_created, data
-           FROM message
-           WHERE session_id IN (${placeholders})
-           ORDER BY time_created ASC`,
-        );
-        results.push(...(stmt.all(...chunk) as SessionMessageRow[]));
+        if (hasV2Messages) {
+          const stmt = db.prepare(
+            `SELECT id, session_id, type as role, time_created, data
+             FROM session_message
+             WHERE session_id IN (${placeholders})
+             ORDER BY time_created ASC`,
+          );
+          v2Results.push(...(stmt.all(...chunk) as KeyedSessionMessageRow[]));
+        }
+        if (hasV1Messages) {
+          const stmt = db.prepare(
+            `SELECT id, session_id, json_extract(data, '$.role') as role, time_created, data
+             FROM message
+             WHERE session_id IN (${placeholders})
+             ORDER BY time_created ASC`,
+          );
+          v1Results.push(...(stmt.all(...chunk) as KeyedSessionMessageRow[]));
+        }
       }
-      // Re-sort across chunks to maintain global time_created order
-      if (sessionIds.length > CHUNK_SIZE) {
-        results.sort((a, b) => a.time_created - b.time_created);
-      }
-      return results;
+      const merged = mergeById(v2Results, v1Results, (a, b) => a.time_created - b.time_created);
+      return merged.map(({ session_id, role, time_created, data }) => ({
+        session_id,
+        role,
+        time_created,
+        data,
+      }));
     },
 
     close: () => db.close(),

@@ -14,6 +14,25 @@ export interface OpenCodeFileResult {
   lastCacheWrite?: number | null;
 }
 
+export function extractOpenCodeModel(msg: Record<string, unknown>): string | null {
+  if (typeof msg.modelID === "string" && msg.modelID.trim()) return msg.modelID.trim();
+  if (typeof msg.model === "string" && msg.model.trim()) return msg.model.trim();
+  if (msg.model && typeof msg.model === "object" && !Array.isArray(msg.model)) {
+    const id = (msg.model as Record<string, unknown>).id;
+    if (typeof id === "string" && id.trim()) return id.trim();
+  }
+  return null;
+}
+
+export function extractOpenCodeProvider(msg: Record<string, unknown>): string | null {
+  if (typeof msg.providerID === "string" && msg.providerID.trim()) return msg.providerID.trim();
+  if (msg.model && typeof msg.model === "object" && !Array.isArray(msg.model)) {
+    const providerID = (msg.model as Record<string, unknown>).providerID;
+    if (typeof providerID === "string" && providerID.trim()) return providerID.trim();
+  }
+  return null;
+}
+
 export function openCodeAccounting(
   tokens: TokenDelta,
   msg: Record<string, unknown>,
@@ -49,7 +68,7 @@ export function openCodeAccounting(
     {
       origin: "opencode:message",
       model,
-      provider: typeof msg.providerID === "string" ? msg.providerID : null,
+      provider: extractOpenCodeProvider(msg),
       aggregate: !!previous,
       quality: previous ? "derived" : "reported",
       reportedCosts: cost ? [cost] : [],
@@ -145,13 +164,7 @@ export async function parseOpenCodeFile(opts: {
     return { delta: null, messageKey, lastTotals };
   }
 
-  // Extract model
-  const model =
-    typeof msg.modelID === "string"
-      ? msg.modelID.trim()
-      : typeof msg.model === "string"
-        ? (msg.model as string).trim()
-        : "unknown";
+  const model = extractOpenCodeModel(msg) ?? "unknown";
 
   return {
     delta: {

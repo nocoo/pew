@@ -1,7 +1,7 @@
 import { stat } from "node:fs/promises";
 import type { Source } from "@pew/core";
 import type { ParsedDelta } from "./claude.js";
-import { normalizeOpenCodeTokens, openCodeAccounting } from "./opencode.js";
+import { extractOpenCodeModel, normalizeOpenCodeTokens, openCodeAccounting } from "./opencode.js";
 import { isAllZero } from "../utils/token-delta.js";
 import { coerceEpochMs } from "../utils/time.js";
 
@@ -84,13 +84,8 @@ export function processOpenCodeMessages(
     const timestampMs = coerceEpochMs(time?.completed) || coerceEpochMs(time?.created);
     if (!timestampMs) continue;
 
-    // Extract model
-    const model =
-      typeof msg.modelID === "string"
-        ? msg.modelID.trim()
-        : typeof msg.model === "string"
-          ? (msg.model as string).trim()
-          : "unknown";
+    // Extract model (v1: modelID / string model; v2: model.id)
+    const model = extractOpenCodeModel(msg) ?? "unknown";
 
     deltas.push({
       source: "opencode" as Source,

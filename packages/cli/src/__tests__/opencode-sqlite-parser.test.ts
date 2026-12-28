@@ -1,7 +1,9 @@
+import { Database } from "bun:sqlite";
 import { describe, it, expect, beforeEach, afterEach } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { openMessageDb } from "../parsers/opencode-sqlite-db.js";
 import {
   parseOpenCodeSqlite,
   processOpenCodeMessages,
@@ -424,5 +426,199 @@ describe("parseOpenCodeSqlite (integration)", () => {
 
     expect(result.deltas).toHaveLength(0);
     expect(result.inode).toBe(0);
+  });
+
+  it("should extract model.id and model.providerID from OpenCode v2 object model", () => {
+    const rows: MessageRow[] = [
+      msgRow(
+        "msg_v2",
+        "ses_v2",
+        1771120822000,
+        JSON.stringify({
+          model: { providerID: "anthropic", id: "claude-sonnet-4-5", variant: "high" },
+          time: { created: 1771120749059, completed: 1771120822000 },
+          tokens: { input: 1000, output: 200, reasoning: 50, cache: { read: 300, write: 100 } },
+          cost: 0.012,
+        }),
+        "assistant",
+      ),
+    ];
+
+    const result = processOpenCodeMessages(rows, true);
+    expect(result.deltas).toHaveLength(1);
+    expect(result.deltas[0].model).toBe("claude-sonnet-4-5");
+    expect(result.deltas[0].tokens).toEqual({
+      inputTokens: 1100,
+      cachedInputTokens: 300,
+      outputTokens: 200,
+      reasoningOutputTokens: 50,
+    });
+    expect(result.deltas[0].accounting?.provider).toBe("anthropic");
+  });
+});
+
+describe("openMessageDb (OpenCode v1/v2 SQLite schemas)", () => {
+  let tempDir: string;
+
+  beforeEach(async () => {
+    tempDir = await mkdtemp(join(tmpdir(), "pew-opencode-db-test-"));
+  });
+
+  afterEach(async () => {
+    await rm(tempDir, { recursive: true, force: true });
+  });
+
+  it("reads OpenCode v2-only databases (session_message + session_v2) without message table and excludes pre-fork copies", () => {
+    const dbPath = join(tempDir, "opencode-v2.db");
+    const db = new Database(dbPath);
+    db.exec(`
+      CREATE TABLE session_v2 (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        fork_session_id TEXT,
+        title TEXT,
+        time_created INTEGER NOT NULL,
+        time_updated INTEGER NOT NULL
+      );
+      CREATE TABLE session_message (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        type TEXT NOT NULL,
+        seq INTEGER NOT NULL,
+        time_created INTEGER NOT NULL,
+        time_updated INTEGER NOT NULL,
+        data TEXT NOT NULL
+      );
+    `);
+    db.prepare("INSERT INTO session_v2 VALUES (?, ?, ?, ?, ?, ?)").run(
+      "ses_main",
+      "proj_1",
+      null,
+      "Main",
+      1000,
+      3000,
+    );
+    db.prepare("INSERT INTO session_v2 VALUES (?, ?, ?, ?, ?, ?)").run(
+      "ses_fork",
+      "proj_1",
+      "ses_main",
+      "Fork",
+      2500,
+      4000,
+    );
+    const v2Data = JSON.stringify({
+      model: { providerID: "openai", id: "gpt-5.4" },
+      time: { created: 1771120749059, completed: 1771120822000 },
+      tokens: { input: 500, output: 100, reasoning: 0, cache: { read: 50, write: 0 } },
+    });
+    db.prepare("INSERT INTO session_message VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+      "msg_1",
+      "ses_main",
+      "assistant",
+      1,
+      2000,
+      2000,
+      v2Data,
+    );
+    // Copied pre-fork message (time_created 2000 < fork session time_created 2500) must be excluded
+    db.prepare("INSERT INTO session_message VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+      "msg_fork_old",
+      "ses_fork",
+      "assistant",
+      1,
+      2000,
+      2000,
+      v2Data,
+    );
+    // New post-fork message (time_created 3000 >= 2500) must be included
+    db.prepare("INSERT INTO session_message VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+      "msg_fork_new",
+      "ses_fork",
+      "assistant",
+      2,
+      3000,
+      3000,
+      v2Data,
+    );
+    db.close();
+
+    const handle = openMessageDb(dbPath);
+    expect(handle).not.toBeNull();
+    const rows = handle!.queryMessages(0);
+    handle!.close();
+
+    expect(rows.map((r) => [r.id, r.role])).toEqual([
+      ["msg_1", "assistant"],
+      ["msg_fork_new", "assistant"],
+    ]);
+    const parsed = processOpenCodeMessages(rows);
+    expect(parsed.deltas).toHaveLength(2);
+    expect(parsed.deltas[0].model).toBe("gpt-5.4");
+  });
+
+  it("merges and deduplicates dual v1 + v2 databases preferring session_message", () => {
+    const dbPath = join(tempDir, "opencode-dual.db");
+    const db = new Database(dbPath);
+    db.exec(`
+      CREATE TABLE message (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        time_created INTEGER NOT NULL,
+        data TEXT NOT NULL
+      );
+      CREATE TABLE session_message (
+        id TEXT PRIMARY KEY,
+        session_id TEXT NOT NULL,
+        type TEXT NOT NULL,
+        seq INTEGER NOT NULL,
+        time_created INTEGER NOT NULL,
+        time_updated INTEGER NOT NULL,
+        data TEXT NOT NULL
+      );
+    `);
+    db.prepare("INSERT INTO message VALUES (?, ?, ?, ?)").run(
+      "msg_v1_only",
+      "ses_1",
+      1000,
+      assistantData(),
+    );
+    db.prepare("INSERT INTO message VALUES (?, ?, ?, ?)").run(
+      "msg_migrated",
+      "ses_1",
+      2000,
+      assistantData({ modelID: "old-model" }),
+    );
+    db.prepare("INSERT INTO session_message VALUES (?, ?, ?, ?, ?, ?, ?)").run(
+      "msg_migrated",
+      "ses_1",
+      "assistant",
+      1,
+      2000,
+      2000,
+      JSON.stringify({
+        model: { id: "new-model", providerID: "anthropic" },
+        time: { created: 1771120749059, completed: 1771120822000 },
+        tokens: { input: 100, output: 20, reasoning: 0, cache: { read: 0, write: 0 } },
+      }),
+    );
+    db.close();
+
+    const handle = openMessageDb(dbPath);
+    expect(handle).not.toBeNull();
+    const rows = handle!.queryMessages(0);
+    handle!.close();
+
+    expect(rows.map((r) => r.id)).toEqual(["msg_v1_only", "msg_migrated"]);
+    const parsed = processOpenCodeMessages(rows);
+    expect(parsed.deltas.map((d) => d.model)).toEqual(["claude-opus-4.6", "new-model"]);
+  });
+
+  it("returns null instead of throwing when database has neither message nor session_message table", () => {
+    const dbPath = join(tempDir, "opencode-empty.db");
+    const db = new Database(dbPath);
+    db.exec("CREATE TABLE migration (name TEXT PRIMARY KEY)");
+    db.close();
+
+    expect(openMessageDb(dbPath)).toBeNull();
   });
 });

@@ -9,6 +9,7 @@
 import type { SessionSnapshot, Source } from "@pew/core";
 import { hashProjectRef } from "../utils/hash-project-ref.js";
 import { coerceEpochMs } from "../utils/time.js";
+import { extractOpenCodeModel } from "./opencode.js";
 
 /** Row shape from the session table */
 export interface SessionRow {
@@ -97,13 +98,8 @@ export function collectOpenCodeSqliteSessions(
           }
         }
 
-        // Track model from assistant messages
-        const model =
-          typeof data.modelID === "string"
-            ? data.modelID.trim()
-            : typeof data.model === "string"
-              ? (data.model as string).trim()
-              : null;
+        // Track model from assistant messages (v1: modelID / string model; v2: model.id)
+        const model = extractOpenCodeModel(data);
         if (model) {
           lastModel = model;
         }
