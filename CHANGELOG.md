@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+## v3.7.12
+
+### Changed
+
+- Remove the 60-second in-memory `LIVE_HEALTH_TTL_MS` cache and passive RPC piggyback from `GET /api/live` in `@pew/web`, tighten the DB ping timeout to a shared 2,000 ms deadline (`withDeadline`), add `Content-Type: application/json; charset=utf-8`, `X-Robots-Tag: noindex`, `X-Content-Type-Options: nosniff`, `checks.db`, and fail-closed `503` with `status: "down"` and structured `console.error` (no raw error leak).
+- Align `/api/live` in `@pew/worker` (`pew-ingest`) and `@pew/worker-read` (`worker-read`) with `system1-live` B2 (`!env.DB` guard, `SELECT 1 AS ok` with `row?.ok === 1`, 2,000 ms `withDeadline`, `status: "down"`, `checks.db`, required headers, no raw error leak); Workers remain manual deploy.
+
+### Operations
+
+- Scoped Web release: root and `@pew/web` bumped to `3.7.12`. `@nocoo/pew` CLI (`3.5.2`), `@pew/core` (`3.5.0`), `@pew/worker` (`3.3.6`), and `@pew/worker-read` (`3.4.3`) remain unchanged (Workers pending manual `cf deploy`).
+
 ## v3.7.11
 
 ### Changed
