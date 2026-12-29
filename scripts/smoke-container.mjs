@@ -67,8 +67,12 @@ export async function verifyStartup({ expectedVersion, fetchImpl = fetch, sleep 
       const live = await response.json();
       if (
         response.status === 503 &&
+        response.headers.get("content-type") === "application/json; charset=utf-8" &&
         response.headers.get("cache-control") === "no-store" &&
-        live.status === "error" &&
+        response.headers.get("x-robots-tag") === "noindex" &&
+        response.headers.get("x-content-type-options") === "nosniff" &&
+        live.status === "down" &&
+        live.checks?.db === "error" &&
         live.component === "dashboard" &&
         live.version === expectedVersion &&
         live.database?.connected === false

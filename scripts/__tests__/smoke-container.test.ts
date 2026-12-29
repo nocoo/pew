@@ -3,7 +3,8 @@ import { smokeContainer, verifyStartup } from "../smoke-container.mjs";
 
 const version = "3.4.0";
 const unhealthy = {
-  status: "error",
+  status: "down",
+  checks: { db: "error" },
   component: "dashboard",
   version,
   database: { connected: false },
@@ -15,7 +16,12 @@ function fixture(overrides: Record<string, unknown> = {}) {
       return Promise.resolve(
         new Response(JSON.stringify(unhealthy), {
           status: 503,
-          headers: { "Cache-Control": "no-store" },
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+            "X-Robots-Tag": "noindex",
+            "X-Content-Type-Options": "nosniff",
+          },
         }),
       );
     if (url.pathname === "/logo-80.png")
@@ -114,7 +120,12 @@ describe("clean Linux image smoke", () => {
           Promise.resolve(
             new Response(JSON.stringify(body), {
               status: 503,
-              headers: { "Cache-Control": "no-store" },
+              headers: {
+                "Content-Type": "application/json; charset=utf-8",
+                "Cache-Control": "no-store",
+                "X-Robots-Tag": "noindex",
+                "X-Content-Type-Options": "nosniff",
+              },
             }),
           ),
         ),

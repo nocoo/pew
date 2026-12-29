@@ -50,14 +50,19 @@ async function runSmoke(expectedArch?: string): Promise<never> {
         const res = await requestLocal("/api/live", { signal: AbortSignal.timeout(2_000) });
         const live = (await res.json()) as {
           status?: string;
+          checks?: { db?: string };
           component?: string;
           version?: string;
           database?: { connected?: boolean };
         };
         if (
           res.status === 503 &&
+          res.headers.get("content-type") === "application/json; charset=utf-8" &&
           res.headers.get("cache-control") === "no-store" &&
-          live.status === "error" &&
+          res.headers.get("x-robots-tag") === "noindex" &&
+          res.headers.get("x-content-type-options") === "nosniff" &&
+          live.status === "down" &&
+          live.checks?.db === "error" &&
           live.component === "dashboard" &&
           live.version === version &&
           live.database?.connected === false
