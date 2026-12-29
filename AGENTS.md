@@ -24,6 +24,7 @@ Docs: [README](README.md) · [Operations](docs/49-agent-operations.md) · [E2E I
 - **Build & standalone**: `@pew/core` is zero-dep `import type` only; preserve standalone `public/`, `.next/static`, `scripts/fix-standalone-swc-helpers.ts`.
 - **Scoped versions**: root and `packages/web` share Web version; CLI, core, and Workers version independently.
 - **Prod deploy**: `main` push triggers `pipeline.yml` Docker CD to jp2 `/opt/pew` (never `railway up`); Worker/schema changes need `cf build && cf deploy --prebuilt` + check.
+- **Liveness**: For `/api/live` and monitoring setup, use `system1-live` (`D` class Docker web + `B2` Workers, 2,000 ms deadline, no in-memory health cache).
 - **jp2 & Railway**: retain stopped Railway rollback assets; shared Caddy uses `SIGUSR1` hot reload only (never restart).
 
 ## Quality Exceptions

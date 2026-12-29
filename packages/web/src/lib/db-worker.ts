@@ -7,7 +7,6 @@
 
 import type { LeaderboardFilters, LeaderboardSnapshot } from "@pew/core";
 import type { DbRead } from "./db";
-import { recordDbHealthy } from "./live-health";
 import {
   UserNotFoundError,
   type OrgMemberAdminRow,
@@ -89,7 +88,6 @@ export function createWorkerDbRead(): DbRead {
     }
 
     const body = (await res.json()) as { result: T };
-    recordDbHealthy();
     return body.result;
   }
 

@@ -1097,9 +1097,14 @@ describe("GET /api/live", () => {
   it("should return health status", async () => {
     const res = await fetch(`${BASE_URL}/api/live`);
     expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("application/json; charset=utf-8");
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    expect(res.headers.get("x-robots-tag")).toBe("noindex");
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
     const body = await res.json();
 
     expect(body.status).toBe("ok");
+    expect(body.checks).toEqual({ db: "ok" });
     expect(typeof body.timestamp).toBe("string");
     expect(typeof body.uptime).toBe("number");
     expect(body.database.connected).toBe(true);

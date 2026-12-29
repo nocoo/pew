@@ -410,97 +410,119 @@ describe("Worker /api/live endpoint", () => {
   // Healthy
   // -----------------------------------------------------------------------
 
-  it("should return 200 with status ok when DB is reachable", async () => {
-    const firstMock = vi.fn().mockResolvedValue({ 1: 1 });
+  it("should return 200 with status ok, checks.db, and required headers when DB is reachable", async () => {
+    const firstMock = vi.fn().mockResolvedValue({ ok: 1 });
     (env.DB.prepare as ReturnType<typeof vi.fn>).mockReturnValue({
       bind: vi.fn().mockReturnValue({}),
       first: firstMock,
     });
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
 
-    const res = await worker.fetch(makeLiveRequest(), env);
-    expect(res.status).toBe(200);
+    try {
+      const res = await worker.fetch(makeLiveRequest(), env);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toBe("application/json; charset=utf-8");
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(res.headers.get("x-robots-tag")).toBe("noindex");
 
-    const body = await json(res);
-    expect(body.status).toBe("ok");
-    expect(body.version).toBe(WORKER_VERSION);
-    expect(body.component).toBe("pew-ingest");
-    expect(typeof body.uptime).toBe("number");
-    expect(typeof body.timestamp).toBe("string");
-
-    const database = body.database as Record<string, unknown>;
-    expect(database.connected).toBe(true);
-  });
-
-  it("should include correct response headers (no-cache)", async () => {
-    const firstMock = vi.fn().mockResolvedValue({ 1: 1 });
-    (env.DB.prepare as ReturnType<typeof vi.fn>).mockReturnValue({
-      bind: vi.fn().mockReturnValue({}),
-      first: firstMock,
-    });
-
-    const res = await worker.fetch(makeLiveRequest(), env);
-    expect(res.headers.get("Content-Type")).toContain("application/json");
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
-  });
-
-  it("should call D1 with SELECT 1 AS probe for lightweight check", async () => {
-    const firstMock = vi.fn().mockResolvedValue({ 1: 1 });
-    (env.DB.prepare as ReturnType<typeof vi.fn>).mockReturnValue({
-      bind: vi.fn().mockReturnValue({}),
-      first: firstMock,
-    });
-
-    await worker.fetch(makeLiveRequest(), env);
-    expect(env.DB.prepare).toHaveBeenCalledWith("SELECT 1 AS probe");
+      const body = await json(res);
+      expect(body.status).toBe("ok");
+      expect(body.version).toBe(WORKER_VERSION);
+      expect(body.checks).toEqual({ db: "ok" });
+      expect(body.component).toBe("pew-ingest");
+      expect(typeof body.uptime).toBe("number");
+      expect(typeof body.timestamp).toBe("string");
+      expect(body.database).toEqual({ connected: true });
+      expect(env.DB.prepare).toHaveBeenCalledWith("SELECT 1 AS ok");
+      expect(logSpy).not.toHaveBeenCalled();
+      expect(infoSpy).not.toHaveBeenCalled();
+    } finally {
+      logSpy.mockRestore();
+      infoSpy.mockRestore();
+    }
   });
 
   // -----------------------------------------------------------------------
   // DB failure
   // -----------------------------------------------------------------------
 
-  it("should return 503 with status error when DB is unreachable", async () => {
+  it("should return 503 down without leaking raw DB error messages", async () => {
     (env.DB.prepare as ReturnType<typeof vi.fn>).mockReturnValue({
       bind: vi.fn().mockReturnValue({}),
-      first: vi.fn().mockRejectedValue(new Error("D1 connection refused")),
+      first: vi.fn().mockRejectedValue(new Error("D1 secret connection refused")),
     });
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    const res = await worker.fetch(makeLiveRequest(), env);
-    expect(res.status).toBe(503);
+    try {
+      const res = await worker.fetch(makeLiveRequest(), env);
+      expect(res.status).toBe(503);
+      expect(res.headers.get("content-type")).toBe("application/json; charset=utf-8");
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(res.headers.get("x-robots-tag")).toBe("noindex");
+      expect(res.headers.get("x-content-type-options")).toBe("nosniff");
 
-    const body = await json(res);
-    expect(body.status).toBe("error");
-    expect(body.version).toBe(WORKER_VERSION);
-
-    const database = body.database as Record<string, unknown>;
-    expect(database.connected).toBe(false);
-    expect(typeof database.error).toBe("string");
+      const text = await res.text();
+      expect(text).not.toContain("D1 secret");
+      const body = JSON.parse(text) as Record<string, unknown>;
+      expect(body.status).toBe("down");
+      expect(body.version).toBe(WORKER_VERSION);
+      expect(body.checks).toEqual({ db: "error" });
+      expect(body.database).toEqual({ connected: false });
+      expect(errSpy).toHaveBeenCalledWith("live_check_db_failed", "D1 secret connection refused");
+    } finally {
+      errSpy.mockRestore();
+    }
   });
 
-  it("should not contain 'ok' in error response values", async () => {
-    (env.DB.prepare as ReturnType<typeof vi.fn>).mockReturnValue({
-      bind: vi.fn().mockReturnValue({}),
-      first: vi.fn().mockRejectedValue(new Error("token is not ok")),
-    });
-
-    const res = await worker.fetch(makeLiveRequest(), env);
-    const body = await json(res);
-    expect(body.status).toBe("error");
-
-    const database = body.database as Record<string, unknown>;
-    expect(database.error).not.toMatch(/\bok\b/i);
+  it("should return 503 down when DB binding is missing", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await worker.fetch(makeLiveRequest(), { ...env, DB: undefined as never });
+      expect(res.status).toBe(503);
+      const body = await json(res);
+      expect(body.status).toBe("down");
+      expect(body.checks).toEqual({ db: "error" });
+      expect(body.database).toEqual({ connected: false });
+      expect(errSpy).toHaveBeenCalledWith("live_check_missing_binding", "DB");
+    } finally {
+      errSpy.mockRestore();
+    }
   });
 
-  it("should sanitize ok from D1 error messages", async () => {
+  it("should return 503 down when SELECT 1 AS ok returns unexpected row", async () => {
     (env.DB.prepare as ReturnType<typeof vi.fn>).mockReturnValue({
       bind: vi.fn().mockReturnValue({}),
-      first: vi.fn().mockRejectedValue(new Error("ok something failed")),
+      first: vi.fn().mockResolvedValue({ ok: 0 }),
     });
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await worker.fetch(makeLiveRequest(), env);
+      expect(res.status).toBe(503);
+      expect(errSpy).toHaveBeenCalledWith("live_check_db_failed", "unexpected_result");
+    } finally {
+      errSpy.mockRestore();
+    }
+  });
 
-    const res = await worker.fetch(makeLiveRequest(), env);
-    const body = await json(res);
-    const database = body.database as Record<string, unknown>;
-    expect(database.error).toBe("Internal server error");
-    expect(database.error).not.toMatch(/\bok\b/i);
+  it("should return 503 down when DB probe exceeds 2s deadline", async () => {
+    vi.useFakeTimers();
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      (env.DB.prepare as ReturnType<typeof vi.fn>).mockReturnValue({
+        bind: vi.fn().mockReturnValue({}),
+        first: vi.fn().mockReturnValue(new Promise(() => {})),
+      });
+      const resPromise = worker.fetch(makeLiveRequest(), env);
+      await vi.advanceTimersByTimeAsync(2_000);
+      const res = await resPromise;
+      expect(res.status).toBe(503);
+      expect(errSpy).toHaveBeenCalledWith("live_check_db_failed", "live_timeout");
+    } finally {
+      errSpy.mockRestore();
+      vi.useRealTimers();
+    }
   });
 
   it("should handle non-Error throw from D1", async () => {
@@ -508,14 +530,18 @@ describe("Worker /api/live endpoint", () => {
       bind: vi.fn().mockReturnValue({}),
       first: vi.fn().mockRejectedValue("string error"),
     });
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    const res = await worker.fetch(makeLiveRequest(), env);
-    expect(res.status).toBe(503);
-
-    const body = await json(res);
-    const database = body.database as Record<string, unknown>;
-    expect(database.connected).toBe(false);
-    expect(database.error).toBe("Internal server error");
+    try {
+      const res = await worker.fetch(makeLiveRequest(), env);
+      expect(res.status).toBe(503);
+      const body = await json(res);
+      expect(body.status).toBe("down");
+      expect(body.database).toEqual({ connected: false });
+      expect(errSpy).toHaveBeenCalledWith("live_check_db_failed", "string error");
+    } finally {
+      errSpy.mockRestore();
+    }
   });
 
   // -----------------------------------------------------------------------
@@ -523,13 +549,12 @@ describe("Worker /api/live endpoint", () => {
   // -----------------------------------------------------------------------
 
   it("should not require authentication", async () => {
-    const firstMock = vi.fn().mockResolvedValue({ 1: 1 });
+    const firstMock = vi.fn().mockResolvedValue({ ok: 1 });
     (env.DB.prepare as ReturnType<typeof vi.fn>).mockReturnValue({
       bind: vi.fn().mockReturnValue({}),
       first: firstMock,
     });
 
-    // No Authorization header
     const req = new Request("https://pew-ingest.workers.dev/api/live", {
       method: "GET",
     });
@@ -551,7 +576,7 @@ describe("Worker /api/live endpoint", () => {
   // -----------------------------------------------------------------------
 
   it("should return all required fields in healthy response", async () => {
-    const firstMock = vi.fn().mockResolvedValue({ 1: 1 });
+    const firstMock = vi.fn().mockResolvedValue({ ok: 1 });
     (env.DB.prepare as ReturnType<typeof vi.fn>).mockReturnValue({
       bind: vi.fn().mockReturnValue({}),
       first: firstMock,
@@ -560,7 +585,15 @@ describe("Worker /api/live endpoint", () => {
     const res = await worker.fetch(makeLiveRequest(), env);
     const body = await json(res);
     const keys = Object.keys(body).sort();
-    expect(keys).toEqual(["component", "database", "status", "timestamp", "uptime", "version"]);
+    expect(keys).toEqual([
+      "checks",
+      "component",
+      "database",
+      "status",
+      "timestamp",
+      "uptime",
+      "version",
+    ]);
   });
 
   it("should return all required fields in error response", async () => {
@@ -568,15 +601,27 @@ describe("Worker /api/live endpoint", () => {
       bind: vi.fn().mockReturnValue({}),
       first: vi.fn().mockRejectedValue(new Error("boom")),
     });
-
-    const res = await worker.fetch(makeLiveRequest(), env);
-    const body = await json(res);
-    const keys = Object.keys(body).sort();
-    expect(keys).toEqual(["component", "database", "status", "timestamp", "uptime", "version"]);
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await worker.fetch(makeLiveRequest(), env);
+      const body = await json(res);
+      const keys = Object.keys(body).sort();
+      expect(keys).toEqual([
+        "checks",
+        "component",
+        "database",
+        "status",
+        "timestamp",
+        "uptime",
+        "version",
+      ]);
+    } finally {
+      errSpy.mockRestore();
+    }
   });
 
   it("should return valid ISO 8601 timestamp", async () => {
-    const firstMock = vi.fn().mockResolvedValue({ 1: 1 });
+    const firstMock = vi.fn().mockResolvedValue({ ok: 1 });
     (env.DB.prepare as ReturnType<typeof vi.fn>).mockReturnValue({
       bind: vi.fn().mockReturnValue({}),
       first: firstMock,

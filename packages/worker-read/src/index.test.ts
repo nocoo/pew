@@ -29,7 +29,7 @@ function createEnv(overrides?: Partial<Env>): Env {
 }
 
 function createMockDB() {
-  const first = vi.fn().mockResolvedValue({ "1": 1 });
+  const first = vi.fn().mockResolvedValue({ ok: 1 });
   const all = vi.fn().mockResolvedValue({
     results: [],
     meta: { changes: 0, duration: 0.5 },
@@ -108,57 +108,117 @@ describe("pew read Worker", () => {
   // -----------------------------------------------------------------------
 
   describe("GET /api/live", () => {
-    it("should return 200 with version and DB status when healthy", async () => {
-      const res = await callWorker(makeRequest("GET", "/api/live"), env);
-      expect(res.status).toBe(200);
+    it("should return 200 with version, headers, and DB status when healthy", async () => {
+      const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      const infoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+      try {
+        const res = await callWorker(makeRequest("GET", "/api/live"), env);
+        expect(res.status).toBe(200);
+        expect(res.headers.get("content-type")).toBe("application/json; charset=utf-8");
+        expect(res.headers.get("cache-control")).toBe("no-store");
+        expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+        expect(res.headers.get("x-robots-tag")).toBe("noindex");
 
-      const body = (await res.json()) as Record<string, unknown>;
-      expect(body.status).toBe("ok");
-      expect(body.version).toBe(WORKER_VERSION);
-      expect(body.component).toBe("worker-read");
-      expect(body.database).toEqual(expect.objectContaining({ connected: true }));
-      expect(body.timestamp).toBeDefined();
-      expect(typeof body.uptime).toBe("number");
+        const body = (await res.json()) as Record<string, unknown>;
+        expect(body.status).toBe("ok");
+        expect(body.version).toBe(WORKER_VERSION);
+        expect(body.checks).toEqual({ db: "ok" });
+        expect(body.component).toBe("worker-read");
+        expect(body.database).toEqual({ connected: true });
+        expect(body.timestamp).toBeDefined();
+        expect(typeof body.uptime).toBe("number");
+        expect(env.DB.prepare).toHaveBeenCalledWith("SELECT 1 AS ok");
+        expect(logSpy).not.toHaveBeenCalled();
+        expect(infoSpy).not.toHaveBeenCalled();
+      } finally {
+        logSpy.mockRestore();
+        infoSpy.mockRestore();
+      }
     });
 
-    it("should return 503 when DB is down", async () => {
+    it("should return 503 down without leaking raw DB error messages", async () => {
       const badDB = {
         prepare: vi.fn().mockReturnValue({
-          first: vi.fn().mockRejectedValue(new Error("DB unavailable")),
+          first: vi.fn().mockRejectedValue(new Error("secret DB unavailable")),
         }),
       } as unknown as D1Database;
       const badEnv = createEnv({ DB: badDB });
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-      const res = await callWorker(makeRequest("GET", "/api/live"), badEnv);
-      expect(res.status).toBe(503);
+      try {
+        const res = await callWorker(makeRequest("GET", "/api/live"), badEnv);
+        expect(res.status).toBe(503);
+        expect(res.headers.get("content-type")).toBe("application/json; charset=utf-8");
+        expect(res.headers.get("cache-control")).toBe("no-store");
+        expect(res.headers.get("x-robots-tag")).toBe("noindex");
+        expect(res.headers.get("x-content-type-options")).toBe("nosniff");
 
-      const body = (await res.json()) as Record<string, unknown>;
-      expect(body.status).toBe("error");
-      expect((body.database as Record<string, unknown>).connected).toBe(false);
-      // D1 error messages are sanitized to a generic string to avoid info disclosure.
-      expect((body.database as Record<string, unknown>).error).toBe("Internal server error");
+        const text = await res.text();
+        expect(text).not.toContain("secret DB");
+        const body = JSON.parse(text) as Record<string, unknown>;
+        expect(body.status).toBe("down");
+        expect(body.checks).toEqual({ db: "error" });
+        expect(body.database).toEqual({ connected: false });
+        expect(errSpy).toHaveBeenCalledWith("live_check_db_failed", "secret DB unavailable");
+      } finally {
+        errSpy.mockRestore();
+      }
     });
 
-    it("should not leak raw D1 error messages (and never expose 'ok' that monitors might match)", async () => {
+    it("should return 503 down when DB binding is missing", async () => {
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const res = await callWorker(
+          makeRequest("GET", "/api/live"),
+          createEnv({ DB: undefined as never }),
+        );
+        expect(res.status).toBe(503);
+        const body = (await res.json()) as Record<string, unknown>;
+        expect(body.status).toBe("down");
+        expect(body.checks).toEqual({ db: "error" });
+        expect(errSpy).toHaveBeenCalledWith("live_check_missing_binding", "DB");
+      } finally {
+        errSpy.mockRestore();
+      }
+    });
+
+    it("should return 503 down when SELECT 1 AS ok returns unexpected row", async () => {
       const badDB = {
         prepare: vi.fn().mockReturnValue({
-          first: vi.fn().mockRejectedValue(new Error("ok something failed")),
+          first: vi.fn().mockResolvedValue({ ok: 0 }),
         }),
       } as unknown as D1Database;
-      const badEnv = createEnv({ DB: badDB });
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const res = await callWorker(makeRequest("GET", "/api/live"), createEnv({ DB: badDB }));
+        expect(res.status).toBe(503);
+        expect(errSpy).toHaveBeenCalledWith("live_check_db_failed", "unexpected_result");
+      } finally {
+        errSpy.mockRestore();
+      }
+    });
 
-      const res = await callWorker(makeRequest("GET", "/api/live"), badEnv);
-      expect(res.status).toBe(503);
-
-      const body = (await res.json()) as Record<string, unknown>;
-      expect(body.status).toBe("error");
-      const database = body.database as Record<string, unknown>;
-      expect(database.error).toBe("Internal server error");
-      expect(database.error).not.toMatch(/\bok\b/i);
+    it("should return 503 down when DB probe exceeds 2s deadline", async () => {
+      vi.useFakeTimers();
+      const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const slowDB = {
+          prepare: vi.fn().mockReturnValue({
+            first: vi.fn().mockReturnValue(new Promise(() => {})),
+          }),
+        } as unknown as D1Database;
+        const resPromise = callWorker(makeRequest("GET", "/api/live"), createEnv({ DB: slowDB }));
+        await vi.advanceTimersByTimeAsync(2_000);
+        const res = await resPromise;
+        expect(res.status).toBe(503);
+        expect(errSpy).toHaveBeenCalledWith("live_check_db_failed", "live_timeout");
+      } finally {
+        errSpy.mockRestore();
+        vi.useRealTimers();
+      }
     });
 
     it("should skip auth for /api/live", async () => {
-      // No Authorization header
       const req = new Request("https://pew.test.workers.dev/api/live", {
         method: "GET",
       });
