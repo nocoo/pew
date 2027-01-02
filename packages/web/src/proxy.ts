@@ -49,6 +49,7 @@ export function isPublicRoute(pathname: string): boolean {
   return (
     pathname === "/" ||
     pathname === "/privacy" ||
+    pathname === "/manifest.webmanifest" ||
     pathname.startsWith("/api/auth") ||
     pathname.startsWith("/api/ingest") ||
     pathname.startsWith("/api/users/") ||
@@ -102,6 +103,6 @@ export const config = {
     // Match all paths except static files and API routes (except /api/auth).
     // API routes handle their own auth via resolveUser() which supports
     // both session cookies and Bearer API key tokens.
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.png$|.*\\.ico$|.*\\.svg$|api/(?!auth)).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest\\.webmanifest|.*\\.png$|.*\\.ico$|.*\\.svg$|api/(?!auth)).*)",
   ],
 };

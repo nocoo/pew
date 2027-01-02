@@ -116,6 +116,7 @@ describe("isPublicRoute", () => {
     "/api/leaderboard",
     "/api/leaderboard?period=week",
     "/u/john",
+    "/manifest.webmanifest",
     "/",
   ])("should return true for public route: %s", (path) => {
     expect(isPublicRoute(path)).toBe(true);

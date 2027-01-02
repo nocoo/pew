@@ -1,0 +1,23 @@
+{
+  "name": "Pew · AI 用量看板",
+  "short_name": "Pew",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f2f2f2",
+  "theme_color": "#f2f2f2",
+  "icons": [
+    {
+      "src": "https://hexly.ai/api/projects/nocoo/pew/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "https://hexly.ai/api/projects/nocoo/pew/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

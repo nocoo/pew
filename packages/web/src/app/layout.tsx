@@ -73,12 +73,32 @@ async function hexlyShare(): Promise<HexlyShare> {
   }
 }
 
+const HEXLY_ICON_BASE = "https://hexly.ai/api/projects/nocoo/pew";
+
 export async function generateMetadata(): Promise<Metadata> {
   const share = await hexlyShare();
   return {
     metadataBase: new URL(process.env.NEXTAUTH_URL ?? "https://pew.md"),
     title: "pew - AI Token Usage Dashboard",
     description: share.description.en,
+    manifest: "/manifest.webmanifest",
+    appleWebApp: {
+      capable: true,
+      title: "Pew",
+      statusBarStyle: "default",
+    },
+    other: {
+      "apple-mobile-web-app-capable": "yes",
+    },
+    icons: {
+      icon: [
+        { url: `${HEXLY_ICON_BASE}/favicon.ico`, sizes: "any" },
+        { url: `${HEXLY_ICON_BASE}/favicon-32.png`, sizes: "32x32", type: "image/png" },
+      ],
+      apple: [
+        { url: `${HEXLY_ICON_BASE}/apple-touch-icon.png`, sizes: "180x180", type: "image/png" },
+      ],
+    },
     openGraph: {
       title: share.name,
       description: share.description.en,
