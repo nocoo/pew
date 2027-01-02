@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## v3.7.14
+
+### Added
+
+- Standardize `@pew/web` standalone PWA setup per `system1-pwa`: add same-origin `public/manifest.webmanifest` (`short_name: "Pew"`, `name: "Pew · AI 用量看板"`, Basalt L0 colors) with `application/manifest+json; charset=utf-8` response headers in `next.config.ts`, configure `manifest`, `appleWebApp`, and `hexly.ai` stable proxy `icons` in `generateMetadata()`, remove duplicate App Router file-based icons (`apple-icon.png`, `favicon.ico`, `icon.png`), and allow `/manifest.webmanifest` publicly in `proxy.ts`.
+
+### Operations
+
+- Scoped Web release: root and `@pew/web` bumped to `3.7.14`. `@nocoo/pew` CLI (`3.5.2`), `@pew/core` (`3.5.0`), `@pew/worker` (`3.3.6`), and `@pew/worker-read` (`3.4.3`) remain unchanged.
+
 ## v3.7.13
 
 ### Changed
