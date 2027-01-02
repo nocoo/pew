@@ -244,7 +244,7 @@ export default function OrganizationsPage() {
                   <Button
                     type="button"
                     variant="ghost"
-                    className="h-auto min-w-0 flex-1 justify-start px-0 py-0 text-left hover:bg-transparent"
+                    className="h-auto min-w-0 flex-1 shrink justify-start whitespace-normal px-0 py-0 text-left hover:bg-transparent"
                     onClick={() => openMembersModal(org)}
                     aria-label={`View members of ${org.name}`}
                   >

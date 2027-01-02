@@ -70,7 +70,7 @@ function DevicesSkeleton() {
         ))}
       </div>
 
-      <div className="grid gap-4 md:gap-6">
+      <div className="grid grid-cols-1 gap-4 md:gap-6">
         {Array.from({ length: 2 }).map((_, i) => (
           <ChartCardSkeleton
             // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
@@ -167,13 +167,13 @@ function DevicesSkeleton() {
           <div className="h-px flex-1 bg-basalt-border/60" />
           <Skeleton style={{ width: undefined }} className="h-8 w-40" />
         </div>
-        <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
           {Array.from({ length: 2 }).map((_, i) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
             <ChartCardSkeleton key={`slot-${i}`} titleWidth="w-20" chartHeight="h-50" />
           ))}
         </div>
-        <div className="grid gap-4 md:gap-6">
+        <div className="grid grid-cols-1 gap-4 md:gap-6">
           {Array.from({ length: 2 }).map((_, i) => (
             <ChartCardSkeleton
               // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
@@ -203,17 +203,17 @@ function StatGrid({ devices }: { devices: DeviceAggregate[] }) {
 
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-      <div className="rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
+      <div className="min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
         <p className="text-xs text-basalt-muted-foreground">Devices</p>
         <p className="mt-1 text-2xl font-bold tabular-nums">{deviceCount}</p>
       </div>
-      <div className="rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
+      <div className="min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
         <p className="text-xs text-basalt-muted-foreground">Most Active</p>
         <p className="mt-1 text-lg font-bold truncate">
           {mostActive ? deviceLabel(mostActive) : "—"}
         </p>
       </div>
-      <div className="rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
+      <div className="min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
         <p className="text-xs text-basalt-muted-foreground">Active (7d)</p>
         <p className="mt-1 text-2xl font-bold tabular-nums">{recentlyActive}</p>
       </div>
@@ -355,7 +355,7 @@ export default function ByDevicePage() {
 
             {/* Trend & Share */}
             <DashboardSegment title="Trend & Share">
-              <div className="grid gap-4 md:gap-6">
+              <div className="grid grid-cols-1 gap-4 md:gap-6">
                 <DeviceTrendChart timeline={timeline} devices={devices} />
                 <DeviceShareChart timeline={timeline} devices={devices} />
               </div>
@@ -512,12 +512,12 @@ export default function ByDevicePage() {
                 />
               }
             >
-              <div className="grid gap-4 md:gap-6 lg:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-2">
                 <DeviceAgentChart data={agentBreakdown} />
                 <DeviceModelChart data={modelBreakdown} />
               </div>
               <ErrorBanner messagePrefix="Failed to load device trends" error={deviceUsageError} />
-              <div className="grid gap-4 md:gap-6">
+              <div className="grid grid-cols-1 gap-4 md:gap-6">
                 <SourceTrendChart data={agentTrend} title="Agent Trend" />
                 <ModelEvolutionChart
                   records={deviceUsage?.records ?? []}

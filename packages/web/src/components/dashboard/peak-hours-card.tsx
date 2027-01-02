@@ -47,7 +47,7 @@ export function PeakHoursCard({ hourly, slots, className }: PeakHoursCardProps) 
     return (
       <div
         className={cn(
-          "flex items-center justify-center rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8 text-sm text-basalt-muted-foreground",
+          "flex min-w-0 items-center justify-center rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8 text-sm text-basalt-muted-foreground",
           className,
         )}
       >
@@ -59,7 +59,7 @@ export function PeakHoursCard({ hourly, slots, className }: PeakHoursCardProps) 
   return (
     <div
       className={cn(
-        "rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5",
+        "min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5",
         className,
       )}
     >
@@ -120,10 +120,9 @@ export function PeakHoursCard({ hourly, slots, className }: PeakHoursCardProps) 
           <div
             // biome-ignore lint/suspicious/noArrayIndexKey: compile-time constant tuple (24 hour buckets); positional key is authoritative.
             key={`hour-${h}`}
-            className="flex-1 text-center"
-            style={{ visibility: h % 6 === 0 ? "visible" : "hidden" }}
+            className="min-w-0 flex-1 text-center whitespace-nowrap"
           >
-            {fmtHour(h)}
+            {h % 6 === 0 ? fmtHour(h) : null}
           </div>
         ))}
       </div>

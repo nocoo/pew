@@ -137,7 +137,7 @@ function SalaryEstimatorCard({ dailyAvgCost, rangeLabel, className }: SalaryEsti
   return (
     <div
       className={cn(
-        "rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5 flex flex-col",
+        "min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5 flex flex-col",
         className,
       )}
     >
@@ -266,7 +266,7 @@ function SalaryTrendChart({ data, compact = false, className }: SalaryTrendChart
     return (
       <div
         className={cn(
-          "flex items-center justify-center rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8 text-sm text-basalt-muted-foreground",
+          "flex min-w-0 items-center justify-center rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8 text-sm text-basalt-muted-foreground",
           className,
         )}
       >
@@ -280,7 +280,7 @@ function SalaryTrendChart({ data, compact = false, className }: SalaryTrendChart
       className={cn(
         "min-w-0 flex flex-col",
         !compact &&
-          "rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5",
+          "min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5",
         className,
       )}
     >
@@ -612,12 +612,7 @@ export function SalaryCalculatorCard({
               </DialogDescription>
             </DialogHeader>
             <DialogClose asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="Close salary settings"
-                className="shrink-0"
-              >
+              <Button variant="ghost" size="icon" aria-label="Close salary settings">
                 <X className="h-4 w-4" aria-hidden="true" />
               </Button>
             </DialogClose>

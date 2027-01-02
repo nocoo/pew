@@ -196,7 +196,7 @@ function DeviceCard({
               type="button"
               variant="ghost"
               onClick={handleStartEdit}
-              className="h-auto px-0 py-0 text-left text-sm font-medium text-basalt-foreground hover:bg-transparent hover:text-basalt-foreground/80"
+              className="h-auto shrink whitespace-normal px-0 py-0 text-left text-sm font-medium text-basalt-foreground hover:bg-transparent hover:text-basalt-foreground/80"
               title="Click to rename"
             >
               {hasAlias ? (

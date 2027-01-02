@@ -68,7 +68,7 @@ function CompactDonutChart({ title, data, className }: CompactDonutChartProps) {
     return (
       <div
         className={cn(
-          "flex items-center justify-center rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 text-sm text-basalt-muted-foreground",
+          "flex min-w-0 items-center justify-center rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 text-sm text-basalt-muted-foreground",
           className,
         )}
       >
@@ -80,7 +80,7 @@ function CompactDonutChart({ title, data, className }: CompactDonutChartProps) {
   return (
     <div
       className={cn(
-        "rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-3",
+        "min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-3",
         className,
       )}
     >

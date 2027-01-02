@@ -37,7 +37,7 @@ import {
 function ModelsSkeleton() {
   return (
     <div className="space-y-4 md:space-y-6">
-      <div className="grid gap-4 md:gap-6">
+      <div className="grid grid-cols-1 gap-4 md:gap-6">
         {Array.from({ length: 2 }).map((_, i) => (
           <ChartCardSkeleton
             // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
@@ -200,7 +200,7 @@ export default function ModelsPage() {
         ) : (
           <>
             {/* Evolution charts */}
-            <div className="grid gap-4 md:gap-6">
+            <div className="grid grid-cols-1 gap-4 md:gap-6">
               <SourceTrendChart data={sourceTrendData} />
               <ModelEvolutionChart records={data.records} tzOffset={tzOffset} end={today} />
             </div>

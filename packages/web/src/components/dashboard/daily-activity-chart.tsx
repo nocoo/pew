@@ -236,7 +236,7 @@ export function DailyActivityChart({
   return (
     <div
       className={cn(
-        "rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5",
+        "min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5",
         className,
       )}
     >
@@ -248,7 +248,7 @@ export function DailyActivityChart({
             {view.unit}
           </span>
         </div>
-        <div className="inline-flex rounded-basalt-sm bg-basalt-background p-1">
+        <div className="inline-flex max-w-full flex-wrap rounded-basalt-sm bg-basalt-background p-1">
           {DIMENSIONS.map((opt) => (
             <Button
               type="button"

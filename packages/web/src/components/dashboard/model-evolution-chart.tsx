@@ -59,7 +59,7 @@ export function ModelEvolutionChart({
 
   if (!breakdown.total)
     return (
-      <div className="flex items-center justify-center rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8 text-sm text-basalt-muted-foreground">
+      <div className="flex min-w-0 items-center justify-center rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8 text-sm text-basalt-muted-foreground">
         No model data yet
       </div>
     );

@@ -41,7 +41,7 @@ export function ChartLegendMore({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-auto w-full justify-start gap-2 p-0 text-xs font-normal"
+                  className="h-auto w-full shrink justify-start gap-2 whitespace-normal p-0 text-xs font-normal"
                   aria-pressed={!hiddenKeys?.has(item.key)}
                   onClick={(event) => onSelect(item.key, event.metaKey || event.ctrlKey)}
                 >

@@ -15,7 +15,7 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
  */
 export default function LeaderboardLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative flex min-h-screen flex-col bg-basalt-background">
+    <div className="relative flex min-h-dvh flex-col bg-basalt-background">
       {/* Top-right icons — same pattern as landing page */}
       <div className="absolute right-6 top-4 z-50 flex items-center gap-1">
         <HeaderTooltip label="Privacy policy">

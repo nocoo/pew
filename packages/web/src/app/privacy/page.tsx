@@ -12,7 +12,7 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-basalt-background p-2 md:p-4 flex items-center justify-center">
+    <div className="min-h-dvh bg-basalt-background p-2 md:p-4 flex items-center justify-center">
       <div className="mx-auto w-full max-w-2xl rounded-basalt-xl bg-basalt-card p-6 md:p-10">
         {/* Header */}
         <div className="space-y-4 mb-8">

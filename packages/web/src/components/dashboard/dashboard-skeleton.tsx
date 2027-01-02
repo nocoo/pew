@@ -22,7 +22,7 @@ export function DashboardSkeleton() {
           loading
           className="xl:col-span-2"
         />
-        <div className="rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 space-y-3">
+        <div className="min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 space-y-3">
           <Skeleton style={{ width: undefined }} className="h-12 w-full" />
           <Skeleton style={{ width: undefined }} className="h-28 w-full" />
           <Skeleton style={{ width: undefined }} className="h-18 w-full" />
@@ -33,7 +33,7 @@ export function DashboardSkeleton() {
           {["total", "hit-rate", "cost"].map((metric) => (
             <div
               key={metric}
-              className={`rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5 space-y-4 ${metric === "cost" ? "lg:col-span-2 xl:col-span-1" : ""}`}
+              className={`min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5 space-y-4 ${metric === "cost" ? "lg:col-span-2 xl:col-span-1" : ""}`}
             >
               <Skeleton style={{ width: undefined }} className="h-0.5 w-8" />
               <Skeleton style={{ width: undefined }} className="h-4 w-24" />
@@ -49,16 +49,16 @@ export function DashboardSkeleton() {
       </DashboardSegment>
       <DashboardSegment title="Trends">
         <div className="grid grid-cols-1 gap-3 md:gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             <Skeleton style={{ width: undefined }} className="h-8 w-36 rounded-basalt-md" />
             <ChartCardSkeleton titleWidth="w-24" chartHeight="h-60 md:h-70" />
             <ChartCardSkeleton titleWidth="w-32" chartHeight="h-50 md:h-60" />
           </div>
-          <div className="space-y-4">
+          <div className="min-w-0 space-y-4">
             {["agent", "input-output"].map((chart) => (
               <div
                 key={chart}
-                className="rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5"
+                className="min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5"
               >
                 <Skeleton style={{ width: undefined }} className="mb-4 h-3 w-24" />
                 <Skeleton style={{ width: undefined }} className="mx-auto h-45 w-45 rounded-full" />

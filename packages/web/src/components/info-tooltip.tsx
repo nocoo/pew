@@ -23,7 +23,7 @@ export function InfoTooltip({ label, children }: { label: string; children: Reac
           variant="ghost"
           size="icon"
           aria-label={label}
-          className="h-8 w-8 shrink-0 text-basalt-muted-foreground"
+          className="h-8 w-8 text-basalt-muted-foreground"
         >
           <Info className="h-4 w-4" strokeWidth={1.5} aria-hidden="true" />
         </Button>

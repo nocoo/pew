@@ -109,9 +109,10 @@ timeout_sec=${PEW_L1_TIMEOUT_SEC:-180}
 logs_dir="$snapshot/.pew-hook-logs"
 mkdir -p "$logs_dir"
 
+bun run --cwd packages/core build >"$logs_dir/core.log" 2>&1 || { cat "$logs_dir/core.log"; exit 1; }
+
 (
   set -e
-  bun run --cwd packages/core build
   (cd packages/web && bun x next typegen)
   bash scripts/parallel-typecheck.sh
 ) >"$logs_dir/s1.log" 2>&1 &

@@ -1,9 +1,19 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { CSSProperties } from "react";
 import localFont from "next/font/local";
 import "./globals.css";
 import { AppProviders } from "@/components/app-providers";
 import { CHART_ANIMATION } from "@/lib/chart-animation";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f2f2f2" },
+    { media: "(prefers-color-scheme: dark)", color: "#131313" },
+  ],
+};
 
 const inter = localFont({
   src: "./fonts/inter-latin-wght-normal.woff2",

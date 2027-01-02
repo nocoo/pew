@@ -69,12 +69,12 @@ function ContentSkeleton() {
       ))}
 
       {/* Charts skeleton */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-3">
-        <div className="rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-3">
+        <div className="min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5">
           <Skeleton style={{ width: undefined }} className="h-4 w-24 mb-3" />
           <Skeleton style={{ width: undefined }} className="h-55 w-full" />
         </div>
-        <div className="rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5 flex flex-col">
+        <div className="min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5 flex flex-col">
           <Skeleton style={{ width: undefined }} className="h-4 w-20 mb-3" />
           <div className="flex flex-1 items-center justify-center">
             <Skeleton style={{ width: undefined }} className="h-45 w-45 rounded-full" />
@@ -287,7 +287,7 @@ export function ProfileContent({
             </StatGrid>
 
             {/* Charts row */}
-            <div className="grid grid-cols-1 lg:grid-cols-[1fr_280px] gap-3">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-3">
               <UsageTrendChart data={daily} />
               <SourceDonutChart data={sources} />
             </div>
