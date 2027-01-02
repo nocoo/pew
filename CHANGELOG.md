@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## v3.7.13
+
+### Changed
+
+- Upgrade `@nocoo/basalt` in `@pew/web` to `^3.10.5`, export Next.js `viewport` (`viewportFit: "cover"`, light/dark `themeColor` `#f2f2f2`/`#131313`), set L0 `html` background with `min-height: 100%`, and mount a single global `<Toaster />` in `AppProviders`.
+- Migrate `AppShell` to Basalt v3.10.5 responsive mobile shell (`layout="responsive"`, direct `<ContentIsland>` child, SSR-safe `hidden md:flex` desktop `Sidebar` + persistent `<SidebarDrawer>` + `AppHeaderMenuButton className="md:hidden"`, `titleAs="span"` on `AppHeader`, and removal of `useIsMobile()` and manual body scroll lock).
+- Replace all `min-h-screen`/`100vh` viewport units with `dvh`, enforce explicit `grid-cols-1`/`minmax(0,1fr)`/`min-w-0` across responsive/bare grids and dashboard chart cards, strip redundant `shrink-0` on Basalt `<Button>` primitives while adding `shrink whitespace-normal` to multi-line card/row buttons, wrap narrow mobile chart legends/toggles, and bound `PeakHoursCard` 24-hour axis labels and `w-80` admin skeletons for 320px/390px viewports.
+
+### Operations
+
+- Scoped Web release: root and `@pew/web` bumped to `3.7.13` (#846). `@nocoo/pew` CLI (`3.5.2`), `@pew/core` (`3.5.0`), `@pew/worker` (`3.3.6`), and `@pew/worker-read` (`3.4.3`) remain unchanged.
+
 ## v3.7.12
 
 ### Changed
