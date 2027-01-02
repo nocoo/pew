@@ -11,7 +11,7 @@ import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 export default function LandingPage() {
   return (
-    <div className="relative flex min-h-screen flex-col bg-basalt-background">
+    <div className="relative flex min-h-dvh flex-col bg-basalt-background">
       <BadgeAmbientGlow />
 
       <div className="absolute top-4 right-4 z-50 flex items-center gap-1">

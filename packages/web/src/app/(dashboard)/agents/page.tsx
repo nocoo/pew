@@ -47,7 +47,7 @@ function AgentCard({ group, color }: { group: AgentGroup; color: string }) {
         type="button"
         variant="ghost"
         onClick={() => setExpanded(!expanded)}
-        className="flex h-auto w-full items-center gap-4 px-5 py-4 text-left hover:bg-basalt-accent/50"
+        className="flex h-auto w-full shrink items-center gap-4 whitespace-normal px-5 py-4 text-left hover:bg-basalt-accent/50"
       >
         <div className="h-3 w-3 rounded-full shrink-0" style={{ backgroundColor: color }} />
         <div className="flex-1 min-w-0">

@@ -244,7 +244,7 @@ function ComparePageContent() {
       <div className="space-y-4 md:space-y-6">
         <div>
           <Skeleton style={{ width: undefined }} className="h-8 w-48" />
-          <Skeleton style={{ width: undefined }} className="h-4 w-80 mt-2" />
+          <Skeleton style={{ width: undefined }} className="h-4 w-80 max-w-full mt-2" />
         </div>
         <SelectionSkeleton />
       </div>
@@ -451,7 +451,7 @@ function ComparePageContent() {
                             variant="ghost"
                             onClick={() => toggleUser(user.user_id)}
                             disabled={isDisabled}
-                            className="h-auto min-w-0 justify-start gap-3 px-0 py-0 hover:bg-transparent hover:opacity-80"
+                            className="h-auto min-w-0 shrink justify-start gap-3 whitespace-normal px-0 py-0 hover:bg-transparent hover:opacity-80"
                           >
                             <Avatar className="h-7 w-7 shrink-0">
                               {user.image && <AvatarImage src={user.image} alt={user.name ?? ""} />}
@@ -549,7 +549,7 @@ export default function AdminComparePage() {
         <div className="space-y-4 md:space-y-6">
           <div>
             <Skeleton style={{ width: undefined }} className="h-8 w-48" />
-            <Skeleton style={{ width: undefined }} className="h-4 w-80 mt-2" />
+            <Skeleton style={{ width: undefined }} className="h-4 w-80 max-w-full mt-2" />
           </div>
           <SelectionSkeleton />
         </div>

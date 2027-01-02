@@ -125,7 +125,7 @@ export const LeaderboardRow = memo(function LeaderboardRow({
     <Button
       type="button"
       variant="ghost"
-      className="block h-auto w-full justify-start p-0 text-left hover:bg-transparent"
+      className="block h-auto w-full shrink justify-start whitespace-normal p-0 text-left hover:bg-transparent"
       onClick={handleClick}
     >
       {content}

@@ -207,9 +207,9 @@ function DonutSkeleton() {
 
 function DailySkeleton() {
   return (
-    <div className="grid gap-4 md:gap-6 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 md:gap-6 xl:grid-cols-4">
       {/* Left column skeleton: 4 charts + table */}
-      <div className="xl:col-span-3 space-y-4 md:space-y-6">
+      <div className="min-w-0 xl:col-span-3 space-y-4 md:space-y-6">
         <div className="rounded-card border border-basalt-secondary bg-basalt-background ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5">
           <div className="flex items-center gap-2 mb-4">
             <Skeleton style={{ width: undefined }} className="h-4 w-32" />
@@ -280,7 +280,7 @@ function DailySkeleton() {
       </div>
 
       {/* Right column skeleton: 3 donut charts */}
-      <div className="xl:col-span-1 space-y-4 md:space-y-6">
+      <div className="min-w-0 xl:col-span-1 space-y-4 md:space-y-6">
         <div className="rounded-card border border-basalt-secondary bg-basalt-background ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5">
           <div className="flex items-center gap-2 mb-4">
             <Skeleton style={{ width: undefined }} className="h-4 w-32" />
@@ -437,9 +437,9 @@ export default function DailyUsagePage() {
       {!loading &&
         data &&
         (data.summary.total_tokens > 0 ? (
-          <div className="grid gap-4 md:gap-6 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 md:gap-6 xl:grid-cols-4">
             {/* Left column: Daily charts + Detail table (3/4) */}
-            <div className="xl:col-span-3 space-y-4 md:space-y-6">
+            <div className="min-w-0 xl:col-span-3 space-y-4 md:space-y-6">
               <DashboardSegment title="Monthly Timeline">
                 <div className="space-y-4">
                   {/* Input / Output */}
@@ -495,7 +495,7 @@ export default function DailyUsagePage() {
             </div>
 
             {/* Right column: Monthly breakdown donut charts (1/4) */}
-            <div className="xl:col-span-1 space-y-4 md:space-y-6">
+            <div className="min-w-0 xl:col-span-1 space-y-4 md:space-y-6">
               <DashboardSegment title="Monthly Breakdown">
                 <div className="space-y-4">
                   {/* Device donut chart */}

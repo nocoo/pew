@@ -137,7 +137,7 @@ export function DeviceAreaChart({ timeline, devices, padToDate, className }: Dev
     return (
       <div
         className={cn(
-          "flex items-center justify-center rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8 text-sm text-basalt-muted-foreground",
+          "flex min-w-0 items-center justify-center rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8 text-sm text-basalt-muted-foreground",
           className,
         )}
       >
@@ -149,7 +149,7 @@ export function DeviceAreaChart({ timeline, devices, padToDate, className }: Dev
   return (
     <div
       className={cn(
-        "rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5",
+        "min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5",
         className,
       )}
     >

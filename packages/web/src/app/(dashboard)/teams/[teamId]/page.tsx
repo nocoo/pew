@@ -687,7 +687,7 @@ export default function TeamDetailPage() {
                     <Button
                       variant="ghost"
                       size="icon"
-                      className={`${rowIconClassName} shrink-0 text-basalt-muted-foreground/50 group-hover/name:text-basalt-muted-foreground`}
+                      className={`${rowIconClassName} text-basalt-muted-foreground/50 group-hover/name:text-basalt-muted-foreground`}
                       onClick={startEditing}
                       aria-label="Rename team"
                     >
@@ -731,7 +731,7 @@ export default function TeamDetailPage() {
                 type="button"
                 variant="ghost"
                 onClick={() => handleMemberClick(member)}
-                className="h-auto min-w-0 flex-1 justify-start gap-3 px-0 py-0 hover:bg-transparent hover:opacity-80"
+                className="h-auto min-w-0 flex-1 shrink justify-start gap-3 whitespace-normal px-0 py-0 hover:bg-transparent hover:opacity-80"
               >
                 <Avatar className="h-7 w-7 shrink-0">
                   {member.image && <AvatarImage src={member.image} />}
@@ -750,7 +750,7 @@ export default function TeamDetailPage() {
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="shrink-0 hover:bg-basalt-danger-tint hover:text-basalt-danger"
+                  className="hover:bg-basalt-danger-tint hover:text-basalt-danger"
                   onClick={(e) => handleKick(e, member)}
                   aria-label={`Remove ${member.name ?? "member"}`}
                 >

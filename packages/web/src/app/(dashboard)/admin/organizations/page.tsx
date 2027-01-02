@@ -784,7 +784,7 @@ export default function AdminOrganizationsPage() {
       <div className="space-y-4 md:space-y-6">
         <div>
           <Skeleton style={{ width: undefined }} className="h-8 w-48" />
-          <Skeleton style={{ width: undefined }} className="h-4 w-80 mt-2" />
+          <Skeleton style={{ width: undefined }} className="h-4 w-80 max-w-full mt-2" />
         </div>
         <OrgsSkeleton />
       </div>

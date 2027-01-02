@@ -1,5 +1,6 @@
 "use client";
 
+import { Toaster } from "@nocoo/basalt/components/toast";
 import { TooltipProvider } from "@nocoo/basalt/components/tooltip";
 import { AccentProvider } from "@nocoo/basalt/providers/accent";
 import { LinkProvider } from "@nocoo/basalt/providers/link";
@@ -49,7 +50,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
         <LinkProvider render={AppLink}>
           <TooltipProvider delayDuration={0}>
             <ChartAnimationProvider>
-              <AuthProvider>{children}</AuthProvider>
+              <AuthProvider>
+                <Toaster />
+                {children}
+              </AuthProvider>
             </ChartAnimationProvider>
           </TooltipProvider>
         </LinkProvider>

@@ -17,7 +17,6 @@ import { Github } from "@/components/icons/github";
 import { HexlyLink } from "./hexly-link";
 import { Sidebar } from "./sidebar";
 import { ThemeToggle } from "./theme-toggle";
-import { useIsMobile } from "@/hooks/use-mobile";
 import { breadcrumbsFromPathname } from "@/lib/navigation";
 
 interface AppShellProps {
@@ -25,7 +24,6 @@ interface AppShellProps {
 }
 
 export function AppShell({ children }: AppShellProps) {
-  const isMobile = useIsMobile();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
@@ -47,13 +45,6 @@ export function AppShell({ children }: AppShellProps) {
     }
   }, [pathname, changeMobileOpen]);
 
-  useEffect(() => {
-    document.body.style.overflow = mobileOpen ? "hidden" : "";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [mobileOpen]);
-
   const items = breadcrumbsFromPathname(pathname);
   const mobileTriggerRef = useRef<HTMLButtonElement>(null);
   const mobileDrawerId = useId();
@@ -61,7 +52,7 @@ export function AppShell({ children }: AppShellProps) {
   return (
     <BasaltAppShell>
       <AppSkipLink>Skip to main content</AppSkipLink>
-      {!isMobile ? (
+      <div className="hidden md:flex">
         <SidebarProvider
           collapsed={collapsed}
           onCollapsedChange={(next) => {
@@ -71,29 +62,29 @@ export function AppShell({ children }: AppShellProps) {
         >
           <Sidebar />
         </SidebarProvider>
-      ) : (
-        <SidebarDrawer
-          id={mobileDrawerId}
-          open={mobileOpen}
-          onOpenChange={changeMobileOpen}
-          returnFocusRef={mobileTriggerRef}
-          title="Navigation"
-          description="Workspace navigation links and account"
-        >
-          <Sidebar resizable={false} onDismiss={() => changeMobileOpen(false)} />
-        </SidebarDrawer>
-      )}
+      </div>
+      <SidebarDrawer
+        id={mobileDrawerId}
+        open={mobileOpen}
+        onOpenChange={changeMobileOpen}
+        returnFocusRef={mobileTriggerRef}
+        title="Navigation"
+        description="Workspace navigation links and account"
+      >
+        <Sidebar resizable={false} onDismiss={() => changeMobileOpen(false)} />
+      </SidebarDrawer>
       <AppMain>
         <AppHeader
+          titleAs="span"
           leading={
-            isMobile ? (
-              <AppHeaderMenuButton
-                ref={mobileTriggerRef}
-                label="Open navigation"
-                aria-controls={mobileDrawerId}
-                onClick={() => changeMobileOpen(true)}
-              />
-            ) : null
+            <AppHeaderMenuButton
+              ref={mobileTriggerRef}
+              className="md:hidden"
+              label="Open navigation"
+              aria-expanded={mobileOpen}
+              aria-controls={mobileDrawerId}
+              onClick={() => changeMobileOpen(true)}
+            />
           }
           breadcrumbs={items}
           actions={
@@ -128,9 +119,7 @@ export function AppShell({ children }: AppShellProps) {
             </>
           }
         />
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col px-basalt-space-lg pb-basalt-space-lg md:px-basalt-layout-sm md:pb-basalt-layout-sm">
-          <ContentIsland>{children}</ContentIsland>
-        </div>
+        <ContentIsland>{children}</ContentIsland>
       </AppMain>
     </BasaltAppShell>
   );

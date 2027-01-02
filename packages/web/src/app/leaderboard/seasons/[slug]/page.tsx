@@ -114,7 +114,7 @@ function TeamRow({
         variant="ghost"
         onClick={() => canExpand && handleToggle()}
         className={cn(
-          "relative flex h-auto w-full items-center gap-3 px-4 py-3 text-left",
+          "relative flex h-auto w-full shrink items-center gap-3 whitespace-normal px-4 py-3 text-left",
           canExpand ? "cursor-pointer hover:bg-basalt-accent" : "hover:bg-transparent",
         )}
       >
@@ -215,7 +215,7 @@ function TeamRow({
                         e.stopPropagation();
                         onMemberClick(member);
                       }}
-                      className="flex h-auto min-w-0 items-center gap-3 px-0 py-0 hover:bg-transparent hover:opacity-80"
+                      className="flex h-auto min-w-0 shrink items-center gap-3 whitespace-normal px-0 py-0 hover:bg-transparent hover:opacity-80"
                     >
                       <Avatar className="h-8 w-8 shrink-0">
                         {member.image && <AvatarImage src={member.image} alt={displayName} />}

@@ -78,7 +78,7 @@ export function PublicProfileView({ slug }: PublicProfileViewProps) {
   // 404
   if (notFound) {
     return (
-      <div className="relative flex min-h-screen flex-col bg-basalt-background">
+      <div className="relative flex min-h-dvh flex-col bg-basalt-background">
         <TopRightIcons />
         <div className="mx-auto w-full max-w-6xl flex-1 flex flex-col px-6">
           <PewPageHeader />
@@ -103,7 +103,7 @@ export function PublicProfileView({ slug }: PublicProfileViewProps) {
   // Error
   if (error && !loading) {
     return (
-      <div className="relative flex min-h-screen flex-col bg-basalt-background">
+      <div className="relative flex min-h-dvh flex-col bg-basalt-background">
         <TopRightIcons />
         <div className="mx-auto w-full max-w-6xl flex-1 flex flex-col px-6">
           <PewPageHeader />
@@ -126,7 +126,7 @@ export function PublicProfileView({ slug }: PublicProfileViewProps) {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-basalt-background">
+    <div className="relative flex min-h-dvh flex-col bg-basalt-background">
       <TopRightIcons />
 
       <div className="mx-auto w-full max-w-6xl flex-1 flex flex-col px-6">

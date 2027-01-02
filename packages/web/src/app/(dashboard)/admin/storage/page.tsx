@@ -102,8 +102,8 @@ function StorageSkeleton() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Left column skeleton */}
-      <div className="space-y-4">
-        <div className="grid grid-cols-3 gap-3">
+      <div className="min-w-0 space-y-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {Array.from({ length: 3 }).map((_, i) => (
             <div
               // biome-ignore lint/suspicious/noArrayIndexKey: static skeleton loader; array order and length are stable within a single render pass so index is a legitimate key.
@@ -128,7 +128,7 @@ function StorageSkeleton() {
         </div>
       </div>
       {/* Right column skeleton */}
-      <div className="space-y-4">
+      <div className="min-w-0 space-y-4">
         <div className="grid grid-cols-2 gap-3">
           {Array.from({ length: 2 }).map((_, i) => (
             <div
@@ -382,7 +382,7 @@ export default function AdminStoragePage() {
       <div className="space-y-4 md:space-y-6">
         <div>
           <Skeleton style={{ width: undefined }} className="h-8 w-48" />
-          <Skeleton style={{ width: undefined }} className="h-4 w-80 mt-2" />
+          <Skeleton style={{ width: undefined }} className="h-4 w-80 max-w-full mt-2" />
         </div>
         <StorageSkeleton />
       </div>
@@ -410,7 +410,7 @@ export default function AdminStoragePage() {
         {!loading && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Left Column: DB Usage */}
-            <div className="flex flex-col gap-4 lg:max-h-[calc(100vh-12rem)] lg:overflow-hidden">
+            <div className="flex min-w-0 flex-col gap-4 lg:max-h-[calc(100dvh-12rem)] lg:overflow-hidden">
               {/* Section header */}
               <div className="flex items-center gap-2 shrink-0">
                 <Database className="h-4 w-4 text-basalt-muted-foreground" strokeWidth={1.5} />
@@ -419,7 +419,7 @@ export default function AdminStoragePage() {
 
               {/* Summary cards */}
               {summary && (
-                <div className="grid grid-cols-3 gap-3 shrink-0">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 shrink-0">
                   <div className="rounded-basalt-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4">
                     <p className="text-xs text-basalt-muted-foreground">Users</p>
                     <p className="text-xl font-semibold tabular-nums mt-1">
@@ -551,7 +551,7 @@ export default function AdminStoragePage() {
                               type="button"
                               variant="ghost"
                               onClick={() => openProfileDialog(user)}
-                              className="flex h-auto min-w-0 items-center gap-3 px-0 py-0 text-left hover:bg-transparent hover:opacity-80"
+                              className="flex h-auto min-w-0 shrink items-center gap-3 whitespace-normal px-0 py-0 text-left hover:bg-transparent hover:opacity-80"
                             >
                               <Avatar className="h-7 w-7 shrink-0">
                                 {user.image && (
@@ -605,7 +605,7 @@ export default function AdminStoragePage() {
             </div>
 
             {/* Right Column: KV Cache */}
-            <div className="flex flex-col gap-4 lg:max-h-[calc(100vh-12rem)] lg:overflow-hidden">
+            <div className="flex min-w-0 flex-col gap-4 lg:max-h-[calc(100dvh-12rem)] lg:overflow-hidden">
               {/* Section header with actions */}
               <div className="flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
@@ -741,7 +741,7 @@ export default function AdminStoragePage() {
                           size="icon"
                           onClick={() => handleInvalidateKey(key)}
                           disabled={isDeleting}
-                          className="h-auto shrink-0 p-2 text-basalt-muted-foreground opacity-0 hover:bg-basalt-danger-tint hover:text-basalt-danger group-hover:opacity-100 focus:opacity-100"
+                          className="h-auto p-2 text-basalt-muted-foreground opacity-0 hover:bg-basalt-danger-tint hover:text-basalt-danger group-hover:opacity-100 focus:opacity-100"
                           aria-label="Delete this cache entry"
                           title="Delete this cache entry"
                         >

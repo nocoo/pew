@@ -95,7 +95,7 @@ export function DeviceTrendChart({ timeline, devices, className }: DeviceTrendCh
     return (
       <div
         className={cn(
-          "flex items-center justify-center rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8 text-sm text-basalt-muted-foreground",
+          "flex min-w-0 items-center justify-center rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-8 text-sm text-basalt-muted-foreground",
           className,
         )}
       >
@@ -118,7 +118,7 @@ export function DeviceTrendChart({ timeline, devices, className }: DeviceTrendCh
   return (
     <div
       className={cn(
-        "rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5",
+        "min-w-0 rounded-card bg-basalt-secondary ring-1 ring-basalt-border/80 shadow-basalt-card p-4 md:p-5",
         className,
       )}
     >
@@ -135,7 +135,7 @@ export function DeviceTrendChart({ timeline, devices, className }: DeviceTrendCh
                 aria-pressed={!isHidden}
                 onClick={(event) => handleLegendClick(deviceId, event.metaKey || event.ctrlKey)}
                 className={cn(
-                  "h-auto min-w-0 gap-2 p-0 text-xs font-normal transition-opacity",
+                  "h-auto min-w-0 shrink gap-2 whitespace-normal p-0 text-xs font-normal transition-opacity",
                   isHidden && "opacity-40",
                 )}
               >
